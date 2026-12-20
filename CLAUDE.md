@@ -30,7 +30,10 @@ Do a one-line edit or single lookup directly; a sub-agent would cost more.
 
 ## Git
 
-- The user allows pushing to `origin` for this project without asking each time. This does not cover force-pushing, deleting remote branches or changing repository settings.
+- The user allows pushing branches to `origin` and opening pull requests for this project without asking each time.
+- Pull requests opened only for a test must be closed, and their `test/` branches deleted, once the check is done.
+- Ask before merging, force-pushing, deleting any other remote branch or changing repository settings.
+- `gh` is in `C:\Program Files\GitHub CLI`.
 - Every commit goes through `.githooks/pre-commit`, which checks for sensitive data. Never skip it with `--no-verify`. If it refuses a commit, remove the data; if it is a false alarm, ask the user.
 - In a new clone, run `git config core.hooksPath .githooks` first.
 
