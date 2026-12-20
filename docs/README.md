@@ -1,0 +1,25 @@
+# Documentation index
+
+Read this first, then open only the documents your task needs.
+Status: active, done, or replaced.
+
+## Plans
+
+| Document | Purpose | Status |
+|---|---|---|
+| [2026-12-20-where-is-that-plan.md](plans/2026-12-20-where-is-that-plan.md) | Technologies, architecture, spec-driven flow and increments 0 to 7 | active |
+
+## Analysis
+
+| Document | Purpose | Status |
+|---|---|---|
+| [2026-12-20-windows-android-toolchain.md](analysis/2026-12-20-windows-android-toolchain.md) | Tool versions and locations, and the fix when an Android package is "not found" | active |
+
+## Specifications
+
+Managed by Spec Kit, outside this folder.
+
+| Document | Purpose | Status |
+|---|---|---|
+| [constitution.md](../.specify/memory/constitution.md) | Project rules that every increment must respect | approved 2026-12-20 (v1.0.0) |
+| [001-project-foundation](../specs/001-project-foundation/spec.md) | Increment 0: installable empty app and automatic checks | approved 2026-12-20; built and tested locally, GitHub checks and phone test remaining |

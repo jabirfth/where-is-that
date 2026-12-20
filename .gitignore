@@ -1,0 +1,14 @@
+# Secrets and signing keys
+.env*
+*.jks
+*.keystore
+key.properties
+
+# Local settings and system files
+.claude/settings.local.json
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
