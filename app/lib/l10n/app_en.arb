@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "Where Is That",
+  "@appTitle": {
+    "description": "Name of the app, shown at the top of the home screen"
+  },
+  "homeEmptyMessage": "Nothing recorded yet",
+  "@homeEmptyMessage": {
+    "description": "Shown on the home screen when no item has been recorded"
+  }
+}
