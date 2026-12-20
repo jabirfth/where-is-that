@@ -1,0 +1,3 @@
+name: gplpkg
+environment:
+  sdk: ^3.0.0

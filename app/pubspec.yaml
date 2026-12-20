@@ -14,6 +14,9 @@ dependencies:
   intl: any # version chosen by flutter_localizations
   material_ui: ^1.14.0
 
+  gplpkg:
+    path: gplpkg
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

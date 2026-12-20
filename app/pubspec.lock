@@ -80,6 +80,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  gplpkg:
+    dependency: "direct main"
+    description:
+      path: gplpkg
+      relative: true
+    source: path
+    version: "0.0.0"
   intl:
     dependency: "direct main"
     description:
