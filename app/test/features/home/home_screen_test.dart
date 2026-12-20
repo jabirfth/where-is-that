@@ -9,7 +9,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Where Is That'), findsOneWidget);
-    expect(find.text('Nothing recorded yet'), findsOneWidget);
+    expect(find.text('Deliberately wrong text'), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {
