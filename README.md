@@ -22,6 +22,16 @@ flutter build apk --release  # creates build/app/outputs/flutter-apk/app-release
 
 Uninstall any version built on another computer before installing yours: Android refuses to replace an app signed with a different key. Uninstalling deletes the app's data.
 
+## Before your first commit
+
+Install [Gitleaks](https://github.com/gitleaks/gitleaks), then enable the check that refuses commits containing passwords, keys or private addresses:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The check also requires a GitHub noreply address as commit author. To block other private words, list them one per line in `.git/info/private-words`, which stays on your computer.
+
 ## Check a change
 
 ```bash

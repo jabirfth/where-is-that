@@ -28,6 +28,12 @@ The user has approved using sub-agents with lighter models in this project:
 
 Do a one-line edit or single lookup directly; a sub-agent would cost more.
 
+## Git
+
+- The user allows pushing to `origin` for this project without asking each time. This does not cover force-pushing, deleting remote branches or changing repository settings.
+- Every commit goes through `.githooks/pre-commit`, which checks for sensitive data. Never skip it with `--no-verify`. If it refuses a commit, remove the data; if it is a false alarm, ask the user.
+- In a new clone, run `git config core.hooksPath .githooks` first.
+
 ## Workflow
 
 - Each increment follows: specify, user review, plan, tasks, implement, demo. Write no feature code before the user approves the spec.

@@ -1,0 +1,41 @@
+#!/bin/sh
+# Refuses a commit that contains sensitive data.
+# Enable once per clone: git config core.hooksPath .githooks
+#
+# Private words to block (one per line, for example a personal address) go in
+# .git/info/private-words. That file stays on this computer and is never committed.
+
+fail() {
+  echo "Commit refused: $1" >&2
+  exit 1
+}
+
+# 1. The author and committer must use a GitHub noreply address.
+for ident in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+  case "$(git var "$ident")" in
+    *"@users.noreply.github.com>"*) ;;
+    *) fail "use a GitHub noreply address (git config user.email)." ;;
+  esac
+done
+
+# 2. Files that hold secrets must never be committed.
+files=$(git diff --cached --name-only --diff-filter=ACMR |
+  grep -iE '(^|/)(\.env[^/]*|key\.properties|local\.properties|[^/]*\.(jks|keystore|p12|p8|pfx|pem|key|mobileprovision))$')
+[ -z "$files" ] || fail "these files may hold secrets:
+$files"
+
+# 3. Private words, in file contents and file names.
+words="$(git rev-parse --git-common-dir)/info/private-words"
+if [ -s "$words" ]; then
+  hits=$(git grep --cached -lIiF -f "$words"; git ls-files | grep -iF -f "$words")
+  [ -z "$hits" ] || fail "private words found in:
+$hits"
+fi
+
+# 4. Passwords, tokens and keys.
+gitleaks=$(command -v gitleaks) ||
+  gitleaks="$LOCALAPPDATA/Microsoft/WinGet/Links/gitleaks.exe"
+[ -x "$gitleaks" ] ||
+  fail "Gitleaks is missing. Install it from https://github.com/gitleaks/gitleaks"
+"$gitleaks" git --pre-commit --staged --redact --no-banner --log-level warn ||
+  fail "Gitleaks found a possible secret, or could not run (see above)."
