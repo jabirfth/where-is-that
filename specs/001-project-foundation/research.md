@@ -17,6 +17,11 @@
 - **Rationale**: no extra dependency, and an unknown licence fails instead of passing silently.
 - **Limit**: it covers Dart and Flutter packages. Native Android and iOS libraries pulled in by plugins are reviewed by hand when a plugin is added; there are none in this increment.
 
+## Network failures in CI
+
+- **Seen**: on 2026-12-20 one Android build failed because Gradle could not download a plugin. A re-run of that job passed.
+- **Action**: re-run the failed job once before investigating. If it happens again, cache Gradle downloads in the Android job.
+
 ## Android signing
 
 - **Decision**: the installable file is a release build signed with the debug key of the machine that built it.

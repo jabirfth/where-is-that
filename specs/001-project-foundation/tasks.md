@@ -37,5 +37,5 @@ Done before User Story 2 because the automatic checks call this tool.
 - [X] T013 [P] Write `README.md`: purpose, minimum versions, build and run instructions
 - [X] T014 Run every automatic step of `quickstart.md`
 - [X] T015 Commit and push to GitHub, then confirm all five checks pass
-- [ ] T016 Push the three deliberate faults and confirm each is detected
+- [X] T016 Push the three deliberate faults and confirm each is detected (pull requests 2 to 4, closed)
 - [X] T017 **Owner**: manual validation on a phone (all five checks passed, 2026-12-20)

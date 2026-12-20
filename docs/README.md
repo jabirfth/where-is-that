@@ -22,4 +22,4 @@ Managed by Spec Kit, outside this folder.
 | Document | Purpose | Status |
 |---|---|---|
 | [constitution.md](../.specify/memory/constitution.md) | Project rules that every increment must respect | approved 2026-12-20 (v1.0.0) |
-| [001-project-foundation](../specs/001-project-foundation/spec.md) | Increment 0: installable empty app and automatic checks | approved 2026-12-20; GitHub checks and phone test passed, deliberate-fault check remaining |
+| [001-project-foundation](../specs/001-project-foundation/spec.md) | Increment 0: installable empty app and automatic checks | approved 2026-12-20; all tasks done; waiting for merge of pull request 1 |
