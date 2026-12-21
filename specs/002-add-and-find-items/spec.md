@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft, awaiting user review
+**Status**: Approved by the user, 2026-12-21
 
 **Input**: User description: "Increment 1: add an item from a photo, give it a name and a place, find it again by searching, delete a mistake, all offline. Add in 3 taps, find in 1 tap plus typing, data survives restarts and app updates."
 
