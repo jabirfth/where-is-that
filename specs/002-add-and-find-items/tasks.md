@@ -10,12 +10,12 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the dependencies and versions from [research.md](./research.md) (Dependencies added) to `app/pubspec.yaml`; set `version: 0.2.0+2`; run `flutter pub get` and `dart run tool/check_licenses.dart`
-- [ ] T002 [P] Exclude `**/*.g.dart` in `app/analysis_options.yaml` and ignore `*.g.dart` in `app/.gitignore`; add `app/build.yaml` pointing drift's schema export to `app/drift_schemas/`
-- [ ] T003 [P] Turn off Android backup: `android:allowBackup="false"`, `android:fullBackupContent="false"` and `android:dataExtractionRules="@xml/data_extraction_rules"` in `app/android/app/src/main/AndroidManifest.xml`; create `app/android/app/src/main/res/xml/data_extraction_rules.xml` excluding every domain from cloud backup and allowing device transfer
-- [ ] T004 [P] Release signing in `app/android/app/build.gradle.kts`: read `app/android/key.properties` when present, otherwise keep the debug key; add `key.properties` and `*.jks` to `app/android/.gitignore`
-- [ ] T005 Create the permanent keystore outside the repository (`C:\dev\keys\whereisthat-release.jks`) with `keytool`, write `app/android/key.properties`, and confirm `git status` shows neither file
-- [ ] T006 Update `.github/workflows/ci.yml`: `dart run build_runner build --delete-conflicting-outputs` after `flutter pub get` in the quality (after the format step), test, Android and iOS jobs; in the Android job, write the keystore and `key.properties` from the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` only when they are set
+- [X] T001 Add the dependencies and versions from [research.md](./research.md) (Dependencies added) to `app/pubspec.yaml`; set `version: 0.2.0+2`; run `flutter pub get` and `dart run tool/check_licenses.dart`
+- [X] T002 [P] Exclude `**/*.g.dart` in `app/analysis_options.yaml` and ignore `*.g.dart` in `app/.gitignore`; add `app/build.yaml` pointing drift's schema export to `app/drift_schemas/`
+- [X] T003 [P] Turn off Android backup: `android:allowBackup="false"`, `android:fullBackupContent="false"` and `android:dataExtractionRules="@xml/data_extraction_rules"` in `app/android/app/src/main/AndroidManifest.xml`; create `app/android/app/src/main/res/xml/data_extraction_rules.xml` excluding every domain from cloud backup and allowing device transfer
+- [X] T004 [P] Release signing in `app/android/app/build.gradle.kts`: read `app/android/key.properties` when present, otherwise keep the debug key; add `key.properties` and `*.jks` to `app/android/.gitignore`
+- [X] T005 Create the permanent keystore outside the repository (`C:\dev\keys\whereisthat-release.jks`) with `keytool`, write `app/android/key.properties`, and confirm `git status` shows neither file
+- [X] T006 Update `.github/workflows/ci.yml`: `dart run build_runner build --delete-conflicting-outputs` after `flutter pub get` in the quality (after the format step), test, Android and iOS jobs; in the Android job, write the keystore and `key.properties` from the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` only when they are set
 - [ ] T007 **Owner**: back up the keystore and its passwords; approve adding the four secrets to the GitHub repository (then set them with `gh secret set`)
 
 ## Phase 2: Foundational (blocks every story)
