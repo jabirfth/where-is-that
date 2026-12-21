@@ -4,6 +4,7 @@ import 'database.dart';
 import 'item_repository.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
+import 'place_repository.dart';
 
 /// Opened in `main.dart` and given to the app through an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -25,6 +26,13 @@ final itemRepositoryProvider = Provider<ItemRepository>(
   (ref) => ItemRepository(
     ref.watch(databaseProvider),
     ref.watch(photoStoreProvider),
+    now: ref.watch(clockProvider),
+  ),
+);
+
+final placeRepositoryProvider = Provider<PlaceRepository>(
+  (ref) => PlaceRepository(
+    ref.watch(databaseProvider),
     now: ref.watch(clockProvider),
   ),
 );

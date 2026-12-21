@@ -82,6 +82,15 @@ class ItemRepository {
     );
   }
 
+  /// Puts the item in another place, which becomes the last used.
+  Future<void> move(String id, String placeId) => _db.transaction(() async {
+    final now = _millis();
+    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+      ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+    );
+    await _markPlaceUsed(placeId, now);
+  });
+
   Stream<ItemView?> watchItem(String id) =>
       _query(where: (items, places) => items.id.equals(id))
           .watchSingleOrNull()

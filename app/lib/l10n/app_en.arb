@@ -57,5 +57,23 @@
   "recordFailed": "The item could not be recorded. The phone may be short of storage.",
   "@recordFailed": {
     "description": "Message when the photo could not be copied into the app"
+  },
+  "choosePlace": "Choose a place",
+  "@choosePlace": {
+    "description": "Title of the sheet that lists the places"
+  },
+  "placeFieldHint": "New or existing place",
+  "@placeFieldHint": {
+    "description": "Hint in the field at the top of the place sheet"
+  },
+  "createPlace": "Create \"{name}\"",
+  "@createPlace": {
+    "description": "Row in the place sheet that creates a new place with the typed name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Attic box 3"
+      }
+    }
   }
 }

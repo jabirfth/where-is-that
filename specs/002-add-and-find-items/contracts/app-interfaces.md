@@ -23,7 +23,7 @@ abstract interface class ItemRepository {
 }
 
 abstract interface class PlaceRepository {
-  Stream<List<Place>> watchPlaces(String filter);  // latest used first
+  Stream<List<Place>> watchPlaces();               // all, latest used first; the sheet filters by word start
   Future<Place> findOrCreate(String name);         // same key returns the existing place
 }
 

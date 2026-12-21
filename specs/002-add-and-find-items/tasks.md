@@ -53,10 +53,10 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: record an item, create "Attic box 3", record another item; it is in "Attic box 3".
 
-- [ ] T023 [P] [US2] Write failing tests in `app/test/data/place_repository_test.dart`: `findOrCreate` trims and limits `Place.name`, returns the existing place for the same `Place.nameKey` ([data-model.md](./data-model.md)); `watchPlaces` orders by `Place.lastUsedAt` and filters by word start; `move` in `ItemRepository` updates `Item.placeId`, `Item.updatedAt` and the place's `lastUsedAt`
-- [ ] T024 [US2] Implement `app/lib/data/place_repository.dart` and `move` in `app/lib/data/item_repository.dart` until T023 passes
-- [ ] T025 [P] [US2] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US2-1 to US2-4, including "attic BOX 3" offering the existing place with no Create row, and a 3-tap move from home counted with the tester
-- [ ] T026 [US2] Add the place text to `app/lib/l10n/app_en.arb` and implement `app/lib/features/places/place_sheet.dart`, opened from the place row in `app/lib/features/item/item_screen.dart`, until T025 passes
+- [X] T023 [P] [US2] Write failing tests in `app/test/data/place_repository_test.dart`: `findOrCreate` trims and limits `Place.name`, returns the existing place for the same `Place.nameKey` ([data-model.md](./data-model.md)); `watchPlaces` orders by `Place.lastUsedAt` and filters by word start; `move` in `ItemRepository` updates `Item.placeId`, `Item.updatedAt` and the place's `lastUsedAt`
+- [X] T024 [US2] Implement `app/lib/data/place_repository.dart` and `move` in `app/lib/data/item_repository.dart` until T023 passes
+- [X] T025 [P] [US2] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US2-1 to US2-4, including "attic BOX 3" offering the existing place with no Create row, and a 3-tap move from home counted with the tester
+- [X] T026 [US2] Add the place text to `app/lib/l10n/app_en.arb` and implement `app/lib/features/places/place_sheet.dart`, opened from the place row in `app/lib/features/item/item_screen.dart`, until T025 passes
 
 **Checkpoint**: Stories 1 and 2 work together; a recorded item can be placed and moved.
 

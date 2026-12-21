@@ -8,6 +8,7 @@ import '../../data/item_repository.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../places/place_sheet.dart';
 import 'item_photo.dart';
 
 /// One item: its photo, name and place.
@@ -141,6 +142,12 @@ class _ItemDetails extends ConsumerWidget {
             leading: const Icon(Icons.place_outlined),
             title: Text(item.placeName ?? l10n.noPlace),
             subtitle: Text(l10n.placeLabel),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final items = ref.read(itemRepositoryProvider);
+              final place = await showPlaceSheet(context);
+              if (place != null) await items.move(item.id, place.id);
+            },
           ),
         ],
       ),
