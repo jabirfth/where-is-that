@@ -62,6 +62,39 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     unawaited(_items.rename(widget.itemId, _name.text));
   }
 
+  /// Deletes at once, goes back home and offers undo for a few seconds;
+  /// the photo is removed when the message closes without undo.
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    // The messenger belongs to the app, so the message stays on the home
+    // screen after this one closes.
+    final messenger = ScaffoldMessenger.of(context);
+    final items = _items;
+    final id = widget.itemId;
+    _saveNameNow();
+    await items.delete(id);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    messenger.hideCurrentSnackBar();
+    final closed = messenger
+        .showSnackBar(
+          SnackBar(
+            content: Text(l10n.itemDeleted),
+            duration: const Duration(seconds: 5),
+            // A message with a button would otherwise stay until dismissed.
+            persist: false,
+            action: SnackBarAction(
+              label: l10n.undo,
+              onPressed: () => items.undoDelete(id),
+            ),
+          ),
+        )
+        .closed;
+    if (await closed != SnackBarClosedReason.action) {
+      await items.finishDelete(id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -75,7 +108,16 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           _nameLoaded = true;
         }
         return Scaffold(
-          appBar: AppBar(),
+          appBar: AppBar(
+            actions: [
+              if (item != null)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: l10n.deleteItem,
+                  onPressed: _delete,
+                ),
+            ],
+          ),
           body: item == null
               ? const SizedBox.shrink()
               : _ItemDetails(

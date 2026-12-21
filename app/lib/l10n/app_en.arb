@@ -87,5 +87,17 @@
   "clearSearch": "Clear search",
   "@clearSearch": {
     "description": "Tooltip of the button that empties the search field"
+  },
+  "deleteItem": "Delete",
+  "@deleteItem": {
+    "description": "Tooltip of the delete button on the item screen"
+  },
+  "itemDeleted": "Item deleted",
+  "@itemDeleted": {
+    "description": "Message shown after an item is deleted, with an Undo button"
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Button that brings a deleted item back"
   }
 }

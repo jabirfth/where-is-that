@@ -79,10 +79,10 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: delete and undo, then delete again and wait; gone after a restart.
 
-- [ ] T031 [P] [US4] Write failing tests in `app/test/data/item_repository_delete_test.dart` following the states in [data-model.md](./data-model.md) (`Item.deletedAt`): delete hides, undo restores name, place and photo, finish removes both files and clears `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoFile`; `cleanUp` finishes deletes left by a closed app and removes orphan files
-- [ ] T032 [US4] Implement `delete`, `undoDelete`, `finishDelete` and `cleanUp` in `app/lib/data/item_repository.dart` until T031 passes; call `cleanUp` at start-up in `app/lib/main.dart`
-- [ ] T033 [P] [US4] Write failing widget tests in `app/test/features/delete_test.dart` for scenarios US4-1 to US4-3: no confirmation question, undo within 5 s, gone after the message closes and the app restarts
-- [ ] T034 [US4] Add the delete text to `app/lib/l10n/app_en.arb` and implement the delete action in `app/lib/features/item/item_screen.dart` with the undo message on the home screen until T033 passes
+- [X] T031 [P] [US4] Write failing tests in `app/test/data/item_repository_delete_test.dart` following the states in [data-model.md](./data-model.md) (`Item.deletedAt`): delete hides, undo restores name, place and photo, finish removes both files and clears `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoFile`; `cleanUp` finishes deletes left by a closed app and removes orphan files
+- [X] T032 [US4] Implement `delete`, `undoDelete`, `finishDelete` and `cleanUp` in `app/lib/data/item_repository.dart` until T031 passes; call `cleanUp` at start-up in `app/lib/main.dart`
+- [X] T033 [P] [US4] Write failing widget tests in `app/test/features/delete_test.dart` for scenarios US4-1 to US4-3: no confirmation question, undo within 5 s, gone after the message closes and the app restarts
+- [X] T034 [US4] Add the delete text to `app/lib/l10n/app_en.arb` and implement the delete action in `app/lib/features/item/item_screen.dart` with the undo message on the home screen until T033 passes
 
 **Checkpoint**: all stories work independently and together.
 

@@ -91,6 +91,63 @@ class ItemRepository {
     await _markPlaceUsed(placeId, now);
   });
 
+  /// Hides the item at once; its photo stays until [finishDelete].
+  Future<void> delete(String id) =>
+      (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+        ItemsCompanion(deletedAt: Value(_millis())),
+      );
+
+  /// Brings back a deleted item, unless its delete was already finished.
+  Future<void> undoDelete(String id) =>
+      (_db.update(_db.items)
+            ..where((t) => t.id.equals(id) & t.photoFile.isNotNull()))
+          .write(const ItemsCompanion(deletedAt: Value(null)));
+
+  /// Makes a delete final: removes the photo and clears the record, which
+  /// stays as a deletion marker. Does nothing if the item was brought back.
+  Future<void> finishDelete(String id) async {
+    final photoFile = await _db.transaction(() async {
+      final item =
+          await (_db.select(_db.items)..where(
+                (t) =>
+                    t.id.equals(id) &
+                    t.deletedAt.isNotNull() &
+                    t.photoFile.isNotNull(),
+              ))
+              .getSingleOrNull();
+      if (item == null) return null;
+      await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+        ItemsCompanion(
+          name: const Value(null),
+          nameKey: const Value(''),
+          placeId: const Value(null),
+          photoFile: const Value(null),
+          updatedAt: Value(_millis()),
+        ),
+      );
+      return item.photoFile;
+    });
+    // After the record: if the app stops in between, [cleanUp] removes the
+    // files as orphans.
+    if (photoFile != null) await _photos.remove(photoFile);
+  }
+
+  /// At start-up: finishes deletes whose undo time ended with the app, and
+  /// removes photo files that belong to no item.
+  Future<void> cleanUp() async {
+    final unfinished = await (_db.select(
+      _db.items,
+    )..where((t) => t.deletedAt.isNotNull() & t.photoFile.isNotNull())).get();
+    for (final item in unfinished) {
+      await finishDelete(item.id);
+    }
+    final query = _db.selectOnly(_db.items)
+      ..addColumns([_db.items.photoFile])
+      ..where(_db.items.photoFile.isNotNull());
+    final kept = await query.map((row) => row.read(_db.items.photoFile)!).get();
+    await _photos.removeAllExcept(kept.toSet());
+  }
+
   Stream<ItemView?> watchItem(String id) =>
       _query(where: (items, places) => items.id.equals(id))
           .watchSingleOrNull()
