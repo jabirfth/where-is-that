@@ -16,7 +16,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 - [X] T004 [P] Release signing in `app/android/app/build.gradle.kts`: read `app/android/key.properties` when present, otherwise keep the debug key; add `key.properties` and `*.jks` to `app/android/.gitignore`
 - [X] T005 Create the permanent keystore outside the repository (`C:\dev\keys\whereisthat-release.jks`) with `keytool`, write `app/android/key.properties`, and confirm `git status` shows neither file
 - [X] T006 Update `.github/workflows/ci.yml`: `dart run build_runner build --delete-conflicting-outputs` after `flutter pub get` in the quality (after the format step), test, Android and iOS jobs; in the Android job, write the keystore and `key.properties` from the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` only when they are set
-- [ ] T007 **Owner**: back up the keystore and its passwords; approve adding the four secrets to the GitHub repository (then set them with `gh secret set`). Secrets set 2026-12-21; keystore backup still to confirm
+- [X] T007 **Owner**: back up the keystore and its passwords; approve adding the four secrets to the GitHub repository (then set them with `gh secret set`). Secrets set and keystore backed up, 2026-12-21
 
 ## Phase 2: Foundational (blocks every story)
 
@@ -92,7 +92,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 - [X] T036 [P] Update `README.md` (what the app does now, release signing on the PC) and `docs/README.md` status
 - [X] T037 Run every automatic step of [quickstart.md](./quickstart.md); build the release APK and verify its permissions, `allowBackup`, version code and signing certificate
 - [X] T038 Commit, push and open a pull request; confirm all five checks pass and the CI APK is signed with the permanent key
-- [ ] T039 **Owner**: phone checks 1 to 17 of [quickstart.md](./quickstart.md), including installing a later CI build over the app without losing data
+- [X] T039 **Owner**: phone checks 1 to 17 of [quickstart.md](./quickstart.md), including installing a later CI build over the app without losing data (all passed, 2026-12-21)
 
 ## Dependencies
 
