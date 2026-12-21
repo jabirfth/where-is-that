@@ -23,4 +23,4 @@ Managed by Spec Kit, outside this folder.
 |---|---|---|
 | [constitution.md](../.specify/memory/constitution.md) | Project rules that every increment must respect | approved 2026-12-20 (v1.0.0) |
 | [001-project-foundation](../specs/001-project-foundation/spec.md) | Increment 0: installable empty app and automatic checks | approved 2026-12-20; done, merged 2026-12-20 (pull request 1) |
-| [002-add-and-find-items](../specs/002-add-and-find-items/spec.md) | Increment 1: record, place, find and delete items, offline | approved 2026-12-21; [plan](../specs/002-add-and-find-items/plan.md) and [tasks](../specs/002-add-and-find-items/tasks.md) ready, implementation next |
+| [002-add-and-find-items](../specs/002-add-and-find-items/spec.md) | Increment 1: record, place, find and delete items, offline | approved 2026-12-21; [plan](../specs/002-add-and-find-items/plan.md) and [tasks](../specs/002-add-and-find-items/tasks.md); implemented 2026-12-21 (pull request 5), waiting for signing secrets and the phone checks |

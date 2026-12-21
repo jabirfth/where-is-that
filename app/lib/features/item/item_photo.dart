@@ -24,12 +24,11 @@ class ItemPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.file(
+    final image = Image.file(
       file,
       fit: fit,
       cacheWidth: cacheWidth,
-      semanticLabel: semanticLabel,
-      excludeFromSemantics: semanticLabel == null,
+      excludeFromSemantics: true,
       errorBuilder: (context, error, stackTrace) => ColoredBox(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: Center(
@@ -40,5 +39,9 @@ class ItemPhoto extends StatelessWidget {
         ),
       ),
     );
+    // On the wrapper, so the description is read even for the placeholder.
+    final label = semanticLabel;
+    if (label == null) return ExcludeSemantics(child: image);
+    return Semantics(container: true, label: label, image: true, child: image);
   }
 }

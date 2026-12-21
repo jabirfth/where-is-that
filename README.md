@@ -2,7 +2,7 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development. The app opens on an empty home screen; recording items comes next.
+**Status**: early development. You can record an item with a photo, give it a name and a place, find it by searching, and delete it with undo, all offline. Nothing leaves the phone, not even to Android's own backup.
 
 ## Supported phones
 
@@ -16,11 +16,25 @@ You need [Flutter](https://docs.flutter.dev/install) 3.50.3, JDK 17 and Android 
 ```bash
 cd app
 flutter pub get
-flutter run                  # on a connected phone or emulator
-flutter build apk --release  # creates build/app/outputs/flutter-apk/app-release.apk
+dart run build_runner build   # generates the database code
+flutter run                   # on a connected phone or emulator
+flutter build apk --release   # creates build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Uninstall any version built on another computer before installing yours: Android refuses to replace an app signed with a different key. Uninstalling deletes the app's data.
+### Release signing
+
+Release builds are signed with the project's permanent key when `app/android/key.properties` exists, and with your computer's debug key otherwise. The file is never committed; it holds:
+
+```properties
+storeFile=C:/path/to/whereisthat-release.jks
+storePassword=...
+keyAlias=whereisthat
+keyPassword=...
+```
+
+GitHub builds read the same values from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+
+Android installs a new version over the old one, keeping the data, only when both are signed with the same key. Changing between keys means uninstalling first, which deletes the app's data.
 
 ## Before your first commit
 
@@ -37,6 +51,7 @@ The check also requires a GitHub noreply address as commit author. To block othe
 ```bash
 cd app
 dart format lib test tool
+dart run build_runner build
 flutter analyze
 flutter test
 dart run tool/check_licenses.dart

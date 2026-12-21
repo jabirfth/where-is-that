@@ -24,6 +24,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Android lint crashes while reading a Java comment in image_picker_android
+    // 0.8.13 (NoSuchMethodError in JavaDocParser, "a bug in lint"), which fails
+    // every release build. The app has no Android code of its own to check.
+    // Remove once a release build passes with it on again.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.ilfaitout.whereisthat"

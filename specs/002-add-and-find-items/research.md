@@ -72,3 +72,10 @@ Versions were resolved with `flutter pub add --dry-run` against Flutter 3.50.3 o
 - **Database**: drift `NativeDatabase.memory()` in plain `flutter test`; `sqlite3` builds SQLite for the test machine through its build hook. Risk: if the hook fails on the Windows PC or in CI, tests use a file database in a temporary folder with the system SQLite. Checked in the first setup task.
 - **Camera, gallery, thumbnails**: behind small interfaces (`PhotoSource`, `Thumbnailer`), replaced by fakes in tests. The real ones are checked by hand on the phone.
 - **Tap budgets**: widget tests count the taps inside the app with a fake camera that returns a photo at once (the shutter and confirm taps are in the camera app, checked by hand).
+
+## Found during implementation
+
+- **SQLite in tests**: the `sqlite3` build hook works on Windows and in CI; no fallback was needed.
+- **Widget tests and drift**: drift closes its query streams on a timer, which a widget test reports as pending. The test database uses `closeStreamsSynchronously: true`.
+- **Android lint crash**: `image_picker_android` 0.8.13 makes Android lint crash during release builds ("a bug in lint", `NoSuchMethodError` in `JavaDocParser`), locally and in CI. Release builds skip lint (`checkReleaseBuilds = false` in `app/android/app/build.gradle.kts`). The app has no Android code of its own; try turning it back on when the plugin or the Android Gradle plugin is updated.
+- **Snack bars with a button** stay on screen until dismissed by default in Flutter 3.50 (`persist`). The undo message sets `persist: false` so that it closes after 5 seconds.

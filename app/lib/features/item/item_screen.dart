@@ -155,8 +155,9 @@ class _ItemDetails extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: screen.height * 0.5),
+          // A fixed height: the screen does not jump when the photo loads.
+          SizedBox(
+            height: screen.height * 0.45,
             child: ItemPhoto(
               file: photos.photo(item.photoFile),
               fit: BoxFit.contain,

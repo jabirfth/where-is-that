@@ -88,9 +88,9 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 7: Polish and checks
 
-- [ ] T035 [P] Accessibility and display tests in `app/test/features/accessibility_test.dart`: light and dark contrast, largest text on a small screen, labels on buttons and photos for screen readers, on home, item screen and place sheet
-- [ ] T036 [P] Update `README.md` (what the app does now, release signing on the PC) and `docs/README.md` status
-- [ ] T037 Run every automatic step of [quickstart.md](./quickstart.md); build the release APK and verify its permissions, `allowBackup`, version code and signing certificate
+- [X] T035 [P] Accessibility and display tests in `app/test/features/accessibility_test.dart`: light and dark contrast, largest text on a small screen, labels on buttons and photos for screen readers, on home, item screen and place sheet
+- [X] T036 [P] Update `README.md` (what the app does now, release signing on the PC) and `docs/README.md` status
+- [X] T037 Run every automatic step of [quickstart.md](./quickstart.md); build the release APK and verify its permissions, `allowBackup`, version code and signing certificate
 - [ ] T038 Commit, push and open a pull request; confirm all five checks pass and the CI APK is signed with the permanent key
 - [ ] T039 **Owner**: phone checks 1 to 17 of [quickstart.md](./quickstart.md), including installing a later CI build over the app without losing data
 
