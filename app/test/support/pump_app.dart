@@ -33,10 +33,6 @@ Future<TestApp> pumpApp(WidgetTester tester, {TestApp? app}) async {
     ProviderScope(overrides: testApp.overrides, child: const WhereIsThatApp()),
   );
   await tester.pumpAndSettle();
-  addTearDown(() async {
-    // Unmount first so drift's stream queries are cancelled, then close.
-    await tester.pumpWidget(const SizedBox());
-    await testApp.database.close();
-  });
+  addTearDown(testApp.database.close);
   return testApp;
 }

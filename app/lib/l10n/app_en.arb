@@ -7,5 +7,55 @@
   "homeEmptyMessage": "Nothing recorded yet",
   "@homeEmptyMessage": {
     "description": "Shown on the home screen when no item has been recorded"
+  },
+  "addButton": "Add",
+  "@addButton": {
+    "description": "Main button on the home screen; opens the camera to record an item"
+  },
+  "addButtonTooltip": "Take a photo of an item",
+  "@addButtonTooltip": {
+    "description": "Tooltip and screen reader hint of the Add button"
+  },
+  "addFromGallery": "Add from gallery",
+  "@addFromGallery": {
+    "description": "Button on the home screen; records an item from a photo already in the phone's gallery"
+  },
+  "unnamedItem": "Unnamed item",
+  "@unnamedItem": {
+    "description": "Shown instead of the name of an item that has none"
+  },
+  "noPlace": "No place",
+  "@noPlace": {
+    "description": "Shown instead of the place of an item that has none"
+  },
+  "nameLabel": "Name",
+  "@nameLabel": {
+    "description": "Label of the name field on the item screen"
+  },
+  "placeLabel": "Place",
+  "@placeLabel": {
+    "description": "Label of the place row on the item screen"
+  },
+  "itemPhoto": "Photo of {name}",
+  "@itemPhoto": {
+    "description": "Screen reader description of an item's photo",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Spare keys"
+      }
+    }
+  },
+  "cameraUnavailable": "No camera app could be opened. You can still add a photo from the gallery.",
+  "@cameraUnavailable": {
+    "description": "Message when the camera cannot be opened"
+  },
+  "galleryUnavailable": "The gallery could not be opened.",
+  "@galleryUnavailable": {
+    "description": "Message when the photo picker cannot be opened"
+  },
+  "recordFailed": "The item could not be recorded. The phone may be short of storage.",
+  "@recordFailed": {
+    "description": "Message when the photo could not be copied into the app"
   }
 }

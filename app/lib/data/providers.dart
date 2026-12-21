@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database.dart';
+import 'item_repository.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
 
@@ -19,3 +20,11 @@ final photoSourceProvider = Provider<PhotoSource>(
 );
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final itemRepositoryProvider = Provider<ItemRepository>(
+  (ref) => ItemRepository(
+    ref.watch(databaseProvider),
+    ref.watch(photoStoreProvider),
+    now: ref.watch(clockProvider),
+  ),
+);

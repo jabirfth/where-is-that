@@ -11,7 +11,8 @@ class PickedPhoto {
   final String path;
 }
 
-/// The camera app cannot be opened, for example because there is none.
+/// The camera or the photo picker cannot be opened, for example because
+/// there is no camera app.
 class PhotoSourceUnavailable implements Exception {
   const PhotoSourceUnavailable(this.cause);
 
@@ -57,12 +58,18 @@ class ImagePickerPhotoSource implements PhotoSource {
   }
 
   @override
-  Future<PickedPhoto?> pickFromGallery() async => _wrap(
-    await _picker.pickImage(
-      source: ImageSource.gallery,
-      requestFullMetadata: false,
-    ),
-  );
+  Future<PickedPhoto?> pickFromGallery() async {
+    try {
+      return _wrap(
+        await _picker.pickImage(
+          source: ImageSource.gallery,
+          requestFullMetadata: false,
+        ),
+      );
+    } on Exception catch (error) {
+      throw PhotoSourceUnavailable(error);
+    }
+  }
 
   @override
   Future<PickedPhoto?> retrieveLost() async {

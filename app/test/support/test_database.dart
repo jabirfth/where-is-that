@@ -6,5 +6,11 @@ import 'package:whereisthat/data/database.dart';
 AppDatabase testDatabase() {
   // Several databases may be open at once across tests; that is intended.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  return AppDatabase(NativeDatabase.memory());
+  // Synchronous stream closing leaves no timer behind in widget tests.
+  return AppDatabase(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
 }

@@ -38,12 +38,12 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: record three items, close and reopen the app; all three are there with their photos.
 
-- [ ] T017 [P] [US1] Write failing tests in `app/test/data/item_repository_record_test.dart`: `record` stores `Item.photoFile` and both files, takes the place with the latest `Place.lastUsedAt` ([data-model.md](./data-model.md)) and updates it, has no place for the first item, leaves nothing on failure; `rename` trims, stores null for spaces only, cuts at 100 characters and updates `Item.nameKey` and `Item.updatedAt`; three items survive closing and reopening a file database
-- [ ] T018 [US1] Implement `record`, `rename`, `watchItem` and `watchRecent` in `app/lib/data/item_repository.dart` until T017 passes
-- [ ] T019 [P] [US1] Write failing widget tests in `app/test/features/record_item_test.dart` for scenarios US1-1 to US1-6: 1 tap in the app with the fake camera opens the item screen with the photo and no keyboard; same place as the previous item; "No place" on the first item; name kept without a save button (after leaving the screen too); gallery path; cancel records nothing; camera failure shows a message and leaves Gallery usable; storage failure shows a message
-- [ ] T020 [US1] Add the English text for this story to `app/lib/l10n/app_en.arb` (Add, Gallery, Unnamed item, No place, name field label, error messages)
-- [ ] T021 [US1] Implement the Add and Gallery buttons in `app/lib/features/home/home_screen.dart` and the item screen in `app/lib/features/item/item_screen.dart` (photo, name field saved after a short pause and on leaving, place row) until T019 passes
-- [ ] T022 [US1] On start-up in `app/lib/main.dart`, record a photo returned by `retrieveLost()`; test it in `app/test/features/record_item_test.dart` with the fake source
+- [X] T017 [P] [US1] Write failing tests in `app/test/data/item_repository_record_test.dart`: `record` stores `Item.photoFile` and both files, takes the place with the latest `Place.lastUsedAt` ([data-model.md](./data-model.md)) and updates it, has no place for the first item, leaves nothing on failure; `rename` trims, stores null for spaces only, cuts at 100 characters and updates `Item.nameKey` and `Item.updatedAt`; three items survive closing and reopening a file database
+- [X] T018 [US1] Implement `record`, `rename`, `watchItem` and `watchRecent` in `app/lib/data/item_repository.dart` until T017 passes
+- [X] T019 [P] [US1] Write failing widget tests in `app/test/features/record_item_test.dart` for scenarios US1-1 to US1-6: 1 tap in the app with the fake camera opens the item screen with the photo and no keyboard; same place as the previous item; "No place" on the first item; name kept without a save button (after leaving the screen too); gallery path; cancel records nothing; camera failure shows a message and leaves Gallery usable; storage failure shows a message
+- [X] T020 [US1] Add the English text for this story to `app/lib/l10n/app_en.arb` (Add, Gallery, Unnamed item, No place, name field label, error messages)
+- [X] T021 [US1] Implement the Add and Gallery buttons in `app/lib/features/home/home_screen.dart` and the item screen in `app/lib/features/item/item_screen.dart` (photo, name field saved after a short pause and on leaving, place row) until T019 passes
+- [X] T022 [US1] On start-up in `app/lib/main.dart`, record a photo returned by `retrieveLost()`; test it in `app/test/features/record_item_test.dart` with the fake source
 
 **Checkpoint**: an item can be recorded and named; it is on the item screen after a restart.
 
