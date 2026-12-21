@@ -16,6 +16,8 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   image_picker: ^1.2.4
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
   intl: any # version chosen by flutter_localizations
   material_ui: ^1.14.0
   path: ^1.9.1

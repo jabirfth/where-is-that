@@ -20,15 +20,15 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T008 [P] Write failing tests in `app/test/data/search_key_test.dart` for every rule and example of the search key in [data-model.md](./data-model.md) (Search key)
-- [ ] T009 Implement `searchKey` in `app/lib/data/search_key.dart` until T008 passes
-- [ ] T010 Define the tables `places` and `items` in `app/lib/data/database.dart` with every column, rule and index of [data-model.md](./data-model.md): `Place.id`, `Place.name`, `Place.nameKey` (unique), `Place.lastUsedAt`, `Place.updatedAt`, `Item.id`, `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoId`, `Item.createdAt`, `Item.updatedAt`, `Item.deletedAt`; schema version 1; open with `drift_flutter` in the support folder; run `build_runner` and export the schema to `app/drift_schemas/`
-- [ ] T011 [P] Create `app/test/support/test_database.dart` (in-memory database) and confirm one trivial query runs under `flutter test` on Windows; if the sqlite3 build hook fails, apply the fallback from [research.md](./research.md) (Tests) and note it there
-- [ ] T012 [P] Define `PhotoSource`, `PickedPhoto` and `Thumbnailer` from [contracts/app-interfaces.md](./contracts/app-interfaces.md) in `app/lib/data/photo_source.dart` and `app/lib/data/thumbnailer.dart`, with the real implementations (image_picker with `useAndroidPhotoPicker = true`; flutter_image_compress JPEG 320 px quality 80)
-- [ ] T013 [P] Create fakes in `app/test/support/fakes.dart`: a photo source returning a small test image, cancelling or throwing on demand; a thumbnailer that copies the file; a controllable clock
-- [ ] T014 Write failing tests in `app/test/data/photo_store_test.dart`: bytes copied unchanged with the original extension, thumbnail made, temporary names renamed only on success, files removed on failure (disk error simulated), orphan files removed
-- [ ] T015 Implement `PhotoStore` in `app/lib/data/photo_store.dart` (file layout from [data-model.md](./data-model.md), Photo files) until T014 passes
-- [ ] T016 Create providers for the database, `PhotoStore`, `PhotoSource`, `Thumbnailer`, clock and repositories in `app/lib/data/providers.dart`; wrap the app in `ProviderScope` in `app/lib/main.dart` and `app/lib/app.dart`; add `app/test/support/pump_app.dart` that pumps the app with the test database and fakes
+- [X] T008 [P] Write failing tests in `app/test/data/search_key_test.dart` for every rule and example of the search key in [data-model.md](./data-model.md) (Search key)
+- [X] T009 Implement `searchKey` in `app/lib/data/search_key.dart` until T008 passes
+- [X] T010 Define the tables `places` and `items` in `app/lib/data/database.dart` with every column, rule and index of [data-model.md](./data-model.md): `Place.id`, `Place.name`, `Place.nameKey` (unique), `Place.lastUsedAt`, `Place.updatedAt`, `Item.id`, `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoFile`, `Item.createdAt`, `Item.updatedAt`, `Item.deletedAt`; schema version 1; open with `drift_flutter` in the support folder; run `build_runner` and export the schema to `app/drift_schemas/`
+- [X] T011 [P] Create `app/test/support/test_database.dart` (in-memory database) and confirm one trivial query runs under `flutter test` on Windows; if the sqlite3 build hook fails, apply the fallback from [research.md](./research.md) (Tests) and note it there
+- [X] T012 [P] Define `PhotoSource`, `PickedPhoto` and `Thumbnailer` from [contracts/app-interfaces.md](./contracts/app-interfaces.md) in `app/lib/data/photo_source.dart` and `app/lib/data/thumbnailer.dart`, with the real implementations (image_picker with `useAndroidPhotoPicker = true`; flutter_image_compress JPEG, shorter side 320 px, quality 80)
+- [X] T013 [P] Create fakes in `app/test/support/fakes.dart`: a photo source returning a small test image, cancelling or throwing on demand; a thumbnailer that copies the file; a controllable clock
+- [X] T014 Write failing tests in `app/test/data/photo_store_test.dart`: bytes copied unchanged with the original extension, thumbnail made, temporary names renamed only on success, files removed on failure (disk error simulated), orphan files removed
+- [X] T015 Implement `PhotoStore` in `app/lib/data/photo_store.dart` (file layout from [data-model.md](./data-model.md), Photo files) until T014 passes
+- [X] T016 Create providers for the database, `PhotoStore`, `PhotoSource`, `Thumbnailer`, clock and repositories in `app/lib/data/providers.dart`; wrap the app in `ProviderScope` in `app/lib/main.dart` and `app/lib/app.dart`; add `app/test/support/pump_app.dart` that pumps the app with the test database and fakes
 
 **Checkpoint**: `flutter test` passes; the app still opens on the empty home screen.
 
@@ -38,7 +38,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: record three items, close and reopen the app; all three are there with their photos.
 
-- [ ] T017 [P] [US1] Write failing tests in `app/test/data/item_repository_record_test.dart`: `record` stores `Item.photoId` and both files, takes the place with the latest `Place.lastUsedAt` ([data-model.md](./data-model.md)) and updates it, has no place for the first item, leaves nothing on failure; `rename` trims, stores null for spaces only, cuts at 100 characters and updates `Item.nameKey` and `Item.updatedAt`; three items survive closing and reopening a file database
+- [ ] T017 [P] [US1] Write failing tests in `app/test/data/item_repository_record_test.dart`: `record` stores `Item.photoFile` and both files, takes the place with the latest `Place.lastUsedAt` ([data-model.md](./data-model.md)) and updates it, has no place for the first item, leaves nothing on failure; `rename` trims, stores null for spaces only, cuts at 100 characters and updates `Item.nameKey` and `Item.updatedAt`; three items survive closing and reopening a file database
 - [ ] T018 [US1] Implement `record`, `rename`, `watchItem` and `watchRecent` in `app/lib/data/item_repository.dart` until T017 passes
 - [ ] T019 [P] [US1] Write failing widget tests in `app/test/features/record_item_test.dart` for scenarios US1-1 to US1-6: 1 tap in the app with the fake camera opens the item screen with the photo and no keyboard; same place as the previous item; "No place" on the first item; name kept without a save button (after leaving the screen too); gallery path; cancel records nothing; camera failure shows a message and leaves Gallery usable; storage failure shows a message
 - [ ] T020 [US1] Add the English text for this story to `app/lib/l10n/app_en.arb` (Add, Gallery, Unnamed item, No place, name field label, error messages)
@@ -79,7 +79,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: delete and undo, then delete again and wait; gone after a restart.
 
-- [ ] T031 [P] [US4] Write failing tests in `app/test/data/item_repository_delete_test.dart` following the states in [data-model.md](./data-model.md) (`Item.deletedAt`): delete hides, undo restores name, place and photo, finish removes both files and clears `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoId`; `cleanUp` finishes deletes left by a closed app and removes orphan files
+- [ ] T031 [P] [US4] Write failing tests in `app/test/data/item_repository_delete_test.dart` following the states in [data-model.md](./data-model.md) (`Item.deletedAt`): delete hides, undo restores name, place and photo, finish removes both files and clears `Item.name`, `Item.nameKey`, `Item.placeId`, `Item.photoFile`; `cleanUp` finishes deletes left by a closed app and removes orphan files
 - [ ] T032 [US4] Implement `delete`, `undoDelete`, `finishDelete` and `cleanUp` in `app/lib/data/item_repository.dart` until T031 passes; call `cleanUp` at start-up in `app/lib/main.dart`
 - [ ] T033 [P] [US4] Write failing widget tests in `app/test/features/delete_test.dart` for scenarios US4-1 to US4-3: no confirmation question, undo within 5 s, gone after the message closes and the app restarts
 - [ ] T034 [US4] Add the delete text to `app/lib/l10n/app_en.arb` and implement the delete action in `app/lib/features/item/item_screen.dart` with the undo message on the home screen until T033 passes

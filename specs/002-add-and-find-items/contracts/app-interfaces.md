@@ -40,7 +40,7 @@ abstract interface class PhotoSource {
 }
 
 abstract interface class Thumbnailer {
-  Future<void> make(String sourcePath, String targetPath); // JPEG, 320 px, quality 80
+  Future<void> make(String sourcePath, String targetPath); // JPEG, shorter side 320 px, quality 80
 }
 ```
 

@@ -23,7 +23,7 @@ SQLite through drift, schema version 1. Identifiers are random UUIDs (text), so 
 | `name` | text, nullable | trimmed, at most 100 characters; empty or spaces only is stored as null |
 | `nameKey` | text | search key of `name`, empty string when no name |
 | `placeId` | text, nullable | refers to `places.id` |
-| `photoId` | text, nullable | the item's photo; null only after the delete is final |
+| `photoFile` | text, nullable | file name of the photo copy, `<photoId>.<ext>`; null only after the delete is final |
 | `createdAt` | integer | |
 | `updatedAt` | integer | creation, name change or move; orders the recent list |
 | `deletedAt` | integer, nullable | set by delete; hides the item everywhere |
@@ -36,19 +36,19 @@ Indexes: `updatedAt` (recent list), `placeId`.
 recorded --delete--> deleted (hidden, photo kept) --undo--> recorded
                           |
                           +--undo time over, or next start-up--> finished
-                             (photo files removed, name, nameKey, placeId, photoId cleared)
+                             (photo files removed, name, nameKey, placeId, photoFile cleared)
 ```
 
 A finished row is kept as a deletion marker for sync in increment 3.
 
 ## Photo files
 
-Not a table in this increment: one photo per item, named by `photoId`.
+Not a table in this increment: one photo per item. `photoId` is a random UUID; the item keeps the photo file name in `photoFile`.
 
 | File | Content |
 |---|---|
 | `<support>/photos/<photoId>.<ext>` | the bytes returned by the camera or picker, unchanged; `ext` as received (`jpg`, `heic`, `png`...) |
-| `<support>/thumbs/<photoId>.jpg` | JPEG, longest side 320 px, quality 80 |
+| `<support>/thumbs/<photoId>.jpg` | JPEG, scaled down so its shorter side is at most 320 px, quality 80 |
 
 `<support>` is the app's private support folder. Files with no matching item are removed at start-up.
 

@@ -1,0 +1,88 @@
+import 'dart:io';
+
+import 'package:whereisthat/data/photo_source.dart';
+import 'package:whereisthat/data/photo_store.dart';
+import 'package:whereisthat/data/thumbnailer.dart';
+
+/// Camera and gallery that answer at once, as told by the test.
+class FakePhotoSource implements PhotoSource {
+  PickedPhoto? nextPhoto = const PickedPhoto('/fake/camera.jpg');
+  PickedPhoto? lostPhoto;
+  bool cameraMissing = false;
+  int cameraCalls = 0;
+  int galleryCalls = 0;
+
+  @override
+  Future<PickedPhoto?> takePhoto() async {
+    cameraCalls++;
+    if (cameraMissing) throw const PhotoSourceUnavailable('no camera app');
+    return nextPhoto;
+  }
+
+  @override
+  Future<PickedPhoto?> pickFromGallery() async {
+    galleryCalls++;
+    return nextPhoto;
+  }
+
+  @override
+  Future<PickedPhoto?> retrieveLost() async {
+    final photo = lostPhoto;
+    lostPhoto = null;
+    return photo;
+  }
+}
+
+/// Copies the source as its own thumbnail; fails on demand after writing
+/// part of the file, like a full disk would.
+class CopyThumbnailer implements Thumbnailer {
+  bool fail = false;
+
+  @override
+  Future<void> make(String sourcePath, String targetPath) async {
+    if (fail) {
+      await File(targetPath).writeAsString('partial');
+      throw const FileSystemException('No space left on device');
+    }
+    await File(sourcePath).copy(targetPath);
+  }
+}
+
+/// Keeps photo names in memory: for widget tests, where real file
+/// operations would never finish under the test clock.
+class MemoryPhotoStore implements PhotoStore {
+  final saved = <String>{};
+  bool fail = false;
+  int _next = 0;
+
+  @override
+  Future<String> save(String sourcePath) async {
+    if (fail) throw const RecordFailure('No space left on device');
+    final name = 'photo${_next++}.jpg';
+    saved.add(name);
+    return name;
+  }
+
+  @override
+  File photo(String photoFile) => File('/memory/photos/$photoFile');
+
+  @override
+  File thumbnail(String photoFile) => File('/memory/thumbs/$photoFile');
+
+  @override
+  Future<void> remove(String photoFile) async => saved.remove(photoFile);
+
+  @override
+  Future<void> removeAllExcept(Set<String> keep) async =>
+      saved.retainWhere(keep.contains);
+}
+
+/// A clock that moves forward one second each time it is read.
+class TickingClock {
+  TickingClock([DateTime? start])
+    : _now = start ?? DateTime.utc(2026, 12, 21, 12);
+
+  DateTime _now;
+
+  DateTime call() => _now = _now.add(const Duration(seconds: 1));
+}

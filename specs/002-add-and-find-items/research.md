@@ -34,7 +34,7 @@ Versions were resolved with `flutter pub add --dry-run` against Flutter 3.50.3 o
 
 - **Capture**: `image_picker` with `ImageSource.camera` opens the phone's camera app, which needs no permission while the manifest does not declare `CAMERA`. The build check confirms no plugin adds it.
 - **Gallery**: `ImageSource.gallery` uses the Android Photo Picker, which gives the app only the chosen photo and needs no storage permission (FR-006). It is the default on Android 13 and later; `ImagePickerAndroid.useAndroidPhotoPicker = true` makes Android 12 and earlier use it too where available.
-- **Copy**: the picker returns a file in the cache folder. The app copies the bytes unchanged (FR-005) to `<support folder>/photos/<photoId>.<ext>` and makes a JPEG thumbnail, longest side 320 px, quality 80, in `<support folder>/thumbs/<photoId>.jpg`.
+- **Copy**: the picker returns a file in the cache folder. The app copies the bytes unchanged (FR-005) to `<support folder>/photos/<photoId>.<ext>` and makes a JPEG thumbnail, shorter side at most 320 px, quality 80, in `<support folder>/thumbs/<photoId>.jpg`.
 - **No partial item**: files are written under a temporary name, then renamed; the database row is inserted last. On any error the files are removed and a message is shown. At start-up, files with no database row are removed.
 - **App killed while the camera is open**: Android may stop the app during capture. `retrieveLostData()` at start-up returns the photo, and the item is recorded then (edge case "closed right after the photo is confirmed").
 - **No camera app**: the camera call fails; the app shows a message and the gallery button still works.
