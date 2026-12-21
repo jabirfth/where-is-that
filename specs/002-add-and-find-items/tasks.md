@@ -66,10 +66,10 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: with 20 items, find one by typing three letters of its name.
 
-- [ ] T027 [P] [US3] Write failing tests in `app/test/data/item_repository_search_test.dart`: word-start match on `Item.nameKey` or the place's `Place.nameKey` ([data-model.md](./data-model.md)), every query word must match, accents and case ignored, deleted items excluded, recent list limited to 50 newest; with 1,000 items each query returns in under 0.5 s
-- [ ] T028 [US3] Implement `watchSearch` in `app/lib/data/item_repository.dart` until T027 passes
-- [ ] T029 [P] [US3] Write failing widget tests in `app/test/features/search_test.dart` for scenarios US3-1 to US3-6, and the edge cases: "Unnamed item" and "No place" in tiles, long names shortened with "…", tapping a result opens it
-- [ ] T030 [US3] Add the search text to `app/lib/l10n/app_en.arb` ("Search", "Nothing found") and implement the search field and list in `app/lib/features/home/home_screen.dart` and `app/lib/features/home/item_tile.dart` until T029 passes; update `app/test/features/home/home_screen_test.dart` for the new home screen
+- [X] T027 [P] [US3] Write failing tests in `app/test/data/item_repository_search_test.dart`: word-start match on `Item.nameKey` or the place's `Place.nameKey` ([data-model.md](./data-model.md)), every query word must match, accents and case ignored, deleted items excluded, recent list limited to 50 newest; with 1,000 items each query returns in under 0.5 s
+- [X] T028 [US3] Implement `watchSearch` in `app/lib/data/item_repository.dart` until T027 passes
+- [X] T029 [P] [US3] Write failing widget tests in `app/test/features/search_test.dart` for scenarios US3-1 to US3-6, and the edge cases: "Unnamed item" and "No place" in tiles, long names shortened with "…", tapping a result opens it
+- [X] T030 [US3] Add the search text to `app/lib/l10n/app_en.arb` ("Search", "Nothing found") and implement the search field and list in `app/lib/features/home/home_screen.dart` and `app/lib/features/home/item_tile.dart` until T029 passes; update `app/test/features/home/home_screen_test.dart` for the new home screen
 
 **Checkpoint**: all P1 stories work; the app can be used for real.
 

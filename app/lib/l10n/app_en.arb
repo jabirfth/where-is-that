@@ -75,5 +75,17 @@
         "example": "Attic box 3"
       }
     }
+  },
+  "searchHint": "Search names and places",
+  "@searchHint": {
+    "description": "Hint in the search field on the home screen"
+  },
+  "nothingFound": "Nothing found",
+  "@nothingFound": {
+    "description": "Shown when no item matches the search"
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Tooltip of the button that empties the search field"
   }
 }

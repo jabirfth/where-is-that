@@ -99,6 +99,26 @@ class ItemRepository {
   Stream<List<ItemView>> watchRecent() =>
       _query(limit: recentLimit).watch().map(_toViews);
 
+  /// Items where every word of [query] starts a word of the name or of the
+  /// place, ignoring case and accents. An empty query gives the recent items.
+  Stream<List<ItemView>> watchSearch(String query) {
+    final words = searchKey(query).split(' ').where((w) => w.isNotEmpty);
+    if (words.isEmpty) return watchRecent();
+    // Search keys hold only letters, digits and single spaces, so a word
+    // can never contain a LIKE wildcard.
+    Expression<bool> startsAWord(GeneratedColumn<String> key, String word) =>
+        key.like('$word%') | key.like('% $word%');
+    return _query(
+      where: (items, places) => words
+          .map(
+            (word) =>
+                startsAWord(items.nameKey, word) |
+                startsAWord(places.nameKey, word),
+          )
+          .reduce((a, b) => a & b),
+    ).watch().map(_toViews);
+  }
+
   JoinedSelectStatement<HasResultSet, dynamic> _query({
     Expression<bool> Function($ItemsTable items, $PlacesTable places)? where,
     int? limit,

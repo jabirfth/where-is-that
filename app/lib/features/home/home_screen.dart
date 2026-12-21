@@ -17,13 +17,31 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late final Stream<List<ItemView>> _recent;
+  final _search = TextEditingController();
+  late Stream<List<ItemView>> _items;
 
   @override
   void initState() {
     super.initState();
-    _recent = ref.read(itemRepositoryProvider).watchRecent();
+    _items = ref.read(itemRepositoryProvider).watchRecent();
     WidgetsBinding.instance.addPostFrameCallback((_) => _recoverLostPhoto());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    setState(() {
+      _items = ref.read(itemRepositoryProvider).watchSearch(query);
+    });
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    _onSearchChanged('');
   }
 
   /// Android may stop the app while the camera is open; the photo the owner
@@ -105,13 +123,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                controller: _search,
+                onChanged: _onSearchChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l10n.searchHint,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          tooltip: l10n.clearSearch,
+                          onPressed: _clearSearch,
+                        ),
+                  filled: true,
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(28)),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
             Expanded(
               child: StreamBuilder<List<ItemView>>(
-                stream: _recent,
+                stream: _items,
                 builder: (context, snapshot) {
                   final items = snapshot.data;
                   if (items == null) return const SizedBox.shrink();
-                  if (items.isEmpty) return _Message(l10n.homeEmptyMessage);
+                  if (items.isEmpty) {
+                    return _Message(
+                      _search.text.trim().isEmpty
+                          ? l10n.homeEmptyMessage
+                          : l10n.nothingFound,
+                    );
+                  }
                   return _ItemList(items);
                 },
               ),
