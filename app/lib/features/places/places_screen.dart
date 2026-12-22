@@ -8,7 +8,11 @@ import '../../data/place_repository.dart';
 import '../../data/place_tree.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/item_repository.dart';
 import '../common/place_path.dart';
+import '../common/selection_bar.dart';
+import '../home/item_tile.dart';
+import '../item/item_screen.dart';
 import 'place_sheet.dart';
 
 /// The places inside a place, or the top-level places when [placeId] is
@@ -30,12 +34,20 @@ enum _Action { rename, move, remove }
 class _PlacesScreenState extends ConsumerState<PlacesScreen> {
   late final PlaceRepository _places;
   late final Stream<PlaceTree> _tree;
+  late final Stream<List<ItemView>> _items;
+
+  /// Ids of the selected items; not empty means selection mode.
+  Set<String> _selected = {};
 
   @override
   void initState() {
     super.initState();
     _places = ref.read(placeRepositoryProvider);
     _tree = _places.watchTree();
+    final placeId = widget.placeId;
+    _items = placeId == null
+        ? Stream.value(const [])
+        : ref.read(itemRepositoryProvider).watchInPlace(placeId);
   }
 
   void _showMessage(String text) {
@@ -99,57 +111,99 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     );
   }
 
+  void _toggle(String id) => setState(() {
+    _selected = {..._selected};
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  void _endSelection() => setState(() => _selected = {});
+
+  Future<void> _moveSelection(Set<String> ids) async {
+    if (await GroupActions(context, ref).move(ids)) _endSelection();
+  }
+
+  Future<void> _deleteSelection(Set<String> ids) async {
+    final actions = GroupActions(context, ref);
+    _endSelection();
+    await actions.delete(ids);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return StreamBuilder<PlaceTree>(
       stream: _tree,
-      builder: (context, snapshot) {
-        final tree = snapshot.data;
-        final place = tree?[widget.placeId];
-        final isTop = widget.placeId == null;
-        return Scaffold(
-          appBar: AppBar(
-            title: isTop || place == null
-                ? Text(isTop ? l10n.places : '')
-                : _PlaceTitle(tree: tree!, place: place),
-            actions: [
-              if (place != null)
-                PopupMenuButton<_Action>(
-                  onSelected: (action) => switch (action) {
-                    _Action.rename => _rename(place),
-                    _Action.move => _move(place),
-                    _Action.remove => _remove(place),
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _Action.rename,
-                      child: Text(l10n.renamePlace),
+      builder: (context, treeSnapshot) => StreamBuilder<List<ItemView>>(
+        stream: _items,
+        builder: (context, itemsSnapshot) {
+          final tree = treeSnapshot.data;
+          final items = itemsSnapshot.data ?? const <ItemView>[];
+          final place = tree?[widget.placeId];
+          final isTop = widget.placeId == null;
+          final selection = {for (final item in items) item.id}
+              .intersection(_selected);
+          final selecting = _selected.isNotEmpty;
+          return PopScope(
+            canPop: !selecting,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _endSelection();
+            },
+            child: Scaffold(
+              appBar: selecting
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 12),
+                      child: SafeArea(
+                        child: SelectionBar(
+                          count: selection.length,
+                          onClose: _endSelection,
+                          onMove: () => _moveSelection(selection),
+                          onDelete: () => _deleteSelection(selection),
+                        ),
+                      ),
+                    )
+                  : _appBar(l10n, tree, place, isTop),
+              body: tree == null || (!isTop && place == null)
+                  ? const SizedBox.shrink()
+                  : _Contents(
+                      places: tree.children(widget.placeId),
+                      items: items,
+                      selected: selection,
+                      onToggle: _toggle,
+                      emptyText: isTop ? l10n.noPlacesYet : l10n.placeEmpty,
                     ),
-                    PopupMenuItem(
-                      value: _Action.move,
-                      child: Text(l10n.movePlace),
-                    ),
-                    PopupMenuItem(
-                      value: _Action.remove,
-                      child: Text(l10n.removePlace),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          body: tree == null || (!isTop && place == null)
-              ? const SizedBox.shrink()
-              : _Contents(
-                  tree: tree,
-                  placeId: widget.placeId,
-                  emptyText: isTop ? l10n.noPlacesYet : l10n.placeEmpty,
-                ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
+
+  PreferredSizeWidget _appBar(
+    AppLocalizations l10n,
+    PlaceTree? tree,
+    Place? place,
+    bool isTop,
+  ) => AppBar(
+    title: isTop || place == null
+        ? Text(isTop ? l10n.places : '')
+        : _PlaceTitle(tree: tree!, place: place),
+    actions: [
+      if (place != null)
+        PopupMenuButton<_Action>(
+          onSelected: (action) => switch (action) {
+            _Action.rename => _rename(place),
+            _Action.move => _move(place),
+            _Action.remove => _remove(place),
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(value: _Action.rename, child: Text(l10n.renamePlace)),
+            PopupMenuItem(value: _Action.move, child: Text(l10n.movePlace)),
+            PopupMenuItem(value: _Action.remove, child: Text(l10n.removePlace)),
+          ],
+        ),
+    ],
+  );
 }
 
 /// The name of the open place, with the path of its container above it.
@@ -174,21 +228,25 @@ class _PlaceTitle extends StatelessWidget {
   }
 }
 
+/// The places inside, then the items stored directly in the place.
 class _Contents extends StatelessWidget {
   const _Contents({
-    required this.tree,
-    required this.placeId,
+    required this.places,
+    required this.items,
+    required this.selected,
+    required this.onToggle,
     required this.emptyText,
   });
 
-  final PlaceTree tree;
-  final String? placeId;
+  final List<Place> places;
+  final List<ItemView> items;
+  final Set<String> selected;
+  final ValueChanged<String> onToggle;
   final String emptyText;
 
   @override
   Widget build(BuildContext context) {
-    final children = tree.children(placeId);
-    if (children.isEmpty) {
+    if (places.isEmpty && items.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -200,17 +258,32 @@ class _Contents extends StatelessWidget {
         ),
       );
     }
-    return ListView.builder(
-      itemCount: children.length,
-      itemBuilder: (context, index) {
-        final child = children[index];
-        return ListTile(
-          leading: const Icon(Icons.place_outlined),
-          title: Text(child.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(PlacesScreen.route(child.id)),
-        );
-      },
+    final selecting = selected.isNotEmpty;
+    return ListView(
+      children: [
+        for (final place in places)
+          ListTile(
+            leading: const Icon(Icons.place_outlined),
+            title: Text(
+              place.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () =>
+                Navigator.of(context).push(PlacesScreen.route(place.id)),
+          ),
+        if (places.isNotEmpty && items.isNotEmpty) const Divider(),
+        for (final item in items)
+          ItemTile(
+            item: item,
+            selected: selected.contains(item.id),
+            onToggleSelected: () => onToggle(item.id),
+            onTap: selecting
+                ? () => onToggle(item.id)
+                : () => Navigator.of(context).push(ItemScreen.route(item.id)),
+          ),
+      ],
     );
   }
 }

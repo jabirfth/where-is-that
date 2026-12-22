@@ -139,15 +139,15 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: open Garage; it lists its places and items; open Shelf 2 from there and check its contents.
 
-- [ ] T032 [P] [US5] Write a failing test in `app/test/data/item_repository_search_test.dart`: `watchInPlace` returns only the live items whose `Item.placeId` is that place, newest `Item.updatedAt` first, and re-emits on a move.
-- [ ] T033 [US5] Implement `watchInPlace` in `app/lib/data/item_repository.dart`. Done when T032 passes.
-- [ ] T034 [P] [US5] Write failing widget tests in `app/test/features/places_screen_test.dart` for scenarios US5-1 to US5-5:
+- [X] T032 [P] [US5] Write a failing test in `app/test/data/item_repository_search_test.dart`: `watchInPlace` returns only the live items whose `Item.placeId` is that place, newest `Item.updatedAt` first, and re-emits on a move.
+- [X] T033 [US5] Implement `watchInPlace` in `app/lib/data/item_repository.dart`. Done when T032 passes.
+- [X] T034 [P] [US5] Write failing widget tests in `app/test/features/places_screen_test.dart` for scenarios US5-1 to US5-5:
   - child places, then items;
   - tapping an item opens it, and tapping a place opens its contents;
   - rename, move and remove from a place's contents;
   - touch and hold starts selection;
   - an empty place says "This place is empty".
-- [ ] T035 [US5] Show items and the empty message in `app/lib/features/places/places_screen.dart`, using `ItemList` and `SelectionBar` from `app/lib/features/common/`. Done when T034 passes.
+- [X] T035 [US5] Show items and the empty message in `app/lib/features/places/places_screen.dart`, using `ItemList` and `SelectionBar` from `app/lib/features/common/`. Done when T034 passes.
 
 **Checkpoint**: every story works on its own and with the others.
 

@@ -8,7 +8,8 @@ import 'package:whereisthat/data/place_repository.dart';
 import '../support/pump_app.dart';
 
 void main() {
-  /// Garage › Shelf 2 › Box 3 holding Scarf, Cellar holding Lamp, Attic.
+  /// Garage › Shelf 2 › Box 3 holding Scarf; Drill in Garage; Cellar holding
+  /// Lamp; Attic, empty.
   Future<({TestApp app, PlaceRepository places, Map<String, String> ids})>
   sampleApp() async {
     final app = TestApp();
@@ -19,7 +20,11 @@ void main() {
     final box = await places.findOrCreate('Box 3', parentId: shelf.id);
     final cellar = await places.findOrCreate('Cellar');
     final attic = await places.findOrCreate('Attic');
-    for (final (name, placeId) in [('Scarf', box.id), ('Lamp', cellar.id)]) {
+    for (final (name, placeId) in [
+      ('Scarf', box.id),
+      ('Lamp', cellar.id),
+      ('Drill', garage.id),
+    ]) {
       final id = await items.record(const PickedPhoto('/a.jpg'));
       await items.rename(id, name);
       await items.move(id, placeId);
@@ -229,5 +234,95 @@ void main() {
     await tapAndSettle(tester, find.text('Undo'));
     expect((await stored(s.app, s.ids['Cellar']!)).deletedAt, isNull);
     expect((await stored(s.app, s.ids['Attic']!)).deletedAt, isNotNull);
+  });
+
+  group('what a place holds', () {
+    testWidgets('US5-1: a place shows its places first, then its items', (
+      tester,
+    ) async {
+      final s = await sampleApp();
+      await pumpApp(tester, app: s.app);
+
+      await openPath(tester, ['Garage']);
+
+      final shelf = find.widgetWithText(ListTile, 'Shelf 2');
+      final drill = find.widgetWithText(ListTile, 'Drill');
+      expect(shelf, findsOneWidget);
+      expect(drill, findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Scarf'), findsNothing);
+      expect(
+        tester.getTopLeft(shelf).dy,
+        lessThan(tester.getTopLeft(drill).dy),
+      );
+    });
+
+    testWidgets('US5-2: tapping an item opens it, tapping a place opens it', (
+      tester,
+    ) async {
+      final s = await sampleApp();
+      await pumpApp(tester, app: s.app);
+      await openPath(tester, ['Garage']);
+
+      await tapAndSettle(tester, find.widgetWithText(ListTile, 'Shelf 2'));
+      await tapAndSettle(tester, find.widgetWithText(ListTile, 'Box 3'));
+      expect(find.widgetWithText(ListTile, 'Scarf'), findsOneWidget);
+
+      await tapAndSettle(tester, find.widgetWithText(ListTile, 'Scarf'));
+      expect(find.text('Garage › Shelf 2 › Box 3'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Scarf'), findsOneWidget);
+    });
+
+    testWidgets('US5-4: a touch and hold on an item starts selection; the '
+        'items can be moved', (tester) async {
+      final s = await sampleApp();
+      await pumpApp(tester, app: s.app);
+      await openPath(tester, ['Garage']);
+
+      await tester.longPress(find.widgetWithText(ListTile, 'Drill'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byTooltip('Move'));
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('allPlaces')),
+          matching: find.text('Attic'),
+        ),
+      );
+
+      expect(find.text('1 selected'), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Drill'), findsNothing);
+      expect(find.text('1 item moved'), findsOneWidget);
+
+      await tester.longPress(find.widgetWithText(ListTile, 'Shelf 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsNothing, reason: 'places only open');
+    });
+
+    testWidgets('Back ends the selection and stays on the place', (
+      tester,
+    ) async {
+      final s = await sampleApp();
+      await pumpApp(tester, app: s.app);
+      await openPath(tester, ['Garage']);
+      await tester.longPress(find.widgetWithText(ListTile, 'Drill'));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 selected'), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Drill'), findsOneWidget);
+    });
+
+    testWidgets('US5-5: an empty place says so', (tester) async {
+      final s = await sampleApp();
+      await pumpApp(tester, app: s.app);
+
+      await openPath(tester, ['Attic']);
+
+      expect(find.text('This place is empty'), findsOneWidget);
+    });
   });
 }

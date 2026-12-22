@@ -248,6 +248,12 @@ class ItemRepository {
   Stream<List<ItemView>> watchRecent() =>
       _query(limit: recentLimit).watch().asyncMap(_toViews);
 
+  /// The live items directly in [placeId], newest first.
+  Stream<List<ItemView>> watchInPlace(String placeId) =>
+      _query(where: (items, places) => items.placeId.equals(placeId))
+          .watch()
+          .asyncMap(_toViews);
+
   /// Items where every word of [query] starts a word of the name or of any
   /// place of the path, ignoring case and accents. An empty query gives the
   /// recent items.

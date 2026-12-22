@@ -206,4 +206,37 @@ void main() {
       expect(watch.elapsedMilliseconds, lessThan(500), reason: query);
     }
   });
+
+  group('watchInPlace', () {
+    test('gives the live items directly in the place, newest first', () async {
+      final garage = await places.findOrCreate('Garage');
+      final shelf = await places.findOrCreate('Shelf', parentId: garage.id);
+      final drill = await add('Drill');
+      await items.move(drill, garage.id);
+      final saw = await add('Saw');
+      await items.move(saw, garage.id);
+      final nail = await add('Nail');
+      await items.move(nail, shelf.id);
+      final gone = await add('Gone');
+      await items.move(gone, garage.id);
+      await items.delete(gone);
+
+      final inGarage = await items.watchInPlace(garage.id).first;
+      expect(inGarage.map((i) => i.name), ['Saw', 'Drill']);
+      expect(inGarage.first.placePath, ['Garage']);
+    });
+
+    test('emits again when an item is moved out', () async {
+      final garage = await places.findOrCreate('Garage');
+      final attic = await places.findOrCreate('Attic');
+      final drill = await add('Drill');
+      await items.move(drill, garage.id);
+      final stream = items.watchInPlace(garage.id);
+      expect(await stream.first, hasLength(1));
+
+      await items.move(drill, attic.id);
+
+      expect(await stream.firstWhere((list) => list.isEmpty), isEmpty);
+    });
+  });
 }
