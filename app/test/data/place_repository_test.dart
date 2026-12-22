@@ -68,6 +68,61 @@ void main() {
     expect(listed.map((p) => p.id), [cellar.id, attic.id, garage.id]);
   });
 
+  group('places inside places', () {
+    test('findOrCreate with a parent creates the place inside it', () async {
+      final garage = await places.findOrCreate('Garage');
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+
+      expect(shelf.parentId, garage.id);
+      expect((await stored(shelf.id)).parentId, garage.id);
+    });
+
+    test('the same name under the same parent gives the same place', () async {
+      final garage = await places.findOrCreate('Garage');
+      final first = await places.findOrCreate('Box 1', parentId: garage.id);
+      final second = await places.findOrCreate(' box 1', parentId: garage.id);
+
+      expect(second.id, first.id);
+    });
+
+    test('the same name under other parents gives distinct places', () async {
+      final garage = await places.findOrCreate('Garage');
+      final attic = await places.findOrCreate('Attic');
+      final inGarage = await places.findOrCreate('Box 1', parentId: garage.id);
+      final inAttic = await places.findOrCreate('Box 1', parentId: attic.id);
+      final topLevel = await places.findOrCreate('Box 1');
+
+      expect({inGarage.id, inAttic.id, topLevel.id}, hasLength(3));
+    });
+
+    test('a removed or unknown parent is refused', () async {
+      final garage = await places.findOrCreate('Garage');
+      await (db.update(db.places)..where((t) => t.id.equals(garage.id))).write(
+        const PlacesCompanion(deletedAt: Value(1)),
+      );
+
+      await expectLater(
+        places.findOrCreate('Shelf', parentId: garage.id),
+        throwsArgumentError,
+      );
+      await expectLater(
+        places.findOrCreate('Shelf', parentId: 'nope'),
+        throwsArgumentError,
+      );
+    });
+
+    test('watchTree emits the nesting and again after a change', () async {
+      final garage = await places.findOrCreate('Garage');
+      final trees = places.watchTree();
+      final first = await trees.first;
+      expect(first.children(null).map((p) => p.id), [garage.id]);
+
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+      final next = await trees.firstWhere((t) => t[shelf.id] != null);
+      expect(next.path(shelf.id), ['Garage', 'Shelf 2']);
+    });
+  });
+
   group('removed places', () {
     Future<void> markRemoved(String id) =>
         (db.update(db.places)..where((t) => t.id.equals(id))).write(
@@ -94,6 +149,7 @@ void main() {
 
   test('move changes the place, the item time and the place use', () async {
     final cellar = await places.findOrCreate('Cellar');
+    await places.findOrCreate('Garage'); // the item is recorded there
     final id = await items.record(const PickedPhoto('/a.jpg'));
     final before = (await items.watchItem(id).first)!;
     final cellarBefore = await stored(cellar.id);
@@ -102,12 +158,50 @@ void main() {
 
     final after = (await items.watchItem(id).first)!;
     expect(after.placeId, cellar.id);
-    expect(after.placeName, 'Cellar');
+    expect(after.placePath, ['Cellar']);
     expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
     expect(
       (await stored(cellar.id)).lastUsedAt,
       greaterThan(cellarBefore.lastUsedAt),
     );
+  });
+
+  group('watchRecent', () {
+    test('gives live places, latest used first, with paths', () async {
+      final garage = await places.findOrCreate('Garage');
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+      final attic = await places.findOrCreate('Attic');
+      final id = await items.record(const PickedPhoto('/a.jpg'));
+      await items.move(id, shelf.id);
+
+      final recent = await places.watchRecent().first;
+      expect(recent.map((p) => p.id), [shelf.id, attic.id, garage.id]);
+      expect(recent.first.path, ['Garage', 'Shelf 2']);
+      expect(recent.first.name, 'Shelf 2');
+      expect(recent.first.hasChildren, isFalse);
+      expect(recent.last.hasChildren, isTrue);
+    });
+
+    test('keeps at most the limit', () async {
+      for (var i = 0; i < 7; i++) {
+        await places.findOrCreate('Room $i');
+      }
+      expect(await places.watchRecent().first, hasLength(5));
+      expect(await places.watchRecent(limit: 2).first, hasLength(2));
+    });
+  });
+
+  test('moving an item to its own place writes nothing', () async {
+    final cellar = await places.findOrCreate('Cellar');
+    final id = await items.record(const PickedPhoto('/a.jpg'));
+    final before = (await items.watchItem(id).first)!;
+    final cellarBefore = await stored(cellar.id);
+
+    await items.move(id, cellar.id);
+
+    final after = (await items.watchItem(id).first)!;
+    expect(after.updatedAt, before.updatedAt);
+    expect((await stored(cellar.id)).lastUsedAt, cellarBefore.lastUsedAt);
   });
 
   test('the next item goes to the place an item was moved to', () async {

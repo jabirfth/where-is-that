@@ -60,7 +60,7 @@ void main() {
 
       final item = (await items.watchItem(id).first)!;
       expect(item.placeId, garage.id);
-      expect(item.placeName, 'Garage shelf');
+      expect(item.placePath, ['Garage shelf']);
       final stored = await (db.select(
         db.places,
       )..where((t) => t.id.equals(garage.id))).getSingle();

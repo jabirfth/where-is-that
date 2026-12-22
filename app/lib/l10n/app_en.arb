@@ -99,5 +99,67 @@
   "undo": "Undo",
   "@undo": {
     "description": "Button that brings a deleted item back"
+  },
+  "pathSeparator": " › ",
+  "@pathSeparator": {
+    "description": "Placed between the names of a place path, such as Garage › Shelf 2 › Box 3. Keep the spaces."
+  },
+  "pathEllipsis": "…",
+  "@pathEllipsis": {
+    "description": "Replaces the first names of a place path that does not fit, such as … › Shelf 2 › Box 3"
+  },
+  "pathSpokenSeparator": ", ",
+  "@pathSpokenSeparator": {
+    "description": "Placed between the names of a place path when read by a screen reader"
+  },
+  "recentPlaces": "Recent",
+  "@recentPlaces": {
+    "description": "Heading of the places used last, in the place sheet"
+  },
+  "allPlaces": "All places",
+  "@allPlaces": {
+    "description": "Heading of the list of every place, in the place sheet"
+  },
+  "topLevel": "Top level",
+  "@topLevel": {
+    "description": "Choice in the place sheet when moving a place: put it outside any other place"
+  },
+  "openPlace": "Open {name}",
+  "@openPlace": {
+    "description": "Button that shows the places inside a place",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "chooseThisPlace": "Choose {name}",
+  "@chooseThisPlace": {
+    "description": "Row in the place sheet that picks the place currently open",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "createPlaceIn": "Create \"{name}\" in {place}",
+  "@createPlaceIn": {
+    "description": "Row in the place sheet that creates a new place inside the open place",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Shelf 2"
+      },
+      "place": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "noPlacesInside": "No places inside yet",
+  "@noPlacesInside": {
+    "description": "Shown in the place sheet when the open place holds no other place"
   }
 }

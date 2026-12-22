@@ -62,7 +62,81 @@ void main() {
 
     final found = await items.watchSearch('garage').first;
     expect(found.map((i) => i.name), unorderedEquals(['Drill', null]));
-    expect(found.every((i) => i.placeName == 'Garage shelf'), isTrue);
+    expect(found.map((i) => i.placePath), everyElement(['Garage shelf']));
+  });
+
+  group('nested places', () {
+    Future<String> placeAt(List<String> path) async {
+      String? parent;
+      for (final name in path) {
+        parent = (await places.findOrCreate(name, parentId: parent)).id;
+      }
+      return parent!;
+    }
+
+    Future<String> addIn(String name, List<String> path) async {
+      final id = await add(name);
+      await items.move(id, await placeAt(path));
+      return id;
+    }
+
+    test('placePath lists the names from the top level down', () async {
+      // Recorded first: with no place used yet, it has none.
+      final none = await add('Loose');
+      final id = await addIn('Scarf', ['Garage', 'Shelf 2', 'Box 3']);
+
+      expect((await items.watchItem(id).first)!.placePath, [
+        'Garage',
+        'Shelf 2',
+        'Box 3',
+      ]);
+      expect((await items.watchItem(none).first)!.placePath, isEmpty);
+      final recent = await items.watchRecent().first;
+      expect(recent.firstWhere((i) => i.id == id).placePath, hasLength(3));
+    });
+
+    test('a search matches any place of the path', () async {
+      await addIn('Scarf', ['Garage', 'Shelf 2', 'Box 3']);
+      await addIn('Drill', ['Garage']);
+      await addIn('Hat', ['Attic']);
+
+      expect(await namesFound('garage'), unorderedEquals(['Scarf', 'Drill']));
+      expect(await namesFound('shelf'), ['Scarf']);
+      expect(await namesFound('box 3'), ['Scarf']);
+    });
+
+    test('every word is needed, from the name or any place', () async {
+      await addIn('Scarf', ['Garage', 'Shelf 2', 'Box 3']);
+      await addIn('Scarf', ['Attic']);
+
+      expect(await namesFound('scarf garage'), ['Scarf']);
+      expect(await namesFound('garage box'), ['Scarf']);
+      expect(await namesFound('scarf cellar'), isEmpty);
+    });
+
+    test('renaming a place updates the recent and search results', () async {
+      final id = await addIn('Scarf', ['Garage', 'Box 3']);
+      final box = (await items.watchItem(id).first)!.placeId!;
+      final recent = items.watchRecent();
+      final search = items.watchSearch('winter');
+      expect(await search.first, isEmpty);
+
+      await (db.update(db.places)..where((t) => t.id.equals(box))).write(
+        const PlacesCompanion(
+          name: Value('Winter clothes'),
+          nameKey: Value('winter clothes'),
+        ),
+      );
+
+      final updated = await recent.firstWhere(
+        (list) => list.single.placePath.last == 'Winter clothes',
+      );
+      expect(updated.single.placePath, ['Garage', 'Winter clothes']);
+      expect(
+        (await search.firstWhere((list) => list.isNotEmpty)).single.id,
+        id,
+      );
+    });
   });
 
   test('every word must match the name or the place', () async {

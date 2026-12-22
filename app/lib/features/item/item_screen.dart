@@ -8,6 +8,7 @@ import '../../data/item_repository.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/place_path.dart';
 import '../places/place_sheet.dart';
 import 'item_photo.dart';
 
@@ -183,7 +184,7 @@ class _ItemDetails extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.place_outlined),
-            title: Text(item.placeName ?? l10n.noPlace),
+            title: PlacePath(item.placePath, wrap: true),
             subtitle: Text(l10n.placeLabel),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {

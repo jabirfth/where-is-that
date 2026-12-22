@@ -29,33 +29,33 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: create Garage › Shelf 2 › Box 3, put an item in Box 3; its full path is on the item screen, in the recent items and in search results.
 
-- [ ] T008 [P] [US1] Write failing tests in `app/test/data/place_repository_test.dart`:
+- [X] T008 [P] [US1] Write failing tests in `app/test/data/place_repository_test.dart`:
   - `findOrCreate(name, parentId:)` returns the existing live sibling with the same `Place.nameKey` ([data-model.md](./data-model.md), Rules: Sibling names), and allows the same name under another parent;
   - creating under a removed or unknown parent is refused;
   - `watchTree` emits again after a create.
-- [ ] T009 [US1] Implement `findOrCreate` with `parentId` and `watchTree` in `app/lib/data/place_repository.dart`. Done when T008 passes.
-- [ ] T010 [P] [US1] Write failing tests in `app/test/data/item_repository_search_test.dart`:
+- [X] T009 [US1] Implement `findOrCreate` with `parentId` and `watchTree` in `app/lib/data/place_repository.dart`. Done when T008 passes.
+- [X] T010 [P] [US1] Write failing tests in `app/test/data/item_repository_search_test.dart`:
   - `ItemView.placePath` lists the names from top level down, and is empty with no place;
   - search matches the start of a word of `Item.nameKey` or of any `Place.nameKey` in the path (FR-006), with every query word required;
   - searching "garage" finds items in Garage and in places below it;
   - renaming a place re-emits the recent and search streams with the new path.
-- [ ] T011 [US1] In `app/lib/data/item_repository.dart`, replace `placeName` with `placePath` and build it from a `PlaceTree` loaded in the stream's async map step. Move search filtering to Dart with `matchesWords` from `app/lib/data/names.dart`, as described in [research.md](./research.md) (Paths and search). Update the users of `placeName`. Done when T010 passes.
-- [ ] T012 [P] [US1] Write failing widget tests in `app/test/features/place_path_test.dart` for `PlacePath`:
+- [X] T011 [US1] In `app/lib/data/item_repository.dart`, replace `placeName` with `placePath` and build it from a `PlaceTree` loaded in the stream's async map step. Move search filtering to Dart with `matchesWords` from `app/lib/data/names.dart`, as described in [research.md](./research.md) (Paths and search). Update the users of `placeName`. Done when T010 passes.
+- [X] T012 [P] [US1] Write failing widget tests in `app/test/features/place_path_test.dart` for `PlacePath`:
   - names joined by " › ";
   - on one line, shortened from the start with "… › " so the last name stays whole, at a narrow width and at the largest text size;
   - with `wrap`, every name shown;
   - semantics label made of the names separated by commas;
   - an empty path shows "No place".
-- [ ] T013 [US1] Add the separator, ellipsis and new place texts to `app/lib/l10n/app_en.arb`. Implement `app/lib/features/common/place_path.dart`. Done when T012 passes.
-- [ ] T014 [US1] Show `PlacePath` in `app/lib/features/home/item_tile.dart` (one line) and in the place row of `app/lib/features/item/item_screen.dart` (`wrap`). Update `app/test/features/search_test.dart` and `app/test/features/record_item_test.dart` for scenarios US1-2 and US1-3.
-- [ ] T015 [P] [US1] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US1-1, US1-4 and US1-5:
+- [X] T013 [US1] Add the separator, ellipsis and new place texts to `app/lib/l10n/app_en.arb`. Implement `app/lib/features/common/place_path.dart`. Done when T012 passes.
+- [X] T014 [US1] Show `PlacePath` in `app/lib/features/home/item_tile.dart` (one line) and in the place row of `app/lib/features/item/item_screen.dart` (`wrap`). Update `app/test/features/search_test.dart` and `app/test/features/record_item_test.dart` for scenarios US1-2 and US1-3.
+- [X] T015 [P] [US1] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US1-1, US1-4 and US1-5:
   - **Open** on a place with children shows them under a header path, with a back row;
   - "Create *name*" creates inside the open place and returns it;
   - two "Box 1" under different parents both appear, each with its path;
   - typing "box 1" inside Garage offers the existing place and no Create row;
   - typing filters all places by any name of their path.
-- [ ] T016 [US1] Rework `app/lib/features/places/place_sheet.dart`: top-level list with **Open**, browsing with a back row, create inside the open place, filtering by path (place sheet in [contracts/app-interfaces.md](./contracts/app-interfaces.md)). Done when T015 passes.
-- [ ] T017 [US1] Add a test to `app/test/features/search_test.dart` for scenario US1-6 (search "garage" in the app finds items in nested places). Scenario US1-7 (upgrade) is covered by T003.
+- [X] T016 [US1] Rework `app/lib/features/places/place_sheet.dart`: top-level list with **Open**, browsing with a back row, create inside the open place, filtering by path (place sheet in [contracts/app-interfaces.md](./contracts/app-interfaces.md)). Done when T015 passes.
+- [X] T017 [US1] Add a test to `app/test/features/search_test.dart` for scenario US1-6 (search "garage" in the app finds items in nested places). Scenario US1-7 (upgrade) is covered by T003.
 
 **Checkpoint**: nested places can be created and every item shows its path; this is a usable app on its own.
 
@@ -65,15 +65,15 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: from home, move an item to a recently used nested place in 3 taps and check its new path.
 
-- [ ] T018 [P] [US2] Write failing tests:
+- [X] T018 [P] [US2] Write failing tests:
   - in `app/test/data/place_repository_test.dart`: `watchRecent(limit: 5)` returns live places ordered by `Place.lastUsedAt` ([data-model.md](./data-model.md)), with paths and `hasChildren`;
   - in `app/test/data/item_repository_record_test.dart`: `move` to the current place writes nothing and leaves `Item.updatedAt` unchanged, while a real move updates `Item.placeId`, `Item.updatedAt` and the target's `Place.lastUsedAt`.
-- [ ] T019 [US2] Implement `watchRecent` in `app/lib/data/place_repository.dart` and the no-change case of `move` in `app/lib/data/item_repository.dart`. Done when T018 passes.
-- [ ] T020 [P] [US2] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US2-1 to US2-3:
+- [X] T019 [US2] Implement `watchRecent` in `app/lib/data/place_repository.dart` and the no-change case of `move` in `app/lib/data/item_repository.dart`. Done when T018 passes.
+- [X] T020 [P] [US2] Write failing widget tests in `app/test/features/place_sheet_test.dart` for scenarios US2-1 to US2-3:
   - a *Recent* section of up to 5 places with paths, above *All places*;
   - a move from home in 3 taps, counted with the tester, shows the new path;
   - the next recorded item goes to the place the item was moved to.
-- [ ] T021 [US2] Add the *Recent* section to `app/lib/features/places/place_sheet.dart` and its texts to `app/lib/l10n/app_en.arb`. Done when T020 passes.
+- [X] T021 [US2] Add the *Recent* section to `app/lib/features/places/place_sheet.dart` and its texts to `app/lib/l10n/app_en.arb`. Done when T020 passes.
 
 **Checkpoint**: all P1 stories work; the move budget holds.
 

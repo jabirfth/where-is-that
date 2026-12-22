@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/item_repository.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/place_path.dart';
 import '../item/item_photo.dart';
 
 /// One item in a list: thumbnail, name and place.
@@ -37,11 +38,7 @@ class ItemTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(
-        item.placeName ?? l10n.noPlace,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: PlacePath(item.placePath),
     );
   }
 }

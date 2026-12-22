@@ -5,15 +5,16 @@ import 'database.dart';
 import 'names.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
+import 'place_tree.dart';
 import 'search_key.dart';
 
-/// An item as the screens show it, with the name of its place.
+/// An item as the screens show it, with the path of its place.
 class ItemView {
   const ItemView({
     required this.id,
     required this.name,
     required this.placeId,
-    required this.placeName,
+    required this.placePath,
     required this.photoFile,
     required this.updatedAt,
   });
@@ -21,7 +22,10 @@ class ItemView {
   final String id;
   final String? name;
   final String? placeId;
-  final String? placeName;
+
+  /// Names from the top-level place down to the item's place; empty when
+  /// it has no place.
+  final List<String> placePath;
   final String photoFile;
   final DateTime updatedAt;
 }
@@ -82,13 +86,20 @@ class ItemRepository {
     );
   }
 
-  /// Puts the item in another place, which becomes the last used.
+  /// Puts the item in another place, which becomes the last used. Does
+  /// nothing when the item is already there.
   Future<void> move(String id, String placeId) => _db.transaction(() async {
     final now = _millis();
-    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-      ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
-    );
-    await _markPlaceUsed(placeId, now);
+    final changed =
+        await (_db.update(_db.items)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  (t.placeId.isNull() | t.placeId.equals(placeId).not()),
+            ))
+            .write(
+              ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+            );
+    if (changed > 0) await _markPlaceUsed(placeId, now);
   });
 
   /// Hides the item at once; its photo stays until [finishDelete].
@@ -151,29 +162,32 @@ class ItemRepository {
   Stream<ItemView?> watchItem(String id) =>
       _query(where: (items, places) => items.id.equals(id))
           .watchSingleOrNull()
-          .map(_toViewOrNull);
+          .asyncMap(
+            (row) async => row == null ? null : _toView(row, await _tree()),
+          );
 
   Stream<List<ItemView>> watchRecent() =>
-      _query(limit: recentLimit).watch().map(_toViews);
+      _query(limit: recentLimit).watch().asyncMap(_toViews);
 
-  /// Items where every word of [query] starts a word of the name or of the
-  /// place, ignoring case and accents. An empty query gives the recent items.
+  /// Items where every word of [query] starts a word of the name or of any
+  /// place of the path, ignoring case and accents. An empty query gives the
+  /// recent items.
   Stream<List<ItemView>> watchSearch(String query) {
-    final words = searchKey(query).split(' ').where((w) => w.isNotEmpty);
-    if (words.isEmpty) return watchRecent();
-    // Search keys hold only letters, digits and single spaces, so a word
-    // can never contain a LIKE wildcard.
-    Expression<bool> startsAWord(GeneratedColumn<String> key, String word) =>
-        key.like('$word%') | key.like('% $word%');
-    return _query(
-      where: (items, places) => words
-          .map(
-            (word) =>
-                startsAWord(items.nameKey, word) |
-                startsAWord(places.nameKey, word),
-          )
-          .reduce((a, b) => a & b),
-    ).watch().map(_toViews);
+    final queryKey = searchKey(query);
+    if (queryKey.isEmpty) return watchRecent();
+    // Paths cannot be matched in one SQL join; with thousands of items a
+    // scan in memory stays far under the 0.5 s goal (research.md).
+    return _query().watch().asyncMap((rows) async {
+      final tree = await _tree();
+      return [
+        for (final row in rows)
+          if (matchesWords(queryKey, [
+            row.readTable(_db.items).nameKey,
+            ...tree.pathKeys(row.readTable(_db.items).placeId),
+          ]))
+            _toView(row, tree),
+      ];
+    });
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _query({
@@ -197,19 +211,24 @@ class ItemRepository {
     return query;
   }
 
-  ItemView? _toViewOrNull(TypedResult? row) =>
-      row == null ? null : _toView(row);
+  /// The live places, read in the same run as the items they complete.
+  Future<PlaceTree> _tree() async => PlaceTree(
+    await (_db.select(_db.places)..where((t) => t.deletedAt.isNull())).get(),
+  );
 
-  List<ItemView> _toViews(List<TypedResult> rows) => rows.map(_toView).toList();
+  Future<List<ItemView>> _toViews(List<TypedResult> rows) async {
+    final tree = await _tree();
+    return [for (final row in rows) _toView(row, tree)];
+  }
 
-  ItemView _toView(TypedResult row) {
+  ItemView _toView(TypedResult row, PlaceTree tree) {
     final item = row.readTable(_db.items);
-    final place = row.readTableOrNull(_db.places);
+    final place = tree[item.placeId];
     return ItemView(
       id: item.id,
       name: item.name,
       placeId: place?.id,
-      placeName: place?.name,
+      placePath: tree.path(place?.id),
       photoFile: item.photoFile!,
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         item.updatedAt,
