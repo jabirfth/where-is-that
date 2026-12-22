@@ -23,6 +23,35 @@ class PlaceView {
   final bool hasChildren;
 }
 
+/// A rename or move was refused: a place with this name is already in the
+/// destination.
+class PlaceNameTaken implements Exception {
+  const PlaceNameTaken(this.name, this.existing);
+
+  final String name;
+  final Place existing;
+
+  @override
+  String toString() => 'PlaceNameTaken($name)';
+}
+
+/// What a removal changed, so that it can be undone.
+class PlaceRemoval {
+  const PlaceRemoval({
+    required this.placeId,
+    required this.parentId,
+    required this.movedPlaceIds,
+    required this.movedItemIds,
+  });
+
+  final String placeId;
+
+  /// Where the contents went; null for the top level.
+  final String? parentId;
+  final List<String> movedPlaceIds;
+  final List<String> movedItemIds;
+}
+
 class PlaceRepository {
   PlaceRepository(this._db, {required this._now});
 
@@ -88,6 +117,109 @@ class PlaceRepository {
       return place;
     });
   }
+
+  /// Renames a live place. Throws [PlaceNameTaken] when a live sibling has
+  /// the same key, and [ArgumentError] when [name] has nothing to search.
+  Future<void> rename(String id, String name) async {
+    final (cleaned, key) = _checkedName(name);
+    await _db.transaction(() async {
+      final place = await _liveOrThrow(id);
+      final clash = await _liveSibling(place.parentId, key, exceptId: id);
+      if (clash != null) throw PlaceNameTaken(cleaned, clash);
+      await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
+        PlacesCompanion(
+          name: Value(cleaned),
+          nameKey: Value(key),
+          updatedAt: Value(_millis()),
+        ),
+      );
+    });
+  }
+
+  /// Puts a live place, with everything inside it, into [parentId], or at
+  /// the top level when null. Throws [ArgumentError] when [parentId] is the
+  /// place, a place below it or not live, and [PlaceNameTaken] when the
+  /// destination already holds a place with the same key.
+  Future<void> move(String id, String? parentId) => _db.transaction(() async {
+    final place = await _liveOrThrow(id);
+    if (parentId == place.parentId) return;
+    if (parentId != null) {
+      await _liveOrThrow(parentId);
+      final tree = PlaceTree(await _db.select(_db.places).get());
+      if (tree.contains(id, parentId)) {
+        throw ArgumentError.value(parentId, 'parentId', 'is inside the place');
+      }
+    }
+    final clash = await _liveSibling(parentId, place.nameKey, exceptId: id);
+    if (clash != null) throw PlaceNameTaken(place.name, clash);
+    await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
+      PlacesCompanion(parentId: Value(parentId), updatedAt: Value(_millis())),
+    );
+  });
+
+  /// Hides a live place at once and moves its places and items up one
+  /// level. The row stays as a deletion marker.
+  Future<PlaceRemoval> remove(String id) => _db.transaction(() async {
+    final place = await _liveOrThrow(id);
+    final now = _millis();
+    final children = await (_db.select(
+      _db.places,
+    )..where((t) => t.parentId.equals(id) & t.deletedAt.isNull())).get();
+    final contents = await (_db.select(
+      _db.items,
+    )..where((t) => t.placeId.equals(id) & t.deletedAt.isNull())).get();
+    await (_db.update(_db.places)..where((t) => t.parentId.equals(id))).write(
+      PlacesCompanion(parentId: Value(place.parentId), updatedAt: Value(now)),
+    );
+    await (_db.update(_db.items)..where((t) => t.placeId.equals(id))).write(
+      ItemsCompanion(placeId: Value(place.parentId), updatedAt: Value(now)),
+    );
+    await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
+      PlacesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    return PlaceRemoval(
+      placeId: id,
+      parentId: place.parentId,
+      movedPlaceIds: [for (final p in children) p.id],
+      movedItemIds: [for (final i in contents) i.id],
+    );
+  });
+
+  /// Brings a removed place back with the places and items it held, unless
+  /// they were moved elsewhere meanwhile.
+  Future<void> undoRemove(PlaceRemoval removal) => _db.transaction(() async {
+    final now = _millis();
+    await (_db.update(
+      _db.places,
+    )..where((t) => t.id.equals(removal.placeId))).write(
+      PlacesCompanion(deletedAt: const Value(null), updatedAt: Value(now)),
+    );
+    Expression<bool> stillAt(GeneratedColumn<String> column) =>
+        removal.parentId == null
+        ? column.isNull()
+        : column.equals(removal.parentId!);
+    await (_db.update(
+          _db.places,
+        )..where((t) => t.id.isIn(removal.movedPlaceIds) & stillAt(t.parentId)))
+        .write(
+          PlacesCompanion(
+            parentId: Value(removal.placeId),
+            updatedAt: Value(now),
+          ),
+        );
+    await (_db.update(_db.items)
+          ..where((t) => t.id.isIn(removal.movedItemIds) & stillAt(t.placeId)))
+        .write(
+          ItemsCompanion(
+            placeId: Value(removal.placeId),
+            updatedAt: Value(now),
+          ),
+        );
+  });
+
+  Future<Place> _liveOrThrow(String id) async =>
+      await _live(id) ??
+      (throw ArgumentError.value(id, 'id', 'is not a live place'));
 
   /// The cleaned name and its key; throws [ArgumentError] when there is
   /// nothing to search.

@@ -48,11 +48,7 @@ class ItemRepository {
     try {
       return await _db.transaction(() async {
         final now = _millis();
-        final lastPlace =
-            await (_db.select(_db.places)
-                  ..orderBy([(t) => OrderingTerm.desc(t.lastUsedAt)])
-                  ..limit(1))
-                .getSingleOrNull();
+        final lastPlace = await _placeForNewItems();
         final id = const Uuid().v4();
         await _db
             .into(_db.items)
@@ -72,6 +68,25 @@ class ItemRepository {
       await _photos.remove(photoFile);
       throw RecordFailure(error);
     }
+  }
+
+  /// The place used last; if it was removed, the nearest live place that
+  /// contained it, or none.
+  Future<Place?> _placeForNewItems() async {
+    var place =
+        await (_db.select(_db.places)
+              ..orderBy([(t) => OrderingTerm.desc(t.lastUsedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    final seen = <String>{};
+    while (place != null && place.deletedAt != null && seen.add(place.id)) {
+      final parentId = place.parentId;
+      if (parentId == null) return null;
+      place = await (_db.select(
+        _db.places,
+      )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    }
+    return place?.deletedAt == null ? place : null;
   }
 
   /// Sets the name; blank text removes it.

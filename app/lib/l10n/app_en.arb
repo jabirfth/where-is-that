@@ -161,5 +161,51 @@
   "noPlacesInside": "No places inside yet",
   "@noPlacesInside": {
     "description": "Shown in the place sheet when the open place holds no other place"
+  },
+  "places": "Places",
+  "@places": {
+    "description": "Button on the home screen and title of the screen that lists the places"
+  },
+  "noPlacesYet": "No places yet. Places are created when you choose one for an item.",
+  "@noPlacesYet": {
+    "description": "Shown on the Places screen when there is no place"
+  },
+  "placeEmpty": "This place is empty",
+  "@placeEmpty": {
+    "description": "Shown when a place holds neither places nor items"
+  },
+  "renamePlace": "Rename",
+  "@renamePlace": {
+    "description": "Menu action on a place"
+  },
+  "renamePlaceTitle": "Rename place",
+  "@renamePlaceTitle": {
+    "description": "Title of the dialog that renames a place"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that confirms a rename"
+  },
+  "movePlace": "Move",
+  "@movePlace": {
+    "description": "Menu action on a place: puts it inside another place"
+  },
+  "removePlace": "Remove",
+  "@removePlace": {
+    "description": "Menu action on a place: removes it, its contents move up one level"
+  },
+  "placeRemoved": "Place removed",
+  "@placeRemoved": {
+    "description": "Message after a place is removed, with an Undo button"
+  },
+  "placeNameTaken": "There is already a place called \"{name}\" there.",
+  "@placeNameTaken": {
+    "description": "Message when a rename or move would give two places with the same name side by side",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
   }
 }

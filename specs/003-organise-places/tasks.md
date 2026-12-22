@@ -83,21 +83,21 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: rename Box 3 to "Winter clothes", move Shelf 2 into Cellar, remove Cellar; after each step every affected item shows the right path and is found by it.
 
-- [ ] T022 [P] [US3] Write failing tests in `app/test/data/place_repository_test.dart`:
+- [X] T022 [P] [US3] Write failing tests in `app/test/data/place_repository_test.dart`:
   - `rename` updates `Place.name`, `Place.nameKey` and `Place.updatedAt`, and throws `PlaceNameTaken` for a live sibling with the same key;
   - `move` changes `Place.parentId`, with null for top level; it throws `ArgumentError` for itself or a place below it (Rules: No cycle) and `PlaceNameTaken` on a sibling clash;
   - `remove` sets `Place.deletedAt`, moves child places (`Place.parentId`) and items (`Item.placeId`, new `Item.updatedAt`) to the removed place's parent, and returns a `PlaceRemoval`;
   - `undoRemove` puts back only what still points to the parent;
   - a removed place stays removed after reopening the database;
   - removing a place whose child has the same name as a sibling of the removed place leaves both (spec edge case).
-- [ ] T023 [US3] Implement `rename`, `move`, `remove`, `undoRemove`, `PlaceNameTaken` and `PlaceRemoval` in `app/lib/data/place_repository.dart`. Done when T022 passes.
-- [ ] T024 [P] [US3] Write failing tests in `app/test/data/item_repository_record_test.dart` for FR-013 ([data-model.md](./data-model.md), Queries: Place for new items):
+- [X] T023 [US3] Implement `rename`, `move`, `remove`, `undoRemove`, `PlaceNameTaken` and `PlaceRemoval` in `app/lib/data/place_repository.dart`. Done when T022 passes.
+- [X] T024 [P] [US3] Write failing tests in `app/test/data/item_repository_record_test.dart` for FR-013 ([data-model.md](./data-model.md), Queries: Place for new items):
   - after the last-used place is removed, `record` uses its live container;
   - with a top-level last-used place removed, the item gets no place;
   - several removed levels are followed up;
   - after `undoRemove`, the place is used again.
-- [ ] T025 [US3] Change the place lookup of `record` in `app/lib/data/item_repository.dart`. Done when T024 passes.
-- [ ] T026 [P] [US3] Write failing widget tests in `app/test/features/places_screen_test.dart` for scenarios US3-1 to US3-7:
+- [X] T025 [US3] Change the place lookup of `record` in `app/lib/data/item_repository.dart`. Done when T024 passes.
+- [X] T026 [P] [US3] Write failing widget tests in `app/test/features/places_screen_test.dart` for scenarios US3-1 to US3-7:
   - the Places button on home opens the top-level places, and tapping one opens it;
   - **Rename** updates the paths at once; a sibling clash shows the refusal message;
   - **Move** uses the place sheet with **Top level** and without the moved subtree (US3-4);
@@ -105,7 +105,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - Undo within 5 s restores the contents;
   - after the message closes and the app restarts, the contents stay one level up;
   - a new undo replaces an earlier one (edge case).
-- [ ] T027 [US3] Implement `app/lib/features/places/places_screen.dart` with child places and the Rename, Move and Remove menu. Add `excludeSubtreeOf` and `allowTopLevel` to `showPlaceSheet` in `app/lib/features/places/place_sheet.dart`. Add the **Places** button to the header of `app/lib/features/home/home_screen.dart`. Add the texts to `app/lib/l10n/app_en.arb`. Done when T026 passes.
+- [X] T027 [US3] Implement `app/lib/features/places/places_screen.dart` with child places and the Rename, Move and Remove menu. Add `excludeSubtreeOf` and `allowTopLevel` to `showPlaceSheet` in `app/lib/features/places/place_sheet.dart`. Add the **Places** button to the header of `app/lib/features/home/home_screen.dart`. Add the texts to `app/lib/l10n/app_en.arb`. Done when T026 passes.
 
 **Checkpoint**: places can be reorganised without losing anything.
 

@@ -123,6 +123,198 @@ void main() {
     });
   });
 
+  group('rename', () {
+    test('changes the name, key and time', () async {
+      final box = await places.findOrCreate('Box 3');
+      final before = await stored(box.id);
+
+      await places.rename(box.id, '  Winter clothes ');
+
+      final after = await stored(box.id);
+      expect(after.name, 'Winter clothes');
+      expect(after.nameKey, 'winter clothes');
+      expect(after.updatedAt, greaterThan(before.updatedAt));
+    });
+
+    test('is refused when a live sibling has the same key', () async {
+      final garage = await places.findOrCreate('Garage');
+      await places.findOrCreate('Box 1', parentId: garage.id);
+      final other = await places.findOrCreate('Box 2', parentId: garage.id);
+
+      await expectLater(
+        places.rename(other.id, ' BOX-1'),
+        throwsA(isA<PlaceNameTaken>()),
+      );
+      expect((await stored(other.id)).name, 'Box 2');
+    });
+
+    test(
+      'is allowed when only the case changes, or in another place',
+      () async {
+        final garage = await places.findOrCreate('Garage');
+        final box = await places.findOrCreate('box 1', parentId: garage.id);
+        await places.findOrCreate('Box 7');
+
+        await places.rename(box.id, 'Box 1');
+        expect((await stored(box.id)).name, 'Box 1');
+        await places.rename(box.id, 'Box 7');
+        expect((await stored(box.id)).name, 'Box 7');
+      },
+    );
+
+    test('refuses an empty name', () async {
+      final box = await places.findOrCreate('Box 3');
+      await expectLater(places.rename(box.id, '  '), throwsArgumentError);
+    });
+  });
+
+  group('move a place', () {
+    test('puts it inside another place, or at the top level', () async {
+      final garage = await places.findOrCreate('Garage');
+      final cellar = await places.findOrCreate('Cellar');
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+      await places.findOrCreate('Box 3', parentId: shelf.id);
+
+      await places.move(shelf.id, cellar.id);
+      final tree = await places.watchTree().first;
+      expect(tree.path(tree.children(shelf.id).single.id), [
+        'Cellar',
+        'Shelf 2',
+        'Box 3',
+      ]);
+
+      await places.move(shelf.id, null);
+      expect((await stored(shelf.id)).parentId, isNull);
+    });
+
+    test('refuses itself or a place below it', () async {
+      final garage = await places.findOrCreate('Garage');
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+
+      await expectLater(places.move(garage.id, garage.id), throwsArgumentError);
+      await expectLater(places.move(garage.id, shelf.id), throwsArgumentError);
+      expect((await stored(garage.id)).parentId, isNull);
+    });
+
+    test('refuses a destination with a sibling of the same name', () async {
+      final garage = await places.findOrCreate('Garage');
+      final cellar = await places.findOrCreate('Cellar');
+      await places.findOrCreate('Box 1', parentId: cellar.id);
+      final box = await places.findOrCreate('Box 1', parentId: garage.id);
+
+      await expectLater(
+        places.move(box.id, cellar.id),
+        throwsA(isA<PlaceNameTaken>()),
+      );
+      expect((await stored(box.id)).parentId, garage.id);
+    });
+
+    test('refuses a removed destination', () async {
+      final garage = await places.findOrCreate('Garage');
+      final cellar = await places.findOrCreate('Cellar');
+      await places.remove(cellar.id);
+
+      await expectLater(places.move(garage.id, cellar.id), throwsArgumentError);
+    });
+  });
+
+  group('remove', () {
+    /// Garage › Cellar › (Shelf, items a and b); item c in Garage.
+    Future<({String garage, String cellar, String shelf, List<String> ids})>
+    sample() async {
+      final garage = await places.findOrCreate('Garage');
+      final cellar = await places.findOrCreate('Cellar', parentId: garage.id);
+      final shelf = await places.findOrCreate('Shelf', parentId: cellar.id);
+      final ids = <String>[];
+      for (final target in [cellar.id, cellar.id, garage.id]) {
+        final id = await items.record(const PickedPhoto('/a.jpg'));
+        await items.move(id, target);
+        ids.add(id);
+      }
+      return (garage: garage.id, cellar: cellar.id, shelf: shelf.id, ids: ids);
+    }
+
+    Future<String?> placeOf(String itemId) async =>
+        (await items.watchItem(itemId).first)!.placeId;
+
+    test('hides the place and moves its contents up one level', () async {
+      final s = await sample();
+      final itemBefore = (await items.watchItem(s.ids[0]).first)!;
+
+      final removal = await places.remove(s.cellar);
+
+      expect((await stored(s.cellar)).deletedAt, isNotNull);
+      expect((await stored(s.shelf)).parentId, s.garage);
+      expect(await placeOf(s.ids[0]), s.garage);
+      expect(await placeOf(s.ids[1]), s.garage);
+      expect(await placeOf(s.ids[2]), s.garage);
+      final itemAfter = (await items.watchItem(s.ids[0]).first)!;
+      expect(itemAfter.updatedAt.isAfter(itemBefore.updatedAt), isTrue);
+      expect(removal.placeId, s.cellar);
+      expect(removal.movedPlaceIds, [s.shelf]);
+      expect(removal.movedItemIds, unorderedEquals(s.ids.take(2)));
+      final tree = await places.watchTree().first;
+      expect(tree[s.cellar], isNull);
+    });
+
+    test('a top-level place leaves top-level places and items with no '
+        'place', () async {
+      final s = await sample();
+
+      await places.remove(s.garage);
+
+      expect((await stored(s.cellar)).parentId, isNull);
+      expect(await placeOf(s.ids[2]), isNull);
+    });
+
+    test('undo puts everything back', () async {
+      final s = await sample();
+      final removal = await places.remove(s.cellar);
+
+      await places.undoRemove(removal);
+
+      expect((await stored(s.cellar)).deletedAt, isNull);
+      expect((await stored(s.shelf)).parentId, s.cellar);
+      expect(await placeOf(s.ids[0]), s.cellar);
+      expect(await placeOf(s.ids[1]), s.cellar);
+      expect(await placeOf(s.ids[2]), s.garage, reason: 'was never inside');
+    });
+
+    test('undo leaves alone what was moved again meanwhile', () async {
+      final s = await sample();
+      final attic = await places.findOrCreate('Attic');
+      final removal = await places.remove(s.cellar);
+      await items.move(s.ids[0], attic.id);
+
+      await places.undoRemove(removal);
+
+      expect(await placeOf(s.ids[0]), attic.id);
+      expect(await placeOf(s.ids[1]), s.cellar);
+    });
+
+    test('stays in the table as a deletion marker', () async {
+      final s = await sample();
+      await places.remove(s.cellar);
+      final tree = await places.watchTree().first;
+      expect(tree[s.cellar], isNull);
+      expect((await stored(s.cellar)).deletedAt, isNotNull);
+    });
+
+    test('may leave two siblings with the same name', () async {
+      final garage = await places.findOrCreate('Garage');
+      final box = await places.findOrCreate('Box 1', parentId: garage.id);
+      final top = await places.findOrCreate('Box 1');
+
+      await places.remove(garage.id);
+
+      final tree = await places.watchTree().first;
+      expect(
+        tree.children(null).map((p) => p.id),
+        unorderedEquals([box.id, top.id]),
+      );
+    });
+  });
+
   group('removed places', () {
     Future<void> markRemoved(String id) =>
         (db.update(db.places)..where((t) => t.id.equals(id))).write(

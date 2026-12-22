@@ -8,6 +8,7 @@ import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
+import 'package:whereisthat/data/place_repository.dart';
 
 import '../support/fakes.dart';
 import '../support/test_database.dart';
@@ -150,5 +151,62 @@ void main() {
     expect(recent.map((i) => i.id), unorderedEquals(ids));
     expect(recent.firstWhere((i) => i.id == ids[1]).name, 'Spare keys');
     expect(recent.every((i) => photos.saved.contains(i.photoFile)), isTrue);
+  });
+
+  group('after the last-used place is removed', () {
+    late PlaceRepository places;
+    setUp(() => places = PlaceRepository(db, now: clock.call));
+
+    Future<String?> placeOfNewItem() async {
+      final id = await items.record(photo);
+      return (await items.watchItem(id).first)!.placeId;
+    }
+
+    test('a new item goes to the place that contained it', () async {
+      final garage = await places.findOrCreate('Garage');
+      final box = await places.findOrCreate('Box', parentId: garage.id);
+      await places.findOrCreate('Attic');
+      final first = await items.record(photo);
+      await items.move(first, box.id);
+
+      await places.remove(box.id);
+
+      expect(await placeOfNewItem(), garage.id);
+    });
+
+    test('a removed top-level place leaves new items with no place', () async {
+      await places.findOrCreate('Attic');
+      final garage = await places.findOrCreate('Garage');
+      final first = await items.record(photo);
+      await items.move(first, garage.id);
+
+      await places.remove(garage.id);
+
+      expect(await placeOfNewItem(), isNull);
+    });
+
+    test('several removed levels are followed up', () async {
+      final house = await places.findOrCreate('House');
+      final garage = await places.findOrCreate('Garage', parentId: house.id);
+      final box = await places.findOrCreate('Box', parentId: garage.id);
+      final first = await items.record(photo);
+      await items.move(first, box.id);
+
+      await places.remove(box.id);
+      await places.remove(garage.id);
+
+      expect(await placeOfNewItem(), house.id);
+    });
+
+    test('after an undo, the place is used again', () async {
+      final garage = await places.findOrCreate('Garage');
+      final box = await places.findOrCreate('Box', parentId: garage.id);
+      final first = await items.record(photo);
+      await items.move(first, box.id);
+
+      await places.undoRemove(await places.remove(box.id));
+
+      expect(await placeOfNewItem(), box.id);
+    });
   });
 }

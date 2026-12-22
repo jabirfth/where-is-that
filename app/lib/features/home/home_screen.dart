@@ -7,6 +7,7 @@ import '../../data/photo_store.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../item/item_screen.dart';
+import '../places/places_screen.dart';
 import 'item_tile.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -124,27 +125,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: TextField(
-                controller: _search,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: l10n.searchHint,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.clear),
-                          tooltip: l10n.clearSearch,
-                          onPressed: _clearSearch,
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _search,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: l10n.searchHint,
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.clear),
+                                tooltip: l10n.clearSearch,
+                                onPressed: _clearSearch,
+                              ),
+                        filled: true,
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(28)),
+                          borderSide: BorderSide.none,
                         ),
-                  filled: true,
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(28)),
-                    borderSide: BorderSide.none,
+                      ),
+                    ),
                   ),
-                ),
+                  IconButton(
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    tooltip: l10n.places,
+                    onPressed: () =>
+                        Navigator.of(context).push(PlacesScreen.route()),
+                  ),
+                ],
               ),
             ),
             Expanded(

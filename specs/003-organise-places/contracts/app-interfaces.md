@@ -71,10 +71,10 @@ class PlaceTree {
 | Home → **Places** → Garage → menu → **Rename** / **Move** / **Remove** | 4 + choice | FR-008 to FR-010, FR-017 |
 | Remove → previous level with "Place removed · Undo" for 5 s | 1 | FR-010 |
 
-**Home** header: title, **Places**, **Gallery**. In selection mode the header shows "*n* selected", **Move**, **Delete** and **Close**.
+**Home**: title and **Gallery** in the header; **Places** beside the search field (a third header button did not fit at the largest text size on a small phone). In selection mode the header shows "*n* selected", **Move**, **Delete** and **Close**.
 
 **Item screen**: the place row shows the full path, wrapped, or "No place".
 
-**Places screen**: the title is the place name, with the path of its container above it. It lists child places (with item counts), then items. The menu holds Rename, Move and Remove. The top level has no menu.
+**Places screen**: the title is the place name, with the path of its container above it. It lists child places, then items. The menu holds Rename, Move and Remove. The top level has no menu.
 
 **Place sheet**: field, then *Recent* (up to 5, with paths) and *All places* (top level, or the open place with a back row). "Create *name*" creates inside the open place. When moving a place, **Top level** is offered and the moved subtree is hidden.
