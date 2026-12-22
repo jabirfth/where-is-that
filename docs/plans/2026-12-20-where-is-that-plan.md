@@ -149,7 +149,7 @@ Sub-agents are used only when they save work: a one-line edit or single lookup i
 4. Constitution v1.0.0 **approved** 2026-12-20. Increment 0 spec **approved** 2026-12-20.
 5. **Done** 2026-12-20: app, checks, phone test, deliberate faults; merged in pull request 1. ([tasks](../../specs/001-project-foundation/tasks.md)).
 6. Increment 1 spec **approved** 2026-12-21. **Done** 2026-12-22: record, place, search and delete with undo; phone checks passed; permanent release key in CI secrets; merged in pull request 5.
-7. Increment 2 spec **approved** 2026-12-22 (organise). **Next session: increment 2 plan** (`/speckit-plan`).
+7. Increment 2 spec **approved** 2026-12-22 (organise). Plan and tasks written 2026-12-22. **Next: implement** (`/speckit-implement`).
 
 Files and folders:
 - `.specify/memory/constitution.md`, `specs/NNN-name/{spec,plan,tasks}.md`
