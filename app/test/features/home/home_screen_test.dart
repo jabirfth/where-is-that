@@ -1,12 +1,12 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:whereisthat/app.dart';
+
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('opens on the name and the empty message', (tester) async {
-    await tester.pumpWidget(const WhereIsThatApp());
-    await tester.pumpAndSettle();
+    await pumpApp(tester);
 
     expect(find.text('Where Is That'), findsOneWidget);
     expect(find.text('Nothing recorded yet'), findsOneWidget);
@@ -19,8 +19,7 @@ void main() {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
-      await tester.pumpWidget(const WhereIsThatApp());
-      await tester.pumpAndSettle();
+      await pumpApp(tester);
 
       final context = tester.element(find.text('Nothing recorded yet'));
       expect(Theme.of(context).brightness, brightness);
@@ -37,8 +36,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(const WhereIsThatApp());
-    await tester.pumpAndSettle();
+    await pumpApp(tester);
 
     expect(tester.takeException(), isNull);
     const screen = Rect.fromLTWH(0, 0, 320, 480);

@@ -100,8 +100,8 @@ Each one ends with an installable Android app. Specs are written one at a time, 
 | # | Increment | Done when |
 |---|---|---|
 | 0 | Foundation: toolchain, git, Spec Kit, constitution, empty app, CI | CI produces an APK and an unsigned iOS build |
-| 1 | Add and find items, offline: photo, name, flat location, search | Add in 3 taps, find in 1; data survives restart |
-| 2 | Organise: nested locations, edit, move, delete with undo | Location path shown everywhere; move in 3 taps |
+| 1 | Add and find items, offline: photo, name, flat location, search, delete with undo | Add in 3 taps, find in 1; data survives restart and updates |
+| 2 | Organise: nested locations, rename and remove places, move several items | Location path shown everywhere; move in 3 taps |
 | **MVP** | **Use it yourself for a few days and adjust the backlog** | |
 | 3 | Cloud sync on Google Drive of all non-photo data, compressed | Every uploaded file is compressed; reinstalling restores all non-photo data; two phones converge after offline edits |
 | 4 | Optional photo sync, compressed | Off: no photo is uploaded. On: compressed photos appear on a second phone; local photos are unchanged |
