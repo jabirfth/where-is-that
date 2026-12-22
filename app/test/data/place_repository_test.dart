@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
@@ -65,6 +66,30 @@ void main() {
 
     final listed = await places.watchPlaces().first;
     expect(listed.map((p) => p.id), [cellar.id, attic.id, garage.id]);
+  });
+
+  group('removed places', () {
+    Future<void> markRemoved(String id) =>
+        (db.update(db.places)..where((t) => t.id.equals(id))).write(
+          const PlacesCompanion(deletedAt: Value(1)),
+        );
+
+    test('are not listed', () async {
+      final cellar = await places.findOrCreate('Cellar');
+      final garage = await places.findOrCreate('Garage');
+      await markRemoved(cellar.id);
+
+      final listed = await places.watchPlaces().first;
+      expect(listed.map((p) => p.id), [garage.id]);
+    });
+
+    test('are not returned for the same name; a new place is made', () async {
+      final cellar = await places.findOrCreate('Cellar');
+      await markRemoved(cellar.id);
+
+      final again = await places.findOrCreate('cellar');
+      expect(again.id, isNot(cellar.id));
+    });
   });
 
   test('move changes the place, the item time and the place use', () async {

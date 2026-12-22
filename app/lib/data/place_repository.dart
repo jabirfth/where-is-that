@@ -13,10 +13,12 @@ class PlaceRepository {
 
   /// All places, the latest used first.
   Stream<List<Place>> watchPlaces() =>
-      (_db.select(_db.places)..orderBy([
-            (t) => OrderingTerm.desc(t.lastUsedAt),
-            (t) => OrderingTerm.asc(t.nameKey),
-          ]))
+      (_db.select(_db.places)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.lastUsedAt),
+              (t) => OrderingTerm.asc(t.nameKey),
+            ]))
           .watch();
 
   /// Returns the place whose search key matches [name], or creates it.
@@ -28,9 +30,14 @@ class PlaceRepository {
       throw ArgumentError.value(name, 'name', 'has no letter or digit');
     }
     return _db.transaction(() async {
-      final existing = await (_db.select(
-        _db.places,
-      )..where((t) => t.nameKey.equals(key))).getSingleOrNull();
+      final existing =
+          await (_db.select(_db.places)..where(
+                (t) =>
+                    t.nameKey.equals(key) &
+                    t.parentId.isNull() &
+                    t.deletedAt.isNull(),
+              ))
+              .getSingleOrNull();
       if (existing != null) return existing;
       final now = _now().toUtc().millisecondsSinceEpoch;
       final place = Place(
