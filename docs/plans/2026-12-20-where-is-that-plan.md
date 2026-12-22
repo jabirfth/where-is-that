@@ -147,7 +147,8 @@ Sub-agents are used only when they save work: a one-line edit or single lookup i
 2. **Done**: `git init` in `c:\dev\workspace\where-is-that`, with the GitHub repository as `origin`. Nothing is committed or pushed yet.
 3. **Done**: Spec Kit 1.5.1 installed and initialised with the Claude integration.
 4. Constitution v1.0.0 **approved** 2026-12-20. Increment 0 spec **approved** 2026-12-20.
-5. **Done** 2026-12-20: app, checks, phone test, deliberate faults; merged in pull request 1. **Next session: increment 1 spec** ([tasks](../../specs/001-project-foundation/tasks.md)).
+5. **Done** 2026-12-20: app, checks, phone test, deliberate faults; merged in pull request 1. ([tasks](../../specs/001-project-foundation/tasks.md)).
+6. Increment 1 spec **approved** 2026-12-21. **Done** 2026-12-22: record, place, search and delete with undo; phone checks passed; permanent release key in CI secrets; merged in pull request 5. **Next session: increment 2 spec** (organise).
 
 Files and folders:
 - `.specify/memory/constitution.md`, `specs/NNN-name/{spec,plan,tasks}.md`
