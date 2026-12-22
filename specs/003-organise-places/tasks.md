@@ -115,21 +115,21 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: select 5 items in the recent items, move them to Attic › Box 1; all 5 show that path.
 
-- [ ] T028 [P] [US4] Write failing tests in `app/test/data/item_repository_groups_test.dart`:
+- [X] T028 [P] [US4] Write failing tests in `app/test/data/item_repository_groups_test.dart`:
   - `moveMany` updates `Item.placeId` and `Item.updatedAt` for every id in one transaction, leaves out items already in the target, and updates the target's `Place.lastUsedAt`;
   - `undoMoveMany` restores each previous place, including items from different places and from no place;
   - `deleteMany` and `undoDeleteMany` follow the `Item.deletedAt` states of increment 1;
   - `finishDelete` for each id removes the photos;
   - `cleanUp` finishes a group delete left by a closed app.
-- [ ] T029 [US4] Implement `moveMany`, `undoMoveMany`, `deleteMany`, `undoDeleteMany` and `GroupMove` in `app/lib/data/item_repository.dart`. Done when T028 passes.
-- [ ] T030 [P] [US4] Write failing widget tests in `app/test/features/selection_test.dart` for scenarios US4-1 to US4-7:
+- [X] T029 [US4] Implement `moveMany`, `undoMoveMany`, `deleteMany`, `undoDeleteMany` and `GroupMove` in `app/lib/data/item_repository.dart`. Done when T028 passes.
+- [X] T030 [P] [US4] Write failing widget tests in `app/test/features/selection_test.dart` for scenarios US4-1 to US4-7:
   - a touch and hold starts selection with the count shown, and taps toggle items;
   - **Move** then a place moves all, ends selection and shows undo; Undo restores each place;
   - Back and **Close** end selection without change;
   - **Delete** removes all with one undo; after the message closes and a restart, they are gone;
   - a search keeps the selection only for listed items (edge case);
   - moving 10 items takes at most 14 taps, counted (SC-002).
-- [ ] T031 [US4] Move the list from `app/lib/features/home/home_screen.dart` to `app/lib/features/common/item_list.dart`, with the selection set, touch-and-hold, and a "Select" semantics action. Show the selected state in `app/lib/features/home/item_tile.dart`. Create `app/lib/features/common/selection_bar.dart` with the count, Move, Delete and Close. Wire them into home with `PopScope` for Back and the undo messages. Add the texts, including plural counts, to `app/lib/l10n/app_en.arb`. Done when T030 passes.
+- [X] T031 [US4] Move the list from `app/lib/features/home/home_screen.dart` to `app/lib/features/common/item_list.dart`, with the selection set, touch-and-hold, and a "Select" semantics action. Show the selected state in `app/lib/features/home/item_tile.dart`. Create `app/lib/features/common/selection_bar.dart` with the count, Move, Delete and Close. Wire them into home with `PopScope` for Back and the undo messages. Add the texts, including plural counts, to `app/lib/l10n/app_en.arb`. Done when T030 passes.
 
 **Checkpoint**: whole boxes can be refiled in a few taps.
 
@@ -142,7 +142,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 - [ ] T032 [P] [US5] Write a failing test in `app/test/data/item_repository_search_test.dart`: `watchInPlace` returns only the live items whose `Item.placeId` is that place, newest `Item.updatedAt` first, and re-emits on a move.
 - [ ] T033 [US5] Implement `watchInPlace` in `app/lib/data/item_repository.dart`. Done when T032 passes.
 - [ ] T034 [P] [US5] Write failing widget tests in `app/test/features/places_screen_test.dart` for scenarios US5-1 to US5-5:
-  - child places (with item counts), then items;
+  - child places, then items;
   - tapping an item opens it, and tapping a place opens its contents;
   - rename, move and remove from a place's contents;
   - touch and hold starts selection;

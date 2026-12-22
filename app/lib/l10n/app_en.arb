@@ -207,5 +207,47 @@
         "example": "Garage"
       }
     }
+  },
+  "selectItem": "Select",
+  "@selectItem": {
+    "description": "Screen reader action on an item row: adds it to the selection"
+  },
+  "deselectItem": "Deselect",
+  "@deselectItem": {
+    "description": "Screen reader action on a selected item row: takes it out of the selection"
+  },
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "description": "Shown at the top while items are selected",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "moveItems": "Move",
+  "@moveItems": {
+    "description": "Button that moves the selected items to a place"
+  },
+  "itemsMoved": "{count, plural, =1{1 item moved} other{{count} items moved}}",
+  "@itemsMoved": {
+    "description": "Message after selected items are moved, with an Undo button",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "itemsDeleted": "{count, plural, =1{1 item deleted} other{{count} items deleted}}",
+  "@itemsDeleted": {
+    "description": "Message after selected items are deleted, with an Undo button",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }

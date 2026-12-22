@@ -30,6 +30,17 @@ class ItemView {
   final DateTime updatedAt;
 }
 
+/// What a group move changed, so that it can be undone.
+class GroupMove {
+  const GroupMove({required this.placeId, required this.previousPlaces});
+
+  /// Where the items were moved.
+  final String placeId;
+
+  /// Each moved item and the place it had before (null for none).
+  final Map<String, String?> previousPlaces;
+}
+
 class ItemRepository {
   ItemRepository(this._db, this._photos, {required this._now});
 
@@ -116,6 +127,59 @@ class ItemRepository {
             );
     if (changed > 0) await _markPlaceUsed(placeId, now);
   });
+
+  /// Puts every item of [ids] in [placeId] in one step; the place becomes
+  /// the last used. Items already there are left out.
+  Future<GroupMove> moveMany(Set<String> ids, String placeId) =>
+      _db.transaction(() async {
+        final now = _millis();
+        final moving =
+            await (_db.select(_db.items)..where(
+                  (t) =>
+                      t.id.isIn(ids) &
+                      t.deletedAt.isNull() &
+                      (t.placeId.isNull() | t.placeId.equals(placeId).not()),
+                ))
+                .get();
+        if (moving.isNotEmpty) {
+          await (_db.update(
+            _db.items,
+          )..where((t) => t.id.isIn([for (final i in moving) i.id]))).write(
+            ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+          );
+        }
+        await _markPlaceUsed(placeId, now);
+        return GroupMove(
+          placeId: placeId,
+          previousPlaces: {for (final item in moving) item.id: item.placeId},
+        );
+      });
+
+  /// Puts each item of [move] back in its previous place, unless it was
+  /// moved elsewhere meanwhile.
+  Future<void> undoMoveMany(GroupMove move) => _db.transaction(() async {
+    final now = _millis();
+    for (final MapEntry(key: id, value: previous)
+        in move.previousPlaces.entries) {
+      await (_db.update(
+        _db.items,
+      )..where((t) => t.id.equals(id) & t.placeId.equals(move.placeId))).write(
+        ItemsCompanion(placeId: Value(previous), updatedAt: Value(now)),
+      );
+    }
+  });
+
+  /// Hides every item of [ids] at once; photos stay until [finishDelete].
+  Future<void> deleteMany(Set<String> ids) =>
+      (_db.update(_db.items)
+            ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
+          .write(ItemsCompanion(deletedAt: Value(_millis())));
+
+  /// Brings back the items of [ids] whose delete is not finished yet.
+  Future<void> undoDeleteMany(Set<String> ids) =>
+      (_db.update(_db.items)
+            ..where((t) => t.id.isIn(ids) & t.photoFile.isNotNull()))
+          .write(const ItemsCompanion(deletedAt: Value(null)));
 
   /// Hides the item at once; its photo stays until [finishDelete].
   Future<void> delete(String id) =>
