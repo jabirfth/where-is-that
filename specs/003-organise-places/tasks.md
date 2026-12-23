@@ -153,16 +153,16 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 8: Polish and checks
 
-- [ ] T036 [P] Extend `app/test/features/accessibility_test.dart` to the Places screen, the reworked place sheet and selection mode:
+- [X] T036 [P] Extend `app/test/features/accessibility_test.dart` to the Places screen, the reworked place sheet and selection mode:
   - light and dark contrast;
   - largest text on a small screen, with every action reachable;
   - paths read in order;
   - the "Select" action and the selected state announced.
-- [ ] T037 [P] Add performance tests:
+- [X] T037 [P] Add performance tests:
   - in `app/test/data/item_repository_search_test.dart`: 1,000 items in places nested 5 deep, each query under 0.5 s (SC-005);
   - in `app/test/data/place_repository_test.dart`: renaming, moving and removing a place holding 200 items, with the streams re-emitting the new paths within 1 s (SC-004).
-- [ ] T038 [P] Update `README.md` (what the app does now) and the status in `docs/README.md` and `docs/plans/2026-12-20-where-is-that-plan.md`.
-- [ ] T039 Run every automatic step of [quickstart.md](./quickstart.md). `make-migrations` must leave no diff. Build the release APK and check version code 3 and that it adds no permission.
+- [X] T038 [P] Update `README.md` (what the app does now) and the status in `docs/README.md` and `docs/plans/2026-12-20-where-is-that-plan.md`.
+- [X] T039 Run every automatic step of [quickstart.md](./quickstart.md). `make-migrations` must leave no diff. Build the release APK and check version code 3 and that it adds no permission.
 - [ ] T040 Commit, push and open a pull request; confirm that every CI check passes.
 - [ ] T041 **Owner**: phone checks 1 to 17 of [quickstart.md](./quickstart.md), starting by installing over the increment 1 app with real data.
 

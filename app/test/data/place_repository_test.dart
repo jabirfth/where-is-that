@@ -406,4 +406,45 @@ void main() {
 
     expect((await items.watchItem(second).first)!.placeId, cellar.id);
   });
+
+  test('SC-004: renaming, moving and removing a place holding 200 items '
+      'shows the new paths within 1 s', () async {
+    final garage = await places.findOrCreate('Garage');
+    final cellar = await places.findOrCreate('Cellar');
+    final box = await places.findOrCreate('Box 3', parentId: garage.id);
+    await db.batch((batch) {
+      batch.insertAll(db.items, [
+        for (var i = 0; i < 200; i++)
+          ItemsCompanion.insert(
+            id: 'item$i',
+            placeId: Value(box.id),
+            photoFile: Value('p$i.jpg'),
+            createdAt: i,
+            updatedAt: i,
+          ),
+      ]);
+    });
+    final recent = items.watchRecent();
+    await recent.first;
+
+    Future<void> within1s(
+      Future<void> Function() change,
+      List<String> path,
+    ) async {
+      final watch = Stopwatch()..start();
+      await change();
+      await recent.firstWhere(
+        (list) => list.every((i) => _sameList(i.placePath, path)),
+      );
+      expect(watch.elapsedMilliseconds, lessThan(1000), reason: '$path');
+    }
+
+    await within1s(() => places.rename(box.id, 'Winter'), ['Garage', 'Winter']);
+    await within1s(() => places.move(box.id, cellar.id), ['Cellar', 'Winter']);
+    await within1s(() => places.remove(box.id), ['Cellar']);
+  });
 }
+
+bool _sameList(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((same) => same);

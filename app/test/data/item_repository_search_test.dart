@@ -239,4 +239,46 @@ void main() {
       expect(await stream.firstWhere((list) => list.isEmpty), isEmpty);
     });
   });
+
+  test('SC-005: answers in under 0.5 s with 1,000 items in places nested 5 '
+      'deep', () async {
+    // 5 branches of 5 levels; items spread over the deepest places.
+    final deepest = <String>[];
+    for (var b = 0; b < 5; b++) {
+      String? parent;
+      for (var level = 0; level < 5; level++) {
+        parent = (await places.findOrCreate(
+          'Room $b level $level',
+          parentId: parent,
+        )).id;
+      }
+      deepest.add(parent!);
+    }
+    await db.batch((batch) {
+      batch.insertAll(db.items, [
+        for (var i = 0; i < 1000; i++)
+          ItemsCompanion.insert(
+            id: 'item$i',
+            name: Value('Thing number $i'),
+            nameKey: Value('thing number $i'),
+            placeId: Value(deepest[i % 5]),
+            photoFile: Value('p$i.jpg'),
+            createdAt: i,
+            updatedAt: i,
+          ),
+      ]);
+    });
+
+    for (final query in ['t', 'room', 'room 3 level 0', 'thing 99', 'zzz']) {
+      final watch = Stopwatch()..start();
+      await items.watchSearch(query).first;
+      expect(watch.elapsedMilliseconds, lessThan(500), reason: query);
+    }
+    // Every item of branch 3, plus others whose number starts with 3.
+    final found = await items.watchSearch('room 3 level 0').first;
+    expect(
+      found.where((i) => i.placePath.first == 'Room 3 level 0'),
+      hasLength(200),
+    );
+  });
 }
