@@ -16,11 +16,13 @@ void main() {
     await items.record(const PickedPhoto('/a.jpg'));
     final id = await items.record(const PickedPhoto('/b.jpg'));
     await items.rename(id, 'Christmas decorations for the tree');
-    await items.move(id, (await places.findOrCreate('Attic, box 3')).id);
+    final box = await places.findOrCreate('Attic, box 3');
+    await items.move(id, box.id);
+    await places.findOrCreate('Top shelf', parentId: box.id);
     return app;
   }
 
-  /// The three places a user goes: home, item screen, place sheet.
+  /// Every screen and mode the owner can reach.
   final screens = <String, Future<void> Function(WidgetTester)>{
     'home': (tester) async {},
     'item screen': (tester) async {
@@ -31,6 +33,28 @@ void main() {
       await tester.tap(find.text('Christmas decorations for the tree'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Attic, box 3'));
+      await tester.pumpAndSettle();
+    },
+    'place sheet inside a place': (tester) async {
+      await tester.tap(find.text('Christmas decorations for the tree'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Attic, box 3'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open Attic, box 3'));
+      await tester.pumpAndSettle();
+    },
+    'Places screen': (tester) async {
+      await tester.tap(find.byTooltip('Places'));
+      await tester.pumpAndSettle();
+    },
+    'place contents': (tester) async {
+      await tester.tap(find.byTooltip('Places'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Attic, box 3'));
+      await tester.pumpAndSettle();
+    },
+    'selection mode': (tester) async {
+      await tester.longPress(find.text('Christmas decorations for the tree'));
       await tester.pumpAndSettle();
     },
   };
@@ -96,6 +120,28 @@ void main() {
     expect(
       find.bySemanticsLabel('Photo of Christmas decorations for the tree'),
       findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('an item row reads its name and its path in order', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final app = await sampleApp();
+    final items = ItemRepository(app.database, app.photos, now: app.clock.call);
+    // A plain query: streams wait on timers that a widget test holds back.
+    final shelf = await (app.database.select(
+      app.database.places,
+    )..where((t) => t.name.equals('Top shelf'))).getSingle();
+    final id = await items.record(const PickedPhoto('/c.jpg'));
+    await items.rename(id, 'Lamp');
+    await items.move(id, shelf.id);
+    await pumpApp(tester, app: app);
+
+    expect(
+      tester.getSemantics(find.widgetWithText(ListTile, 'Lamp')),
+      isSemantics(label: 'Lamp\nAttic, box 3, Top shelf'),
     );
     semantics.dispose();
   });

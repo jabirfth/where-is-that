@@ -2,7 +2,7 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development. You can record an item with a photo, give it a name and a place, find it by searching, and delete it with undo, all offline. Nothing leaves the phone, not even to Android's own backup.
+**Status**: early development. You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline. Nothing leaves the phone, not even to Android's own backup.
 
 ## Supported phones
 
@@ -45,6 +45,18 @@ git config core.hooksPath .githooks
 ```
 
 The check also requires a GitHub noreply address as commit author. To block other private words, list them one per line in `.git/info/private-words`, which stays on your computer.
+
+## Change the database
+
+After changing a table in `app/lib/data/database.dart`, raise `schemaVersion`, then run:
+
+```bash
+cd app
+dart run build_runner build
+dart run drift_dev make-migrations   # saves the new schema and the migration test helpers
+```
+
+Write the migration step and its test in `app/test/drift/app_database/migration_test.dart` before the migration code, and commit the files it generates.
 
 ## Check a change
 

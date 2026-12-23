@@ -5,15 +5,16 @@ import 'database.dart';
 import 'names.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
+import 'place_tree.dart';
 import 'search_key.dart';
 
-/// An item as the screens show it, with the name of its place.
+/// An item as the screens show it, with the path of its place.
 class ItemView {
   const ItemView({
     required this.id,
     required this.name,
     required this.placeId,
-    required this.placeName,
+    required this.placePath,
     required this.photoFile,
     required this.updatedAt,
   });
@@ -21,9 +22,23 @@ class ItemView {
   final String id;
   final String? name;
   final String? placeId;
-  final String? placeName;
+
+  /// Names from the top-level place down to the item's place; empty when
+  /// it has no place.
+  final List<String> placePath;
   final String photoFile;
   final DateTime updatedAt;
+}
+
+/// What a group move changed, so that it can be undone.
+class GroupMove {
+  const GroupMove({required this.placeId, required this.previousPlaces});
+
+  /// Where the items were moved.
+  final String placeId;
+
+  /// Each moved item and the place it had before (null for none).
+  final Map<String, String?> previousPlaces;
 }
 
 class ItemRepository {
@@ -44,11 +59,7 @@ class ItemRepository {
     try {
       return await _db.transaction(() async {
         final now = _millis();
-        final lastPlace =
-            await (_db.select(_db.places)
-                  ..orderBy([(t) => OrderingTerm.desc(t.lastUsedAt)])
-                  ..limit(1))
-                .getSingleOrNull();
+        final lastPlace = await _placeForNewItems();
         final id = const Uuid().v4();
         await _db
             .into(_db.items)
@@ -70,6 +81,25 @@ class ItemRepository {
     }
   }
 
+  /// The place used last; if it was removed, the nearest live place that
+  /// contained it, or none.
+  Future<Place?> _placeForNewItems() async {
+    var place =
+        await (_db.select(_db.places)
+              ..orderBy([(t) => OrderingTerm.desc(t.lastUsedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    final seen = <String>{};
+    while (place != null && place.deletedAt != null && seen.add(place.id)) {
+      final parentId = place.parentId;
+      if (parentId == null) return null;
+      place = await (_db.select(
+        _db.places,
+      )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    }
+    return place?.deletedAt == null ? place : null;
+  }
+
   /// Sets the name; blank text removes it.
   Future<void> rename(String id, String? name) async {
     final cleaned = cleanName(name);
@@ -82,14 +112,74 @@ class ItemRepository {
     );
   }
 
-  /// Puts the item in another place, which becomes the last used.
+  /// Puts the item in another place, which becomes the last used. Does
+  /// nothing when the item is already there.
   Future<void> move(String id, String placeId) => _db.transaction(() async {
     final now = _millis();
-    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-      ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
-    );
-    await _markPlaceUsed(placeId, now);
+    final changed =
+        await (_db.update(_db.items)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  (t.placeId.isNull() | t.placeId.equals(placeId).not()),
+            ))
+            .write(
+              ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+            );
+    if (changed > 0) await _markPlaceUsed(placeId, now);
   });
+
+  /// Puts every item of [ids] in [placeId] in one step; the place becomes
+  /// the last used. Items already there are left out.
+  Future<GroupMove> moveMany(Set<String> ids, String placeId) =>
+      _db.transaction(() async {
+        final now = _millis();
+        final moving =
+            await (_db.select(_db.items)..where(
+                  (t) =>
+                      t.id.isIn(ids) &
+                      t.deletedAt.isNull() &
+                      (t.placeId.isNull() | t.placeId.equals(placeId).not()),
+                ))
+                .get();
+        if (moving.isNotEmpty) {
+          await (_db.update(
+            _db.items,
+          )..where((t) => t.id.isIn([for (final i in moving) i.id]))).write(
+            ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+          );
+        }
+        await _markPlaceUsed(placeId, now);
+        return GroupMove(
+          placeId: placeId,
+          previousPlaces: {for (final item in moving) item.id: item.placeId},
+        );
+      });
+
+  /// Puts each item of [move] back in its previous place, unless it was
+  /// moved elsewhere meanwhile.
+  Future<void> undoMoveMany(GroupMove move) => _db.transaction(() async {
+    final now = _millis();
+    for (final MapEntry(key: id, value: previous)
+        in move.previousPlaces.entries) {
+      await (_db.update(
+        _db.items,
+      )..where((t) => t.id.equals(id) & t.placeId.equals(move.placeId))).write(
+        ItemsCompanion(placeId: Value(previous), updatedAt: Value(now)),
+      );
+    }
+  });
+
+  /// Hides every item of [ids] at once; photos stay until [finishDelete].
+  Future<void> deleteMany(Set<String> ids) =>
+      (_db.update(_db.items)
+            ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
+          .write(ItemsCompanion(deletedAt: Value(_millis())));
+
+  /// Brings back the items of [ids] whose delete is not finished yet.
+  Future<void> undoDeleteMany(Set<String> ids) =>
+      (_db.update(_db.items)
+            ..where((t) => t.id.isIn(ids) & t.photoFile.isNotNull()))
+          .write(const ItemsCompanion(deletedAt: Value(null)));
 
   /// Hides the item at once; its photo stays until [finishDelete].
   Future<void> delete(String id) =>
@@ -151,29 +241,38 @@ class ItemRepository {
   Stream<ItemView?> watchItem(String id) =>
       _query(where: (items, places) => items.id.equals(id))
           .watchSingleOrNull()
-          .map(_toViewOrNull);
+          .asyncMap(
+            (row) async => row == null ? null : _toView(row, await _tree()),
+          );
 
   Stream<List<ItemView>> watchRecent() =>
-      _query(limit: recentLimit).watch().map(_toViews);
+      _query(limit: recentLimit).watch().asyncMap(_toViews);
 
-  /// Items where every word of [query] starts a word of the name or of the
-  /// place, ignoring case and accents. An empty query gives the recent items.
+  /// The live items directly in [placeId], newest first.
+  Stream<List<ItemView>> watchInPlace(String placeId) =>
+      _query(where: (items, places) => items.placeId.equals(placeId))
+          .watch()
+          .asyncMap(_toViews);
+
+  /// Items where every word of [query] starts a word of the name or of any
+  /// place of the path, ignoring case and accents. An empty query gives the
+  /// recent items.
   Stream<List<ItemView>> watchSearch(String query) {
-    final words = searchKey(query).split(' ').where((w) => w.isNotEmpty);
-    if (words.isEmpty) return watchRecent();
-    // Search keys hold only letters, digits and single spaces, so a word
-    // can never contain a LIKE wildcard.
-    Expression<bool> startsAWord(GeneratedColumn<String> key, String word) =>
-        key.like('$word%') | key.like('% $word%');
-    return _query(
-      where: (items, places) => words
-          .map(
-            (word) =>
-                startsAWord(items.nameKey, word) |
-                startsAWord(places.nameKey, word),
-          )
-          .reduce((a, b) => a & b),
-    ).watch().map(_toViews);
+    final queryKey = searchKey(query);
+    if (queryKey.isEmpty) return watchRecent();
+    // Paths cannot be matched in one SQL join; with thousands of items a
+    // scan in memory stays far under the 0.5 s goal (research.md).
+    return _query().watch().asyncMap((rows) async {
+      final tree = await _tree();
+      return [
+        for (final row in rows)
+          if (matchesWords(queryKey, [
+            row.readTable(_db.items).nameKey,
+            ...tree.pathKeys(row.readTable(_db.items).placeId),
+          ]))
+            _toView(row, tree),
+      ];
+    });
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _query({
@@ -197,19 +296,24 @@ class ItemRepository {
     return query;
   }
 
-  ItemView? _toViewOrNull(TypedResult? row) =>
-      row == null ? null : _toView(row);
+  /// The live places, read in the same run as the items they complete.
+  Future<PlaceTree> _tree() async => PlaceTree(
+    await (_db.select(_db.places)..where((t) => t.deletedAt.isNull())).get(),
+  );
 
-  List<ItemView> _toViews(List<TypedResult> rows) => rows.map(_toView).toList();
+  Future<List<ItemView>> _toViews(List<TypedResult> rows) async {
+    final tree = await _tree();
+    return [for (final row in rows) _toView(row, tree)];
+  }
 
-  ItemView _toView(TypedResult row) {
+  ItemView _toView(TypedResult row, PlaceTree tree) {
     final item = row.readTable(_db.items);
-    final place = row.readTableOrNull(_db.places);
+    final place = tree[item.placeId];
     return ItemView(
       id: item.id,
       name: item.name,
       placeId: place?.id,
-      placeName: place?.name,
+      placePath: tree.path(place?.id),
       photoFile: item.photoFile!,
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         item.updatedAt,

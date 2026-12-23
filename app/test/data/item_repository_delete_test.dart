@@ -48,7 +48,7 @@ void main() {
 
     final item = (await items.watchItem(id).first)!;
     expect(item.name, 'Spare keys');
-    expect(item.placeName, 'Drawer');
+    expect(item.placePath, ['Drawer']);
     expect(item.photoFile, isIn(photos.saved));
   });
 

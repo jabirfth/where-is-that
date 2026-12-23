@@ -99,5 +99,155 @@
   "undo": "Undo",
   "@undo": {
     "description": "Button that brings a deleted item back"
+  },
+  "pathSeparator": " › ",
+  "@pathSeparator": {
+    "description": "Placed between the names of a place path, such as Garage › Shelf 2 › Box 3. Keep the spaces."
+  },
+  "pathEllipsis": "…",
+  "@pathEllipsis": {
+    "description": "Replaces the first names of a place path that does not fit, such as … › Shelf 2 › Box 3"
+  },
+  "pathSpokenSeparator": ", ",
+  "@pathSpokenSeparator": {
+    "description": "Placed between the names of a place path when read by a screen reader"
+  },
+  "recentPlaces": "Recent",
+  "@recentPlaces": {
+    "description": "Heading of the places used last, in the place sheet"
+  },
+  "allPlaces": "All places",
+  "@allPlaces": {
+    "description": "Heading of the list of every place, in the place sheet"
+  },
+  "topLevel": "Top level",
+  "@topLevel": {
+    "description": "Choice in the place sheet when moving a place: put it outside any other place"
+  },
+  "openPlace": "Open {name}",
+  "@openPlace": {
+    "description": "Button that shows the places inside a place",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "chooseThisPlace": "Choose {name}",
+  "@chooseThisPlace": {
+    "description": "Row in the place sheet that picks the place currently open",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "createPlaceIn": "Create \"{name}\" in {place}",
+  "@createPlaceIn": {
+    "description": "Row in the place sheet that creates a new place inside the open place",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Shelf 2"
+      },
+      "place": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "noPlacesInside": "No places inside yet",
+  "@noPlacesInside": {
+    "description": "Shown in the place sheet when the open place holds no other place"
+  },
+  "places": "Places",
+  "@places": {
+    "description": "Button on the home screen and title of the screen that lists the places"
+  },
+  "noPlacesYet": "No places yet. Places are created when you choose one for an item.",
+  "@noPlacesYet": {
+    "description": "Shown on the Places screen when there is no place"
+  },
+  "placeEmpty": "This place is empty",
+  "@placeEmpty": {
+    "description": "Shown when a place holds neither places nor items"
+  },
+  "renamePlace": "Rename",
+  "@renamePlace": {
+    "description": "Menu action on a place"
+  },
+  "renamePlaceTitle": "Rename place",
+  "@renamePlaceTitle": {
+    "description": "Title of the dialog that renames a place"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that confirms a rename"
+  },
+  "movePlace": "Move",
+  "@movePlace": {
+    "description": "Menu action on a place: puts it inside another place"
+  },
+  "removePlace": "Remove",
+  "@removePlace": {
+    "description": "Menu action on a place: removes it, its contents move up one level"
+  },
+  "placeRemoved": "Place removed",
+  "@placeRemoved": {
+    "description": "Message after a place is removed, with an Undo button"
+  },
+  "placeNameTaken": "There is already a place called \"{name}\" there.",
+  "@placeNameTaken": {
+    "description": "Message when a rename or move would give two places with the same name side by side",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Garage"
+      }
+    }
+  },
+  "selectItem": "Select",
+  "@selectItem": {
+    "description": "Screen reader action on an item row: adds it to the selection"
+  },
+  "deselectItem": "Deselect",
+  "@deselectItem": {
+    "description": "Screen reader action on a selected item row: takes it out of the selection"
+  },
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "description": "Shown at the top while items are selected",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "moveItems": "Move",
+  "@moveItems": {
+    "description": "Button that moves the selected items to a place"
+  },
+  "itemsMoved": "{count, plural, =1{1 item moved} other{{count} items moved}}",
+  "@itemsMoved": {
+    "description": "Message after selected items are moved, with an Undo button",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "itemsDeleted": "{count, plural, =1{1 item deleted} other{{count} items deleted}}",
+  "@itemsDeleted": {
+    "description": "Message after selected items are deleted, with an Undo button",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }

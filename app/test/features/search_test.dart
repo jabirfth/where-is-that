@@ -165,4 +165,65 @@ void main() {
 
     expect(find.byType(ListTile), findsNWidgets(5));
   });
+
+  group('nested places', () {
+    /// One item named Scarf in Garage › Shelf 2 › Box 3, one Drill in Garage
+    /// and one Hat in Attic.
+    Future<TestApp> nestedApp() async {
+      final app = TestApp();
+      final items = ItemRepository(
+        app.database,
+        app.photos,
+        now: app.clock.call,
+      );
+      final places = PlaceRepository(app.database, now: app.clock.call);
+      final garage = await places.findOrCreate('Garage');
+      final shelf = await places.findOrCreate('Shelf 2', parentId: garage.id);
+      final box = await places.findOrCreate('Box 3', parentId: shelf.id);
+      final attic = await places.findOrCreate('Attic');
+      for (final (name, placeId) in [
+        ('Scarf', box.id),
+        ('Drill', garage.id),
+        ('Hat', attic.id),
+      ]) {
+        final id = await items.record(const PickedPhoto('/a.jpg'));
+        await items.rename(id, name);
+        await items.move(id, placeId);
+      }
+      return app;
+    }
+
+    testWidgets('US1-2: the full path shows in the recent items, results '
+        'and on the item screen', (tester) async {
+      await pumpApp(tester, app: await nestedApp());
+      const path = 'Garage › Shelf 2 › Box 3';
+      final scarf = find.widgetWithText(ListTile, 'Scarf');
+
+      expect(
+        find.descendant(of: scarf, matching: find.text(path)),
+        findsOneWidget,
+      );
+
+      await search(tester, 'scarf');
+      expect(
+        find.descendant(of: scarf, matching: find.text(path)),
+        findsOneWidget,
+      );
+
+      await tester.tap(scarf);
+      await tester.pumpAndSettle();
+      expect(find.text(path), findsOneWidget);
+    });
+
+    testWidgets('US1-6: searching a place finds the items inside it, '
+        'at any depth', (tester) async {
+      await pumpApp(tester, app: await nestedApp());
+
+      await search(tester, 'garage');
+
+      expect(find.widgetWithText(ListTile, 'Scarf'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Drill'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Hat'), findsNothing);
+    });
+  });
 }
