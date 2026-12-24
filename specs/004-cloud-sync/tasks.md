@@ -164,7 +164,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: Sync now updates the last sync time. Disconnect states its consequence and stops uploads. Reconnecting sends the changes made meanwhile.
 
-- [ ] T036 [P] [US4] Write failing widget tests in `app/test/features/settings_screen_test.dart`:
+- [X] T036 [P] [US4] Write failing widget tests in `app/test/features/settings_screen_test.dart`:
   - connected and not-connected states, with account and last sync;
   - Sync now shows progress, then the new time;
   - each problem code from [data-model.md](./data-model.md) (`LocalSettings.problem`) has its plain message and action;
@@ -172,11 +172,11 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - the warning that removing the app from Google Drive's app list deletes the cloud copy;
   - Disconnect states its consequence before acting, then shows "Not connected";
   - on iOS (`UnsupportedAccount`), the section says iPhone backup comes later.
-- [ ] T037 [US4] Write failing engine tests in `app/test/sync/sync_engine_test.dart`:
+- [X] T037 [US4] Write failing engine tests in `app/test/sync/sync_engine_test.dart`:
   - after disconnect, no store call is made and the cloud file is still there;
   - after reconnecting the same account, the changes made meanwhile are uploaded;
   - connecting another account starts from that account's folder (no `seen:` reuse).
-- [ ] T038 [US4] Complete `app/lib/features/settings/settings_screen.dart` and `SyncEngine.disconnect` in `app/lib/sync/sync_engine.dart`, with the texts in `app/lib/l10n/app_en.arb`. Done when T036 and T037 pass.
+- [X] T038 [US4] Complete `app/lib/features/settings/settings_screen.dart` and `SyncEngine.disconnect` in `app/lib/sync/sync_engine.dart`, with the texts in `app/lib/l10n/app_en.arb`. Done when T036 and T037 pass.
 
 ## Phase 7: User Story 5 - Sync works without thinking about it (P2)
 

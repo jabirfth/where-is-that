@@ -186,4 +186,61 @@ void main() {
       expect(await fresh.db.select(fresh.db.items).get(), hasLength(1000));
     });
   });
+
+  group('disconnect and reconnect (User Story 4)', () {
+    test('after disconnect nothing reaches the cloud, and the cloud file '
+        'stays', () async {
+      await items.record(const PickedPhoto('/a.jpg'));
+      await engine.connect();
+      final files = {...account.cloud.files};
+      await engine.disconnect();
+      expect(account.signOutCalls, 1);
+      account.cloud.calls.clear();
+
+      await items.record(const PickedPhoto('/b.jpg'));
+      expect(await engine.syncOnce(), SyncResult.notConnected);
+      expect(account.cloud.calls, isEmpty);
+      expect(account.cloud.files, files);
+      expect(engine.current.connected, isFalse);
+    });
+
+    test(
+      'reconnecting the same account sends what changed meanwhile',
+      () async {
+        await items.record(const PickedPhoto('/a.jpg'));
+        await engine.connect();
+        await engine.disconnect();
+        final later = await items.record(const PickedPhoto('/b.jpg'));
+        await engine.connect();
+        final (name, _) = account.cloud.writes.last;
+        final snapshot = Snapshot.fromJson(
+          Codec.decode(account.cloud.files[name]!),
+        );
+        expect(snapshot.items.keys, contains(later));
+      },
+    );
+
+    test('another account starts from its own folder', () async {
+      final other = Phone(FakeStore());
+      addTearDown(other.close);
+      await other.items.record(const PickedPhoto('/o.jpg'));
+      await other.engine.connect();
+
+      await items.record(const PickedPhoto('/a.jpg'));
+      await engine.connect();
+      await engine.disconnect();
+      expect(await settings.uploadedHash(), isNotNull);
+
+      // The second account's folder already holds the other phone's file.
+      account.cloud.files
+        ..clear()
+        ..addAll(other.account.cloud.files);
+      account.email = 'second@example.com';
+      await engine.connect();
+      expect(await settings.account(), 'second@example.com');
+      expect(await items.watchRecent().first, hasLength(2));
+      final device = await settings.deviceId();
+      expect(account.cloud.files.keys, contains('state-$device.json.gz'));
+    });
+  });
 }
