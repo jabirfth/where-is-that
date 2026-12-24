@@ -158,7 +158,7 @@ Files and folders:
 
 Pushing to the repository is allowed by the user. A pre-commit hook (`.githooks/pre-commit`, with Gitleaks) refuses sensitive data.
 
-Still needed from you: opening pull requests, the phone test, and a free Google Cloud project before increment 3.
+Still needed from you: opening pull requests and the phone test. The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
 
 ## Verification
 

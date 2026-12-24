@@ -14,6 +14,7 @@ Status: active, done, or replaced.
 | Document | Purpose | Status |
 |---|---|---|
 | [2026-12-20-windows-android-toolchain.md](analysis/2026-12-20-windows-android-toolchain.md) | Tool versions and locations, and the fix when an Android package is "not found" | active |
+| [2026-12-24-google-cloud-setup.md](analysis/2026-12-24-google-cloud-setup.md) | Google Cloud project, OAuth clients, SHA-1 fingerprints and which client ID the app uses | active |
 
 ## Specifications
 
@@ -25,3 +26,4 @@ Managed by Spec Kit, outside this folder.
 | [001-project-foundation](../specs/001-project-foundation/spec.md) | Increment 0: installable empty app and automatic checks | approved 2026-12-20; done, merged 2026-12-20 (pull request 1) |
 | [002-add-and-find-items](../specs/002-add-and-find-items/spec.md) | Increment 1: record, place, find and delete items, offline | approved 2026-12-21; [plan](../specs/002-add-and-find-items/plan.md) and [tasks](../specs/002-add-and-find-items/tasks.md); done, merged 2026-12-22 (pull request 5) |
 | [003-organise-places](../specs/003-organise-places/spec.md) | Increment 2: nested places, rename, move and remove places, see what a place holds, move or delete several items | approved 2026-12-22; [plan](../specs/003-organise-places/plan.md) and [tasks](../specs/003-organise-places/tasks.md); done, merged 2026-12-23 (pull request 7) |
+| [004-cloud-sync](../specs/004-cloud-sync/spec.md) | Increment 3: compressed sync of items and places to the owner's Google Drive, restore after reinstall, two phones in step | approved 2026-12-24; [plan](../specs/004-cloud-sync/plan.md) and [tasks](../specs/004-cloud-sync/tasks.md); implementation not started |
