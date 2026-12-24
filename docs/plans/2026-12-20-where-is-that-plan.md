@@ -150,6 +150,7 @@ Sub-agents are used only when they save work: a one-line edit or single lookup i
 5. **Done** 2026-12-20: app, checks, phone test, deliberate faults; merged in pull request 1. ([tasks](../../specs/001-project-foundation/tasks.md)).
 6. Increment 1 spec **approved** 2026-12-21. **Done** 2026-12-22: record, place, search and delete with undo; phone checks passed; permanent release key in CI secrets; merged in pull request 5.
 7. Increment 2 spec **approved** 2026-12-22 (organise). **Done** 2026-12-23: nested places, Places screen, group move and delete; phone checks passed; merged in pull request 7. **Next: the MVP period** (use the app for a few days and adjust the backlog), then increment 3 spec (cloud sync).
+8. Increment 3 spec **approved** 2026-12-24 (cloud sync). Implemented 2026-12-24: compressed sync of items and places to the hidden app folder of Google Drive, restore after reinstall, merge per detail for several phones, Settings screen. **Next**: the owner's phone checks on two phones ([quickstart](../../specs/004-cloud-sync/quickstart.md)), then merge.
 
 Files and folders:
 - `.specify/memory/constitution.md`, `specs/NNN-name/{spec,plan,tasks}.md`
@@ -158,7 +159,7 @@ Files and folders:
 
 Pushing to the repository is allowed by the user. A pre-commit hook (`.githooks/pre-commit`, with Gitleaks) refuses sensitive data.
 
-Still needed from you: opening pull requests and the phone test. The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
+Still needed from you: the phone checks of increment 3 on two phones. The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
 
 ## Verification
 
