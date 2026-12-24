@@ -4,18 +4,45 @@ import 'package:whereisthat/sync/snapshot.dart';
 
 /// Merge rules 1 to 3 of specs/004-cloud-sync/data-model.md.
 void main() {
+  /// Places that are referenced but not given are added, live and old,
+  /// unless [knownPlacesOnly].
   Snapshot snap(
     String device, {
     List<PlaceRecord> places = const [],
     List<ItemRecord> items = const [],
     List<SettingRecord> settings = const [],
-  }) => Snapshot(
-    device: device,
-    writtenAt: 0,
-    places: {for (final p in places) p.id: p},
-    items: {for (final i in items) i.id: i},
-    settings: {for (final s in settings) s.key: s},
-  );
+    bool knownPlacesOnly = false,
+  }) {
+    final byId = {for (final p in places) p.id: p};
+    if (!knownPlacesOnly) {
+      final referenced = {
+        for (final p in places) ?p.parent,
+        for (final i in items) ?i.place,
+      };
+      for (final id in referenced) {
+        byId.putIfAbsent(
+          id,
+          () => PlaceRecord(
+            id: id,
+            name: id,
+            nameAt: 0,
+            parent: null,
+            parentAt: 0,
+            deleted: false,
+            deletedAt: 0,
+            lastUsedAt: 0,
+          ),
+        );
+      }
+    }
+    return Snapshot(
+      device: device,
+      writtenAt: 0,
+      places: byId,
+      items: {for (final i in items) i.id: i},
+      settings: {for (final s in settings) s.key: s},
+    );
+  }
 
   ItemRecord item({
     String id = 'i',
@@ -224,5 +251,138 @@ void main() {
     );
     final once = merge([a], device: 'a', writtenAt: 0);
     expect(merge([once, once], device: 'a', writtenAt: 0), once);
+  });
+
+  group('repairs (rule 4)', () {
+    Snapshot merged(List<Snapshot> snapshots) =>
+        merge(snapshots, device: 'me', writtenAt: 0);
+
+    test('an item put offline in a place removed on the other phone moves '
+        'to the nearest live place above it (FR-012)', () {
+      final garage = place(id: 'garage', name: 'Garage');
+      final box = place(id: 'box', name: 'Box', parent: 'garage');
+      final a = snap(
+        'a',
+        places: [garage, box.copyWith(deleted: true, deletedAt: 5)],
+      );
+      final b = snap(
+        'b',
+        places: [garage, box],
+        items: [item(place: 'box', placeAt: 6)],
+      );
+      for (final order in [
+        [a, b],
+        [b, a],
+      ]) {
+        final result = merged(order);
+        expect(result.places['box']!.deleted, isTrue);
+        expect(result.items['i']!.place, 'garage');
+        expect(result.items['i']!.deleted, isFalse);
+        expect(result.items['i']!.placeAt, greaterThan(6));
+      }
+    });
+
+    test('with no live place above, the item gets "No place"', () {
+      final a = snap(
+        'a',
+        places: [place(id: 'box', deleted: true, deletedAt: 5)],
+      );
+      final b = snap('b', items: [item(place: 'box', placeAt: 6)]);
+      expect(merged([a, b]).items['i']!.place, isNull);
+    });
+
+    test('an item whose place is unknown gets "No place"', () {
+      final result = merged([
+        snap(
+          'a',
+          items: [item(place: 'nowhere', placeAt: 2)],
+          knownPlacesOnly: true,
+        ),
+      ]);
+      expect(result.items['i']!.place, isNull);
+    });
+
+    test('a place under a removed place moves up', () {
+      final a = snap(
+        'a',
+        places: [
+          place(id: 'cellar'),
+          place(id: 'shelf', parent: 'cellar', deleted: true, deletedAt: 5),
+        ],
+      );
+      final b = snap(
+        'b',
+        places: [
+          place(id: 'cellar'),
+          place(id: 'shelf', parent: 'cellar'),
+          place(id: 'box', parent: 'shelf', parentAt: 6),
+        ],
+      );
+      final result = merged([a, b]);
+      expect(result.places['box']!.parent, 'cellar');
+      expect(result.places['box']!.deleted, isFalse);
+    });
+
+    test('places moved into each other end with no loop; the one moved last '
+        'goes to the top level', () {
+      final base = [place(id: 'x'), place(id: 'y')];
+      final a = snap(
+        'a',
+        places: [
+          place(id: 'x', parent: 'y', parentAt: 5),
+          base[1],
+        ],
+      );
+      final b = snap(
+        'b',
+        places: [
+          base[0],
+          place(id: 'y', parent: 'x', parentAt: 6),
+        ],
+      );
+      for (final order in [
+        [a, b],
+        [b, a],
+      ]) {
+        final result = merged(order);
+        expect(result.places['y']!.parent, isNull);
+        expect(result.places['x']!.parent, 'y');
+      }
+    });
+
+    test('a loop through a removed place is broken too', () {
+      final result = merged([
+        snap(
+          'a',
+          places: [
+            place(id: 'x', parent: 'gone', parentAt: 4),
+            place(
+              id: 'gone',
+              parent: 'x',
+              parentAt: 3,
+              deleted: true,
+              deletedAt: 5,
+            ),
+          ],
+        ),
+      ]);
+      expect(result.places['x']!.parent, isNull);
+    });
+
+    test('repairing twice changes nothing', () {
+      final a = snap(
+        'a',
+        places: [
+          place(id: 'garage'),
+          place(id: 'box', parent: 'garage', deleted: true, deletedAt: 5),
+          place(id: 'x', parent: 'y', parentAt: 5),
+          place(id: 'y', parent: 'x', parentAt: 6),
+        ],
+        items: [item(place: 'box', placeAt: 6)],
+      );
+      final once = merged([a]);
+      expect(merged([once]), once);
+      expect(merged([once, a]), once);
+    });
   });
 }

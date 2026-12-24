@@ -28,19 +28,105 @@ Snapshot merge(
       settings[s.key] = current == null ? s : _laterSetting(current, s);
     }
   }
+  final mergedPlaces = {
+    for (final MapEntry(:key, :value) in places.entries)
+      key: _mergePlace(value),
+  };
+  final mergedItems = {
+    for (final MapEntry(:key, :value) in items.entries) key: _mergeItem(value),
+  };
+  _repair(mergedPlaces, mergedItems);
   return Snapshot(
     device: device,
     writtenAt: writtenAt,
-    places: {
-      for (final MapEntry(:key, :value) in places.entries)
-        key: _mergePlace(value),
-    },
-    items: {
-      for (final MapEntry(:key, :value) in items.entries)
-        key: _mergeItem(value),
-    },
+    places: mergedPlaces,
+    items: mergedItems,
     settings: settings,
   );
+}
+
+/// Rule 4: no live item or place may hang under a removed or unknown
+/// place, and places may not form a loop. Each repair is a change every
+/// phone makes the same way, with a stamp just past the stamps involved,
+/// so that it wins over the state it repairs and phones converge.
+void _repair(Map<String, PlaceRecord> places, Map<String, ItemRecord> items) {
+  /// The nearest live place at or above [id], and the largest removal
+  /// stamp passed on the way; null place for none.
+  ({String? place, int passed}) liveAtOrAbove(String? id) {
+    var passed = 0;
+    final seen = <String>{};
+    var current = id;
+    while (current != null) {
+      final place = places[current];
+      if (place == null || !seen.add(current)) {
+        return (place: null, passed: passed);
+      }
+      if (!place.deleted) return (place: current, passed: passed);
+      passed = math.max(passed, place.deletedAt);
+      current = place.parent;
+    }
+    return (place: null, passed: passed);
+  }
+
+  // Live places under removed or unknown places move up.
+  for (final id in places.keys.toList()..sort()) {
+    final place = places[id]!;
+    if (place.deleted || place.parent == null) continue;
+    final target = liveAtOrAbove(place.parent);
+    if (target.place != place.parent) {
+      places[id] = place.copyWith(
+        parent: () => target.place,
+        parentAt: math.max(place.parentAt, target.passed) + 1,
+      );
+    }
+  }
+
+  // Loops among live places: the place moved last in each loop goes to
+  // the top level.
+  for (final start in places.keys.toList()..sort()) {
+    final path = <String>[];
+    final onPath = <String>{};
+    String? current = start;
+    while (current != null && onPath.add(current)) {
+      path.add(current);
+      final place = places[current]!;
+      if (place.deleted) break;
+      current = place.parent;
+    }
+    if (current == null || !onPath.contains(current)) continue;
+    if (places[current]!.deleted) continue;
+    final loop = path.sublist(path.indexOf(current));
+    final last = loop.reduce((a, b) {
+      final pa = places[a]!.parentAt;
+      final pb = places[b]!.parentAt;
+      return pa != pb ? (pa > pb ? a : b) : (a.compareTo(b) >= 0 ? a : b);
+    });
+    final place = places[last]!;
+    places[last] = place.copyWith(
+      parent: () => null,
+      parentAt: place.parentAt + 1,
+    );
+  }
+
+  // Live items in removed or unknown places move to the nearest live place
+  // above, or to "No place".
+  for (final MapEntry(key: id, value: item) in items.entries.toList()) {
+    if (item.isPurged || item.deleted || item.place == null) continue;
+    final target = liveAtOrAbove(item.place);
+    if (target.place != item.place) {
+      items[id] = ItemRecord(
+        id: item.id,
+        createdAt: item.createdAt!,
+        photo: item.photo,
+        name: item.name,
+        nameAt: item.nameAt!,
+        place: target.place,
+        placeAt: math.max(item.placeAt!, target.passed) + 1,
+        deleted: false,
+        deletedAt: item.deletedAt,
+      );
+    }
+  }
 }
 
 /// A value and the stamp of its last change. The later stamp wins; equal

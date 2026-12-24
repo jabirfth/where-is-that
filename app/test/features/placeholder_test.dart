@@ -37,9 +37,8 @@ void main() {
     return app;
   }
 
-  Finder placeholders() => find.byWidgetPredicate(
-    (w) => w is ItemPhoto && w.file == null,
-  );
+  Finder placeholders() =>
+      find.byWidgetPredicate((w) => w is ItemPhoto && w.file == null);
 
   Future<Item> row(TestApp app) => (app.database.select(
     app.database.items,

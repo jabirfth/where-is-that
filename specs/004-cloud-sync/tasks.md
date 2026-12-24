@@ -143,18 +143,18 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: quickstart step 4 on two phones; randomised multi-device tests in CI.
 
-- [ ] T032 [US3] Write failing tests in `app/test/sync/merge_test.dart` for merge rule 4 (repairs) in [data-model.md](./data-model.md):
+- [X] T032 [US3] Write failing tests in `app/test/sync/merge_test.dart` for merge rule 4 (repairs) in [data-model.md](./data-model.md):
   - an item put offline in a place removed on the other phone ends in the nearest live ancestor, or with "No place" (FR-012);
   - a place under a removed place moves up;
   - phones that moved two places into each other end with no cycle, and the place with the highest `Place.parentAt` ends at the top level;
   - running the repair twice changes nothing.
-- [ ] T033 [US3] Implement the repairs in `app/lib/sync/merge.dart`. Done when T032 passes.
-- [ ] T034 [US3] Write randomised property tests in `app/test/sync/merge_property_test.dart`, using a fixed seed list plus one random seed printed on failure. Generate 3 to 5 simulated devices doing random offline creates, renames, moves, deletes, undos and place removals. Merging their snapshots must give:
+- [X] T033 [US3] Implement the repairs in `app/lib/sync/merge.dart`. Done when T032 passes.
+- [X] T034 [US3] Write randomised property tests in `app/test/sync/merge_property_test.dart`, using a fixed seed list plus one random seed printed on failure. Generate 3 to 5 simulated devices doing random offline creates, renames, moves, deletes, undos and place removals. Merging their snapshots must give:
   - the same result in any order and grouping, and after merging a snapshot twice;
   - no live item lost and no cycle.
 
   Run at least 500 cases per test run.
-- [ ] T035 [US3] Write two-device tests in `app/test/sync/two_devices_test.dart`. Two engines with separate in-memory databases share one `FakeStore`. They edit offline, then sync in alternating and random orders until no change remains. Both databases must end identical and each engine must write only its own file (FR-010). The rename-plus-move example from the spec must be covered. An item from the other device shows a placeholder.
+- [X] T035 [US3] Write two-device tests in `app/test/sync/two_devices_test.dart`. Two engines with separate in-memory databases share one `FakeStore`. They edit offline, then sync in alternating and random orders until no change remains. Both databases must end identical and each engine must write only its own file (FR-010). The rename-plus-move example from the spec must be covered. An item from the other device shows a placeholder.
 
 **Checkpoint**: SC-003 holds in CI.
 

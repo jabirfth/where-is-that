@@ -38,7 +38,7 @@ Checked on pub.dev and developers.google.com on 2026-12-24.
 - **Repairs after merge**, as one pure function of the merged state. Every device gets the same result.
   - An item or place whose container is deleted moves to the nearest live ancestor, or to the top level or "No place" (FR-012).
   - A parent cycle, possible when two phones move places into each other, is broken by sending the place with the latest parent stamp in the cycle to the top level.
-  - A repaired detail keeps its stamp and gets the repaired value, so repeating the repair changes nothing.
+  - A repaired detail gets the repaired value and a stamp just past the stamps involved, so it wins over the state it repairs and repeating the repair changes nothing. Strict associativity of a single merge is therefore not promised; convergence of phones that keep syncing is, and is tested.
 - **Alternatives considered**:
   - One shared file: needs locking, and two phones would overwrite each other.
   - An append-only change log per device: smaller uploads, but restoring means replaying everything, and the log needs compaction.

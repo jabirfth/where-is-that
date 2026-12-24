@@ -76,10 +76,10 @@ gzip of canonical JSON (sorted keys; records sorted by `id`):
    - Break parent cycles: the place with the highest `parentAt` in the cycle goes to the top level.
    - A place whose parent is deleted or missing moves to the nearest live ancestor, or to the top level.
    - An item whose place is deleted or missing moves to the nearest live ancestor of that place, or to "No place".
-   - Repaired details keep their stamps.
+   - A repair is a change every phone makes the same way: the repaired detail gets a stamp one past the larger of its own stamp and the removal stamps passed on the way up (for a loop, one past its own), so it wins over the state it repairs.
 5. The merged result replaces the local rows in a single transaction. The local clock moves past the highest stamp seen.
 
-Properties checked by randomised tests: the result is the same in any order (commutative), when files are grouped differently (associative) and when a file is merged twice (idempotent); no live item is lost; and the result has no cycles.
+Properties checked by randomised tests: the result of one merge is the same in any order of its inputs, and merging it again with itself or any of its inputs changes nothing; phones that keep syncing in random orders end with the same state; no item or place is lost, no live item or place hangs under a removed or unknown place, and live places form no loop.
 
 ## Sync status (in memory, derived)
 
