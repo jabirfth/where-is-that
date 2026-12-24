@@ -191,12 +191,12 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - a sync due within 6 s of a deletion waits until the undo time ends, and an undone deletion is never uploaded (FR-013);
   - nothing runs when not connected.
 - [X] T040 [US5] Implement `app/lib/sync/sync_scheduler.dart` on drift's table-update stream and `AppLifecycleListener`, and start it from `app/lib/main.dart`. Done when T039 passes.
-- [ ] T041 [US5] Write failing fault tests in `app/test/sync/sync_faults_test.dart`, using `FakeStore` scripting. Cover: offline at list, at read and at write; a write cut short; signInNeeded; driveFull; a damaged file from another device; a newer-format file; an exception inside `apply`. For each case:
+- [X] T041 [US5] Write failing fault tests in `app/test/sync/sync_faults_test.dart`, using `FakeStore` scripting. Cover: offline at list, at read and at write; a write cut short; signInNeeded; driveFull; a damaged file from another device; a newer-format file; an exception inside `apply`. For each case:
   - the local database is byte-for-byte unchanged, except `LocalSettings.problem` and `LocalSettings.lastSyncAt`;
   - the other files in the store are unchanged;
   - the right problem code is recorded;
   - the next healthy sync completes and clears the problem (SC-008).
-- [ ] T042 [US5] Make `syncOnce` pass T041. Damaged and newer files are skipped, and the rest are still merged. Problems are recorded and cleared.
+- [X] T042 [US5] Make `syncOnce` pass T041. Damaged and newer files are skipped, and the rest are still merged. Problems are recorded and cleared.
 - [ ] T043 [P] [US5] Write failing widget tests in `app/test/features/sync_notice_test.dart`:
   - signInNeeded, driveFull and newerVersion show a small non-blocking notice on the home screen that opens Settings;
   - offline shows no notice.
