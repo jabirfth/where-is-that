@@ -5,6 +5,7 @@ import '../../data/local_settings.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/sync_engine.dart';
+import '../../sync/sync_scheduler.dart';
 
 /// Settings: for now, only the cloud backup.
 class SettingsScreen extends ConsumerWidget {
@@ -17,6 +18,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final engine = ref.watch(syncEngineProvider);
+    final scheduler = ref.watch(syncSchedulerProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ValueListenableBuilder<SyncStatus>(
@@ -28,7 +30,7 @@ class SettingsScreen extends ConsumerWidget {
             if (!status.supported)
               _Note(l10n.cloudUnsupported)
             else
-              ..._cloudSection(context, engine, status, l10n),
+              ..._cloudSection(context, engine, scheduler, status, l10n),
           ],
         ),
       ),
@@ -38,6 +40,7 @@ class SettingsScreen extends ConsumerWidget {
   List<Widget> _cloudSection(
     BuildContext context,
     SyncEngine engine,
+    SyncScheduler scheduler,
     SyncStatus status,
     AppLocalizations l10n,
   ) {
@@ -71,7 +74,8 @@ class SettingsScreen extends ConsumerWidget {
           children: status.connected
               ? [
                   FilledButton.icon(
-                    onPressed: status.syncing ? null : engine.syncOnce,
+                    // Waits out the undo time of a deletion (FR-013).
+                    onPressed: status.syncing ? null : scheduler.syncNow,
                     icon: const Icon(Icons.sync),
                     label: Text(l10n.cloudSyncNow),
                   ),

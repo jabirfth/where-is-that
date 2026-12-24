@@ -15,6 +15,20 @@ class SyncState {
   final AppDatabase _db;
   final StampClock _stamps;
 
+  /// Stamp of the latest deletion or removal still in force, if any.
+  Future<int?> lastDeletionAt() async {
+    final row = await _db
+        .customSelect(
+          'SELECT max(coalesce((SELECT max(deleted_changed_at) FROM items '
+          'WHERE deleted_at IS NOT NULL), 0), coalesce((SELECT '
+          'max(deleted_changed_at) FROM places WHERE deleted_at IS NOT NULL), '
+          '0)) AS top',
+        )
+        .getSingle();
+    final top = row.read<int>('top');
+    return top == 0 ? null : top;
+  }
+
   /// Every place, item and deletion, as this phone knows them.
   Future<Snapshot> export(String deviceId) => _db.transaction(() async {
     final places = await _db.select(_db.places).get();

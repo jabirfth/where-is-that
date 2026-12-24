@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -35,9 +37,11 @@ Future<void> main() async {
       stampClockProvider.overrideWithValue(stamps),
     ],
   );
-  // Reads the sync state and signs in again silently; never throws, and
-  // the app opens without waiting for it.
-  container.read(syncEngineProvider);
+  // Reads the sync state and signs in again silently, then syncs; never
+  // throws, and the app opens without waiting for it.
+  final engine = container.read(syncEngineProvider);
+  final scheduler = container.read(syncSchedulerProvider)..attach(database);
+  unawaited(engine.started.then((_) => scheduler.onStart()));
 
   runApp(
     UncontrolledProviderScope(

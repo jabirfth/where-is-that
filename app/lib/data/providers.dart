@@ -12,6 +12,7 @@ import 'stamp_clock.dart';
 import '../sync/account.dart';
 import '../sync/google_account.dart';
 import '../sync/sync_engine.dart';
+import '../sync/sync_scheduler.dart';
 
 /// Opened in `main.dart` and given to the app through an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -65,4 +66,21 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
   ref.onDispose(engine.dispose);
   unawaited(engine.start());
   return engine;
+});
+
+/// Runs sync by itself; attached to the database and the app lifecycle in
+/// `main.dart` only, so that widget tests keep no timers behind.
+final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
+  final engine = ref.watch(syncEngineProvider);
+  final scheduler = SyncScheduler(
+    sync: engine.syncOnce,
+    connected: () async {
+      await engine.started;
+      return engine.current.connected;
+    },
+    lastDeletionAt: engine.lastDeletionAt,
+    now: ref.watch(clockProvider),
+  );
+  ref.onDispose(scheduler.dispose);
+  return scheduler;
 });

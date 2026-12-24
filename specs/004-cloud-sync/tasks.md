@@ -184,13 +184,13 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: 20 edits in one minute give at most 2 uploads. No change means no upload. A network cut during a sync leaves local data unchanged, and the next sync completes.
 
-- [ ] T039 [P] [US5] Write failing tests in `app/test/sync/sync_scheduler_test.dart`, with a fake clock and fake lifecycle:
+- [X] T039 [P] [US5] Write failing tests in `app/test/sync/sync_scheduler_test.dart`, with a fake clock and fake lifecycle:
   - a sync runs when the app starts and when it comes back to the foreground;
   - a sync runs 60 s after the last change, and at most 5 min after the first change while edits continue (FR-007, SC-006);
   - a change during a sync triggers one more sync;
   - a sync due within 6 s of a deletion waits until the undo time ends, and an undone deletion is never uploaded (FR-013);
   - nothing runs when not connected.
-- [ ] T040 [US5] Implement `app/lib/sync/sync_scheduler.dart` on drift's table-update stream and `AppLifecycleListener`, and start it from `app/lib/main.dart`. Done when T039 passes.
+- [X] T040 [US5] Implement `app/lib/sync/sync_scheduler.dart` on drift's table-update stream and `AppLifecycleListener`, and start it from `app/lib/main.dart`. Done when T039 passes.
 - [ ] T041 [US5] Write failing fault tests in `app/test/sync/sync_faults_test.dart`, using `FakeStore` scripting. Cover: offline at list, at read and at write; a write cut short; signInNeeded; driveFull; a damaged file from another device; a newer-format file; an exception inside `apply`. For each case:
   - the local database is byte-for-byte unchanged, except `LocalSettings.problem` and `LocalSettings.lastSyncAt`;
   - the other files in the store are unchanged;

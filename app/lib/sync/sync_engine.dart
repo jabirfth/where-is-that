@@ -113,9 +113,18 @@ class SyncEngine {
     _status.value = change(_status.value);
   }
 
+  /// Completes when [start] has read the saved state.
+  Future<void> get started => _started ?? start();
+  Future<void>? _started;
+
+  /// Stamp of the latest deletion still in force; see [SyncScheduler].
+  Future<int?> lastDeletionAt() => _state.lastDeletionAt();
+
   /// Reads the saved state at start-up and signs in again silently when
   /// the phone was connected. Never throws.
-  Future<void> start() async {
+  Future<void> start() => _started ??= _start();
+
+  Future<void> _start() async {
     try {
       final account = await _settings.account();
       final last = await _settings.lastSyncAt();
