@@ -83,14 +83,14 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: on a fresh install, no account question appears. Record an item, accept the offer and connect: Settings shows "Connected", the account and the last sync time, and the Drive app folder holds one compressed file.
 
-- [ ] T019 [P] [US1] Create the `Account` interface in `app/lib/sync/account.dart`, and `FakeAccount` in `app/test/support/fake_account.dart`. `FakeAccount` can be set to connect, cancel, refuse access or have expired access.
-- [ ] T020 [P] [US1] Write failing tests in `app/test/sync/drive_store_test.dart` using `http` `MockClient`:
+- [X] T019 [P] [US1] Create the `Account` interface in `app/lib/sync/account.dart`, and `FakeAccount` in `app/test/support/fake_account.dart`. `FakeAccount` can be set to connect, cancel, refuse access or have expired access.
+- [X] T020 [P] [US1] Write failing tests in `app/test/sync/drive_store_test.dart` using `http` `MockClient`:
   - `list` sends `spaces=appDataFolder` and pages through `nextPageToken`;
   - `write` creates a file with `parents: ['appDataFolder']` when it is new and updates it otherwise, with gzip bytes as the body;
   - `read` uses `alt=media`;
   - HTTP and socket errors map to `CloudFailure` (offline, 401/403 auth → signInNeeded, 403 `storageQuotaExceeded` → driveFull, other → unknown).
-- [ ] T021 [US1] Implement `DriveStore` in `app/lib/sync/drive_store.dart` on `googleapis` Drive v3. Done when T020 passes.
-- [ ] T022 [US1] Implement `GoogleAccount` and `UnsupportedAccount` in `app/lib/sync/account.dart`, with the flow from [research.md](./research.md) (Sign-in and Drive access):
+- [X] T021 [US1] Implement `DriveStore` in `app/lib/sync/drive_store.dart` on `googleapis` Drive v3. Done when T020 passes.
+- [X] T022 [US1] Implement `GoogleAccount` and `UnsupportedAccount` in `app/lib/sync/account.dart`, with the flow from [research.md](./research.md) (Sign-in and Drive access):
   - `initialize` with `serverClientId` from `google_config.dart`;
   - `restore` uses `attemptLightweightAuthentication`, only when `LocalSettings.account` is set;
   - `connect` uses `authenticate` then `authorizeScopes([drive.appdata])`;
@@ -98,13 +98,13 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - `signOut` never revokes.
 
   Choose the implementation by platform in `app/lib/data/providers.dart`. There is no unit test for the Google calls: they are checked by hand in quickstart step 1.
-- [ ] T023 [US1] Write failing tests in `app/test/sync/sync_engine_test.dart`, for upload only, with `FakeStore` and `FakeAccount`:
+- [X] T023 [US1] Write failing tests in `app/test/sync/sync_engine_test.dart`, for upload only, with `FakeStore` and `FakeAccount`:
   - when not connected, `syncOnce` makes no call to the store;
   - after connecting, one file `state-<deviceId>.json.gz` is written;
   - every `FakeStore` write came through `Codec` (SC-001);
   - a second sync with no change writes nothing (SC-004);
   - `lastSyncAt` is saved.
-- [ ] T024 [US1] Implement the upload path of `SyncEngine.syncOnce` and `status` in `app/lib/sync/sync_engine.dart`: single flight, never throws. Done when T023 passes.
+- [X] T024 [US1] Implement the upload path of `SyncEngine.syncOnce` and `status` in `app/lib/sync/sync_engine.dart`: single flight, never throws. Done when T023 passes.
 - [ ] T025 [P] [US1] Write failing widget tests in `app/test/features/backup_offer_test.dart`:
   - a fresh start shows no account question;
   - the offer appears once after the first item is recorded;

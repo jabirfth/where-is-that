@@ -40,6 +40,10 @@ abstract final class Codec {
   static CompressedBlob encode(Map<String, Object?> json) =>
       _compress(_canonical(json));
 
+  /// The hash [encode] would give, without compressing.
+  static String hashOf(Map<String, Object?> json) =>
+      sha256.convert(utf8.encode(_canonical(json))).toString();
+
   static Map<String, Object?> decode(Uint8List bytes) {
     final Object? value;
     try {
