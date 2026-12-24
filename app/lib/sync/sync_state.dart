@@ -6,6 +6,7 @@ import '../data/database.dart';
 import '../data/names.dart';
 import '../data/search_key.dart';
 import '../data/stamp_clock.dart';
+import 'apart.dart';
 import 'snapshot.dart';
 
 /// Reads the local tables into a [Snapshot] and writes a merged one back.
@@ -74,38 +75,74 @@ class SyncState {
   Future<void> apply(Snapshot merged) async {
     var top = 0;
     await _db.transaction(() async {
-      final places = {
-        for (final p in await _db.select(_db.places).get()) p.id: p,
-      };
-      final items = {
-        for (final i in await _db.select(_db.items).get()) i.id: i,
-      };
-      final placeIds = {...places.keys, ...merged.places.keys};
-      String? known(String? id) => placeIds.contains(id) ? id : null;
+      final places = await _db.select(_db.places).get();
+      final items = await _db.select(_db.items).get();
+      // Working out the rows to write takes a while with thousands of
+      // items: it runs off the screen's isolate.
+      final changes = await _changesApart(merged, places, items);
+      top = changes.top;
 
       // Parents may come after their children: check references at the
       // end of the transaction only.
       await _db.customStatement('PRAGMA defer_foreign_keys = ON');
-      await _db.batch((batch) {
-        for (final record in merged.places.values) {
-          final existing = places[record.id];
-          final row = _placeRow(record, existing, known(record.parent));
-          if (row != existing) {
-            batch.insert(_db.places, row, mode: InsertMode.insertOrReplace);
-          }
-          top = math.max(top, row.updatedAt);
-        }
-        for (final record in merged.items.values) {
-          final existing = items[record.id];
-          final row = _itemRow(record, existing, known(record.place));
-          if (row != existing) {
-            batch.insert(_db.items, row, mode: InsertMode.insertOrReplace);
-          }
-          top = math.max(top, row.updatedAt);
-        }
-      });
+      // Small batches, so that the screen keeps drawing between them.
+      for (var i = 0; i < changes.places.length; i += _batchSize) {
+        await _db.batch((batch) {
+          batch.insertAll(
+            _db.places,
+            changes.places.skip(i).take(_batchSize),
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
+      for (var i = 0; i < changes.items.length; i += _batchSize) {
+        await _db.batch((batch) {
+          batch.insertAll(
+            _db.items,
+            changes.items.skip(i).take(_batchSize),
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
     });
     _stamps.observe(top);
+  }
+
+  static const _batchSize = 250;
+
+  // A plain function, so that the closure sent to the other isolate holds
+  // nothing but its arguments.
+  static Future<({List<Place> places, List<Item> items, int top})>
+  _changesApart(Snapshot merged, List<Place> places, List<Item> items) =>
+      runApart(() => _changes(merged, places, items));
+
+  /// The rows of [merged] that differ from the stored ones, and the
+  /// largest stamp seen.
+  static ({List<Place> places, List<Item> items, int top}) _changes(
+    Snapshot merged,
+    List<Place> storedPlaces,
+    List<Item> storedItems,
+  ) {
+    final places = {for (final p in storedPlaces) p.id: p};
+    final items = {for (final i in storedItems) i.id: i};
+    final placeIds = {...places.keys, ...merged.places.keys};
+    String? known(String? id) => placeIds.contains(id) ? id : null;
+    var top = 0;
+    final placeRows = <Place>[];
+    final itemRows = <Item>[];
+    for (final record in merged.places.values) {
+      final existing = places[record.id];
+      final row = _placeRow(record, existing, known(record.parent));
+      if (row != existing) placeRows.add(row);
+      top = math.max(top, row.updatedAt);
+    }
+    for (final record in merged.items.values) {
+      final existing = items[record.id];
+      final row = _itemRow(record, existing, known(record.place));
+      if (row != existing) itemRows.add(row);
+      top = math.max(top, row.updatedAt);
+    }
+    return (places: placeRows, items: itemRows, top: top);
   }
 
   static Place _placeRow(PlaceRecord r, Place? existing, String? parent) {

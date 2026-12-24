@@ -201,7 +201,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - signInNeeded, driveFull and newerVersion show a small non-blocking notice on the home screen that opens Settings;
   - offline shows no notice.
 - [X] T044 [US5] Add the notice to `app/lib/features/home/home_screen.dart`. Done when T043 passes.
-- [ ] T045 [US5] Run decode, merge and export in `Isolate.run`. Add a test in `app/test/sync/sync_engine_test.dart` with 5,000 items checking that a sync completes and that the UI isolate is never blocked for more than 100 ms.
+- [X] T045 [US5] Run decode, merge and export in `Isolate.run`. Add a test in `app/test/sync/sync_engine_test.dart` with 5,000 items checking that a sync completes and that the UI isolate is never blocked for more than 100 ms.
 
 ## Phase 8: Polish and checks
 

@@ -1,9 +1,12 @@
+import 'dart:isolate';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/app.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/providers.dart';
+import 'package:whereisthat/sync/apart.dart';
 
 import 'fake_account.dart';
 import 'fakes.dart';
@@ -30,6 +33,9 @@ class TestApp {
 
 /// Pumps the whole app with an in-memory database and fakes.
 Future<TestApp> pumpApp(WidgetTester tester, {TestApp? app}) async {
+  // The fake clock of widget tests never lets another isolate answer.
+  runApart = runInPlace;
+  addTearDown(() => runApart = Isolate.run);
   final testApp = app ?? TestApp();
   await tester.pumpWidget(
     ProviderScope(overrides: testApp.overrides, child: const WhereIsThatApp()),

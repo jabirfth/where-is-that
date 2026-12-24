@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/database.dart';
 import '../data/local_settings.dart';
 import '../data/stamp_clock.dart';
+import 'apart.dart';
 import 'account.dart';
 import 'cloud_store.dart';
 import 'codec.dart';
@@ -227,6 +228,23 @@ class SyncEngine {
 
   /// Returns a problem that did not stop the sync, such as a damaged file
   /// from another phone; throws [CloudFailure] when the cloud fails.
+  // Decoding, merging and encoding take a while with thousands of items:
+  // they run on another isolate, so that the screen keeps drawing. Plain
+  // functions, so that each closure sent holds nothing but its arguments.
+  static Future<Snapshot> _decodeApart(Uint8List bytes) =>
+      runApart(() => Snapshot.fromJson(Codec.decode(bytes)));
+
+  static Future<Snapshot> _mergeApart(List<Snapshot> all, String device) =>
+      runApart(
+        () => merge(all, device: device, writtenAt: all.first.writtenAt),
+      );
+
+  static Future<String> _hashApart(Snapshot snapshot) =>
+      runApart(() => Codec.hashOf(snapshot.toJson()..remove('writtenAt')));
+
+  static Future<CompressedBlob> _encodeApart(Snapshot snapshot) =>
+      runApart(() => Codec.encode(snapshot.toJson()));
+
   Future<SyncProblem?> _sync() async {
     final store = await _account.store();
     if (store == null) {
@@ -247,7 +265,7 @@ class SyncEngine {
       if (await _settings.seen(file.name) == file.checksum) continue;
       final bytes = await store.read(file.name);
       try {
-        remote.add(Snapshot.fromJson(Codec.decode(bytes)));
+        remote.add(await _decodeApart(bytes));
         read.add(file);
       } on NewerFormat {
         problem = SyncProblem.newerVersion;
@@ -258,18 +276,18 @@ class SyncEngine {
 
     if (remote.isNotEmpty) {
       final local = await _state.export(deviceId);
-      await _state.apply(
-        merge([local, ...remote], device: deviceId, writtenAt: local.writtenAt),
-      );
+      final merged = await _mergeApart([local, ...remote], deviceId);
+      await _state.apply(merged);
     }
     for (final file in read) {
       await _settings.setSeen(file.name, file.checksum);
     }
 
-    final json = (await _state.export(deviceId)).toJson();
-    final hash = Codec.hashOf({...json}..remove('writtenAt'));
+    final snapshot = await _state.export(deviceId);
+    final hash = await _hashApart(snapshot);
     if (hash != await _settings.uploadedHash()) {
-      await store.write(own, Codec.encode(json));
+      final blob = await _encodeApart(snapshot);
+      await store.write(own, blob);
       await _settings.setUploadedHash(hash);
     }
     return problem;

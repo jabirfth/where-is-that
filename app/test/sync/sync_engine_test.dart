@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
@@ -7,6 +11,7 @@ import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/codec.dart';
 import 'package:whereisthat/sync/snapshot.dart';
+import 'package:whereisthat/sync/sync_state.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
 
 import '../support/fake_account.dart';
@@ -242,5 +247,82 @@ void main() {
       final device = await settings.deviceId();
       expect(account.cloud.files.keys, contains('state-$device.json.gz'));
     });
+  });
+
+  group('large collections', () {
+    test(
+      'a sync of 5,000 items never blocks the screen for more than 100 ms',
+      () async {
+        // A file database on its own isolate, as on the phone.
+        final dir = await Directory.systemTemp.createTemp('wit_sync_');
+        addTearDown(() => dir.delete(recursive: true));
+        final big = AppDatabase(
+          DatabaseConnection(
+            NativeDatabase.createInBackground(File('${dir.path}/db.sqlite')),
+            closeStreamsSynchronously: true,
+          ),
+        );
+        addTearDown(big.close);
+        final bigStamps = StampClock(TickingClock().call);
+        final bigEngine = SyncEngine(
+          db: big,
+          stamps: bigStamps,
+          account: account,
+        );
+        addTearDown(bigEngine.dispose);
+        expect(await bigEngine.connect(), 'owner@example.com');
+
+        // Another phone wrote 5,000 items to the cloud.
+        final other = testDatabase();
+        addTearDown(other.close);
+        await other.batch((b) {
+          b.insertAll(other.items, [
+            for (var i = 0; i < 5000; i++)
+              ItemsCompanion.insert(
+                id: 'item-$i',
+                name: Value('Thing number $i'),
+                nameKey: Value('thing number $i'),
+                photoFile: Value('photo-$i.jpg'),
+                photoId: Value('photo-$i'),
+                createdAt: 1000 + i,
+                updatedAt: 1000 + i,
+                nameAt: 1000 + i,
+                placeAt: 1000 + i,
+                deletedChangedAt: 1000 + i,
+              ),
+          ]);
+        });
+        final remote = await SyncState(
+          other,
+          StampClock(TickingClock().call),
+        ).export('other-phone');
+        account.cloud.files['state-other-phone.json.gz'] = Codec.encode(
+          remote.toJson(),
+        ).bytes;
+
+        // Measure the longest gap between ticks of the screen's isolate.
+        var longest = Duration.zero;
+        final watch = Stopwatch()..start();
+        var last = watch.elapsed;
+        final ticker = Timer.periodic(const Duration(milliseconds: 5), (_) {
+          final now = watch.elapsed;
+          if (now - last > longest) longest = now - last;
+          last = now;
+        });
+        final result = await bigEngine.syncOnce();
+        ticker.cancel();
+
+        expect(result, SyncResult.done);
+        final count = await big.items.count().getSingle();
+        expect(count, 5000);
+        // ignore: avoid_print
+        print(
+          'sync took ${watch.elapsedMilliseconds} ms, '
+          'longest pause ${longest.inMilliseconds} ms',
+        );
+        expect(longest, lessThan(const Duration(milliseconds: 100)));
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 }
