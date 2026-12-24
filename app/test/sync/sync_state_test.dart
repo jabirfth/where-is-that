@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
