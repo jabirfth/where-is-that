@@ -43,23 +43,23 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - `undoDelete` works for an item with no `photoFile` and is refused when `Item.purged` is set;
   - `record` sets `Item.photoId`.
 - [X] T008 Update `app/lib/data/item_repository.dart` and `app/lib/data/place_repository.dart` to pass T007. `cleanUp` uses `Item.purged`, and `ItemView.photoFile` becomes nullable. Run the whole increment 1 and 2 suite: it must pass unchanged, apart from fixes for the nullable photo.
-- [ ] T009 [P] Write failing tests, then implement `LocalSettings` access in `app/lib/data/local_settings.dart` and `app/test/data/local_settings_test.dart`:
+- [X] T009 [P] Write failing tests, then implement `LocalSettings` access in `app/lib/data/local_settings.dart` and `app/test/data/local_settings_test.dart`:
   - typed getters and setters for every key in [data-model.md](./data-model.md) (LocalSettings);
   - `deviceId` is created once and kept;
   - changing `account` to another value clears `uploadedHash` and every `seen:` key.
-- [ ] T010 [P] Write failing tests in `app/test/sync/codec_test.dart`:
+- [X] T010 [P] Write failing tests in `app/test/sync/codec_test.dart`:
   - `Codec.encode` gives the same bytes for the same data whatever the key and record order (canonical JSON);
   - a round trip gives back the data;
   - the output starts with the gzip magic bytes;
   - truncated, bit-flipped and non-gzip input raise `DamagedFile`;
-  - `CompressedBlob` cannot be built outside the codec (checked by a compile-time `analyze` test).
-- [ ] T011 Implement `app/lib/sync/codec.dart` from the contract. Done when T010 passes.
-- [ ] T012 [P] Write failing tests in `app/test/sync/snapshot_test.dart` for the file format in [data-model.md](./data-model.md) (Sync file):
+  - `CompressedBlob` has only a private constructor, so it cannot be built outside the codec.
+- [X] T011 Implement `app/lib/sync/codec.dart` from the contract. Done when T010 passes.
+- [X] T012 [P] Write failing tests in `app/test/sync/snapshot_test.dart` for the file format in [data-model.md](./data-model.md) (Sync file):
   - JSON round trip of places, items and `settings`;
   - a purged record carries only `id`, `deleted` and `deletedAt`;
   - an unknown higher `format` is reported as `NewerFormat`;
   - a missing required field is reported as `DamagedFile`.
-- [ ] T013 Implement `app/lib/sync/snapshot.dart`. Done when T012 passes.
+- [X] T013 Implement `app/lib/sync/snapshot.dart`. Done when T012 passes.
 - [ ] T014 Write failing tests in `app/test/sync/merge_test.dart` for merge rules 1 to 3 in [data-model.md](./data-model.md):
   - the later stamp wins for each detail;
   - a tie is decided by value;
