@@ -378,8 +378,14 @@
   "@problemUnknown": {
     "description": "Sync problem: any other error"
   },
-  "noPhotoHere": "No photo on this phone",
-  "@noPhotoHere": {
-    "description": "Screen reader description of the placeholder shown when the photo is on another phone"
+  "noPhotoOf": "No photo of {name} on this phone",
+  "@noPhotoOf": {
+    "description": "Screen reader description of the placeholder shown when the photo of an item is on another phone",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Spare keys"
+      }
+    }
   }
 }

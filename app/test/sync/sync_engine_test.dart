@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
@@ -9,6 +10,8 @@ import 'package:whereisthat/sync/snapshot.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
 
 import '../support/fake_account.dart';
+import '../support/fake_store.dart';
+import '../support/phone.dart';
 import '../support/fakes.dart';
 import '../support/test_database.dart';
 
@@ -94,6 +97,93 @@ void main() {
       final second = engine.syncOnce();
       await Future.wait([first, second]);
       expect(account.cloud.calls.where((c) => c == 'list'), hasLength(2));
+    });
+  });
+
+  group('download and merge (User Story 2)', () {
+    late FakeStore cloud;
+    late Phone old;
+    late Phone fresh;
+
+    setUp(() {
+      cloud = FakeStore();
+      old = Phone(cloud);
+      fresh = Phone(cloud, start: DateTime.utc(2026, 12, 30));
+      addTearDown(old.close);
+      addTearDown(fresh.close);
+    });
+
+    test(
+      'a reinstalled phone gets every item, place and deletion back',
+      () async {
+        final garage = await old.places.findOrCreate('Garage');
+        final box = await old.places.findOrCreate('Box 3', parentId: garage.id);
+        for (var i = 0; i < 20; i++) {
+          final id = await old.items.record(const PickedPhoto('/x.jpg'));
+          await old.items.rename(id, 'Thing $i');
+          if (i.isEven) await old.items.move(id, box.id);
+        }
+        final gone = await old.items.record(const PickedPhoto('/y.jpg'));
+        await old.items.delete(gone);
+        await old.items.finishDelete(gone);
+        await old.engine.connect();
+
+        await fresh.engine.connect();
+        expect(await fresh.visibleState(), await old.visibleState());
+        final restored = await fresh.items.watchRecent().first;
+        expect(restored, hasLength(20));
+        expect(restored.every((i) => i.photoFile == null), isTrue);
+        expect(restored.where((i) => i.placeId == box.id).first.placePath, [
+          'Garage',
+          'Box 3',
+        ]);
+      },
+    );
+
+    test('items recorded before connecting are kept and uploaded', () async {
+      await old.items.record(const PickedPhoto('/x.jpg'));
+      await old.engine.connect();
+      final early = await fresh.items.record(const PickedPhoto('/z.jpg'));
+      await fresh.engine.connect();
+      expect(await fresh.items.watchRecent().first, hasLength(2));
+      await old.engine.syncOnce();
+      final onOld = await old.items.watchRecent().first;
+      expect(onOld.map((i) => i.id), contains(early));
+      expect(await fresh.visibleState(), await old.visibleState());
+    });
+
+    test('files already merged are not downloaded again', () async {
+      await old.items.record(const PickedPhoto('/x.jpg'));
+      await old.engine.connect();
+      await fresh.engine.connect();
+      cloud.calls.clear();
+      await fresh.engine.syncOnce();
+      expect(cloud.calls.where((c) => c.startsWith('read:')), isEmpty);
+    });
+
+    test('1,000 items restore within 30 s (SC-002)', () async {
+      await old.db.batch((batch) {
+        batch.insertAll(old.db.items, [
+          for (var i = 0; i < 1000; i++)
+            ItemsCompanion.insert(
+              id: 'item$i',
+              name: Value('Thing number $i'),
+              nameKey: Value('thing number $i'),
+              photoId: Value('p$i'),
+              createdAt: i,
+              updatedAt: i,
+              nameAt: i,
+              placeAt: i,
+              deletedChangedAt: i,
+            ),
+        ]);
+      });
+      await old.engine.connect();
+      final watch = Stopwatch()..start();
+      await fresh.engine.connect();
+      watch.stop();
+      expect(watch.elapsed, lessThan(const Duration(seconds: 30)));
+      expect(await fresh.db.select(fresh.db.items).get(), hasLength(1000));
     });
   });
 }

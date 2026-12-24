@@ -166,7 +166,9 @@ class _ItemDetails extends ConsumerWidget {
               },
               fit: BoxFit.contain,
               cacheWidth: (screen.width * pixelRatio).round(),
-              semanticLabel: l10n.itemPhoto(item.name ?? l10n.unnamedItem),
+              semanticLabel: item.photoFile == null
+                  ? l10n.noPhotoOf(item.name ?? l10n.unnamedItem)
+                  : l10n.itemPhoto(item.name ?? l10n.unnamedItem),
             ),
           ),
           Padding(

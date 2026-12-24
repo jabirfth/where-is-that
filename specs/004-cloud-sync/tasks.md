@@ -123,17 +123,17 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 **Independent test**: with 50 items synced, reinstall, record one item and connect: all 51 items are there with their paths, deleted items stay gone, and restored items show placeholders.
 
-- [ ] T028 [US2] Write failing tests in `app/test/sync/sync_engine_test.dart`, for download and merge:
+- [X] T028 [US2] Write failing tests in `app/test/sync/sync_engine_test.dart`, for download and merge:
   - a fresh device whose cloud holds another device's file ends with identical items, places and deletions;
   - items recorded before connecting are kept and uploaded;
   - files whose md5 is in `seen:` are not downloaded again;
   - 1,000 items restore within 30 s with `FakeStore` (SC-002 baseline).
-- [ ] T029 [US2] Extend `syncOnce` with list, read of unseen files, decode, merge with the local snapshot, `apply`, and then the upload, in the order given in the contract. Done when T028 passes.
-- [ ] T030 [P] [US2] Write failing widget tests in `app/test/features/placeholder_test.dart`. An item with no `Item.photoFile`:
+- [X] T029 [US2] Extend `syncOnce` with list, read of unseen files, decode, merge with the local snapshot, `apply`, and then the upload, in the order given in the contract. Done when T028 passes.
+- [X] T030 [P] [US2] Write failing widget tests in `app/test/features/placeholder_test.dart`. An item with no `Item.photoFile`:
   - shows the placeholder in the recent items, search results, a place's contents and the item screen;
   - can be renamed, moved, deleted and undone;
   - its screen-reader label still names the item.
-- [ ] T031 [US2] Show the placeholder when `photoFile` is null in `app/lib/features/home/item_tile.dart` and `app/lib/features/item/item_screen.dart`, reusing the fallback in `ItemPhoto`. Done when T030 passes.
+- [X] T031 [US2] Show the placeholder when `photoFile` is null in `app/lib/features/home/item_tile.dart` and `app/lib/features/item/item_screen.dart`, reusing the fallback in `ItemPhoto`. Done when T030 passes.
 
 **Checkpoint**: quickstart step 3 (reinstall) can be checked on the phone.
 
