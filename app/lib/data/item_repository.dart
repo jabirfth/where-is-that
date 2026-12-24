@@ -7,6 +7,7 @@ import 'photo_source.dart';
 import 'photo_store.dart';
 import 'place_tree.dart';
 import 'search_key.dart';
+import 'stamp_clock.dart';
 
 /// An item as the screens show it, with the path of its place.
 class ItemView {
@@ -26,7 +27,10 @@ class ItemView {
   /// Names from the top-level place down to the item's place; empty when
   /// it has no place.
   final List<String> placePath;
-  final String photoFile;
+
+  /// Null when the photo is not on this phone, such as an item recorded
+  /// on another phone: screens show a placeholder.
+  final String? photoFile;
   final DateTime updatedAt;
 }
 
@@ -42,15 +46,20 @@ class GroupMove {
 }
 
 class ItemRepository {
-  ItemRepository(this._db, this._photos, {required this._now});
+  ItemRepository(
+    this._db,
+    this._photos, {
+    DateTime Function()? now,
+    StampClock? stamps,
+  }) : _stamps = stamps ?? StampClock(now ?? DateTime.now);
 
   static const recentLimit = 50;
 
   final AppDatabase _db;
   final PhotoStore _photos;
-  final DateTime Function() _now;
+  final StampClock _stamps;
 
-  int _millis() => _now().toUtc().millisecondsSinceEpoch;
+  int _millis() => _stamps.next();
 
   /// Copies the photo, then records the item in the last-used place.
   /// Throws [RecordFailure] and leaves nothing behind on error.
@@ -68,8 +77,12 @@ class ItemRepository {
                 id: id,
                 placeId: Value(lastPlace?.id),
                 photoFile: Value(photoFile),
+                photoId: Value(photoIdOf(photoFile)),
                 createdAt: now,
                 updatedAt: now,
+                nameAt: now,
+                placeAt: now,
+                deletedChangedAt: now,
               ),
             );
         if (lastPlace != null) await _markPlaceUsed(lastPlace.id, now);
@@ -103,11 +116,13 @@ class ItemRepository {
   /// Sets the name; blank text removes it.
   Future<void> rename(String id, String? name) async {
     final cleaned = cleanName(name);
+    final now = _millis();
     await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
       ItemsCompanion(
         name: Value(cleaned),
         nameKey: Value(searchKey(cleaned ?? '')),
-        updatedAt: Value(_millis()),
+        nameAt: Value(now),
+        updatedAt: Value(now),
       ),
     );
   }
@@ -123,7 +138,11 @@ class ItemRepository {
                   (t.placeId.isNull() | t.placeId.equals(placeId).not()),
             ))
             .write(
-              ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+              ItemsCompanion(
+                placeId: Value(placeId),
+                placeAt: Value(now),
+                updatedAt: Value(now),
+              ),
             );
     if (changed > 0) await _markPlaceUsed(placeId, now);
   });
@@ -145,7 +164,11 @@ class ItemRepository {
           await (_db.update(
             _db.items,
           )..where((t) => t.id.isIn([for (final i in moving) i.id]))).write(
-            ItemsCompanion(placeId: Value(placeId), updatedAt: Value(now)),
+            ItemsCompanion(
+              placeId: Value(placeId),
+              placeAt: Value(now),
+              updatedAt: Value(now),
+            ),
           );
         }
         await _markPlaceUsed(placeId, now);
@@ -164,7 +187,11 @@ class ItemRepository {
       await (_db.update(
         _db.items,
       )..where((t) => t.id.equals(id) & t.placeId.equals(move.placeId))).write(
-        ItemsCompanion(placeId: Value(previous), updatedAt: Value(now)),
+        ItemsCompanion(
+          placeId: Value(previous),
+          placeAt: Value(now),
+          updatedAt: Value(now),
+        ),
       );
     }
   });
@@ -173,25 +200,39 @@ class ItemRepository {
   Future<void> deleteMany(Set<String> ids) =>
       (_db.update(_db.items)
             ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
-          .write(ItemsCompanion(deletedAt: Value(_millis())));
+          .write(_deletion(_millis()));
 
   /// Brings back the items of [ids] whose delete is not finished yet.
   Future<void> undoDeleteMany(Set<String> ids) =>
-      (_db.update(_db.items)
-            ..where((t) => t.id.isIn(ids) & t.photoFile.isNotNull()))
-          .write(const ItemsCompanion(deletedAt: Value(null)));
+      (_db.update(_db.items)..where(
+            (t) => t.id.isIn(ids) & t.deletedAt.isNotNull() & t.purged.not(),
+          ))
+          .write(_restoration(_millis()));
 
   /// Hides the item at once; its photo stays until [finishDelete].
   Future<void> delete(String id) =>
-      (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-        ItemsCompanion(deletedAt: Value(_millis())),
-      );
+      (_db.update(_db.items)
+            ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+          .write(_deletion(_millis()));
 
   /// Brings back a deleted item, unless its delete was already finished.
   Future<void> undoDelete(String id) =>
-      (_db.update(_db.items)
-            ..where((t) => t.id.equals(id) & t.photoFile.isNotNull()))
-          .write(const ItemsCompanion(deletedAt: Value(null)));
+      (_db.update(_db.items)..where(
+            (t) => t.id.equals(id) & t.deletedAt.isNotNull() & t.purged.not(),
+          ))
+          .write(_restoration(_millis()));
+
+  static ItemsCompanion _deletion(int now) => ItemsCompanion(
+    deletedAt: Value(now),
+    deletedChangedAt: Value(now),
+    updatedAt: Value(now),
+  );
+
+  static ItemsCompanion _restoration(int now) => ItemsCompanion(
+    deletedAt: const Value(null),
+    deletedChangedAt: Value(now),
+    updatedAt: Value(now),
+  );
 
   /// Makes a delete final: removes the photo and clears the record, which
   /// stays as a deletion marker. Does nothing if the item was brought back.
@@ -200,9 +241,7 @@ class ItemRepository {
       final item =
           await (_db.select(_db.items)..where(
                 (t) =>
-                    t.id.equals(id) &
-                    t.deletedAt.isNotNull() &
-                    t.photoFile.isNotNull(),
+                    t.id.equals(id) & t.deletedAt.isNotNull() & t.purged.not(),
               ))
               .getSingleOrNull();
       if (item == null) return null;
@@ -212,7 +251,7 @@ class ItemRepository {
           nameKey: const Value(''),
           placeId: const Value(null),
           photoFile: const Value(null),
-          updatedAt: Value(_millis()),
+          purged: const Value(true),
         ),
       );
       return item.photoFile;
@@ -227,7 +266,7 @@ class ItemRepository {
   Future<void> cleanUp() async {
     final unfinished = await (_db.select(
       _db.items,
-    )..where((t) => t.deletedAt.isNotNull() & t.photoFile.isNotNull())).get();
+    )..where((t) => t.deletedAt.isNotNull() & t.purged.not())).get();
     for (final item in unfinished) {
       await finishDelete(item.id);
     }
@@ -314,7 +353,7 @@ class ItemRepository {
       name: item.name,
       placeId: place?.id,
       placePath: tree.path(place?.id),
-      photoFile: item.photoFile!,
+      photoFile: item.photoFile,
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         item.updatedAt,
         isUtc: true,
@@ -326,4 +365,10 @@ class ItemRepository {
       (_db.update(_db.places)..where((t) => t.id.equals(placeId))).write(
         PlacesCompanion(lastUsedAt: Value(now), updatedAt: Value(now)),
       );
+}
+
+/// The photo identity in a photo file name: its stem.
+String photoIdOf(String photoFile) {
+  final dot = photoFile.lastIndexOf('.');
+  return dot < 0 ? photoFile : photoFile.substring(0, dot);
 }

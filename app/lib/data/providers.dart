@@ -5,6 +5,7 @@ import 'item_repository.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
 import 'place_repository.dart';
+import 'stamp_clock.dart';
 
 /// Opened in `main.dart` and given to the app through an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -22,17 +23,22 @@ final photoSourceProvider = Provider<PhotoSource>(
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// One clock for every change stamp of the app, seeded in `main.dart`.
+final stampClockProvider = Provider<StampClock>(
+  (ref) => StampClock(ref.watch(clockProvider)),
+);
+
 final itemRepositoryProvider = Provider<ItemRepository>(
   (ref) => ItemRepository(
     ref.watch(databaseProvider),
     ref.watch(photoStoreProvider),
-    now: ref.watch(clockProvider),
+    stamps: ref.watch(stampClockProvider),
   ),
 );
 
 final placeRepositoryProvider = Provider<PlaceRepository>(
   (ref) => PlaceRepository(
     ref.watch(databaseProvider),
-    now: ref.watch(clockProvider),
+    stamps: ref.watch(stampClockProvider),
   ),
 );

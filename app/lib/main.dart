@@ -7,6 +7,7 @@ import 'data/database.dart';
 import 'data/item_repository.dart';
 import 'data/photo_store.dart';
 import 'data/providers.dart';
+import 'data/stamp_clock.dart';
 import 'data/thumbnailer.dart';
 
 Future<void> main() async {
@@ -16,10 +17,13 @@ Future<void> main() async {
     await getApplicationSupportDirectory(),
     const JpegThumbnailer(),
   );
+  // Change stamps must stay past every stamp already stored.
+  final stamps = StampClock(DateTime.now);
+  await stamps.seedFrom(database);
   // Finishes deletes whose undo time ended with the app, removes orphan
   // photos. A failure here must not stop the app from opening.
   try {
-    await ItemRepository(database, photoStore, now: DateTime.now).cleanUp();
+    await ItemRepository(database, photoStore, stamps: stamps).cleanUp();
   } on Exception catch (error) {
     debugPrint('Clean-up failed: $error');
   }
@@ -29,6 +33,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(database),
         photoStoreProvider.overrideWithValue(photoStore),
+        stampClockProvider.overrideWithValue(stamps),
       ],
       child: const WhereIsThatApp(),
     ),

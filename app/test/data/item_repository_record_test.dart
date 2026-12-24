@@ -37,6 +37,9 @@ void main() {
       nameKey: name.toLowerCase(),
       lastUsedAt: lastUsedAt,
       updatedAt: lastUsedAt,
+      nameAt: lastUsedAt,
+      parentAt: lastUsedAt,
+      deletedChangedAt: lastUsedAt,
     );
     await db.into(db.places).insert(place);
     return place;

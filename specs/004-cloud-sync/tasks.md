@@ -10,39 +10,39 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `google_sign_in` ^7.2.0, `extension_google_sign_in_as_googleapis_auth` ^3.0.0, `googleapis` ^19.0.0, `http` and `crypto` to `app/pubspec.yaml`, and set `version: 0.4.0+4`. Run `flutter pub get`, then `dart run tool/check_licenses.dart`: every new package and its transitive dependencies must pass.
-- [ ] T002 [P] Create `app/lib/sync/google_config.dart` with the web client ID from [docs/analysis/2026-12-24-google-cloud-setup.md](../../docs/analysis/2026-12-24-google-cloud-setup.md) as `serverClientId`, with a comment saying it is not secret. Commit it alone first. If `.githooks/pre-commit` refuses it, stop and ask the owner.
+- [X] T001 Add `google_sign_in` ^7.2.0, `extension_google_sign_in_as_googleapis_auth` ^3.0.0, `googleapis` ^19.0.0, `http` and `crypto` to `app/pubspec.yaml`, and set `version: 0.4.0+4`. Run `flutter pub get`, then `dart run tool/check_licenses.dart`: every new package and its transitive dependencies must pass.
+- [X] T002 [P] Create `app/lib/sync/google_config.dart` with the web client ID from [docs/analysis/2026-12-24-google-cloud-setup.md](../../docs/analysis/2026-12-24-google-cloud-setup.md) as `serverClientId`, with a comment saying it is not secret. Commit it alone first. If `.githooks/pre-commit` refuses it, stop and ask the owner.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 Add the schema 3 columns and table from [data-model.md](./data-model.md) to `app/lib/data/database.dart`:
+- [X] T003 Add the schema 3 columns and table from [data-model.md](./data-model.md) to `app/lib/data/database.dart`:
   - places: `Place.nameAt`, `Place.parentAt`, `Place.deletedChangedAt`;
   - items: `Item.photoId`, `Item.nameAt`, `Item.placeAt`, `Item.deletedChangedAt`, `Item.purged`;
   - the new `LocalSettings` table.
 
   Set `schemaVersion` to 3, with no step yet. Run `dart run build_runner build` and `dart run drift_dev make-migrations` to export `app/drift_schemas/app_database/drift_schema_v3.json` and the generated helpers.
-- [ ] T004 Write the failing 2 → 3 migration test in `app/test/drift/app_database/migration_test.dart`. Follow the initial values in [data-model.md](./data-model.md):
+- [X] T004 Write the failing 2 → 3 migration test in `app/test/drift/app_database/migration_test.dart`. Follow the initial values in [data-model.md](./data-model.md):
   - `Place.nameAt`, `Place.parentAt`, `Item.nameAt` and `Item.placeAt` take `updatedAt`;
   - `Place.deletedChangedAt` and `Item.deletedChangedAt` take `deletedAt ?? updatedAt`;
   - `Item.photoId` is the stem of `Item.photoFile`;
   - `Item.purged` is true exactly for deleted rows without `photoFile`;
   - every other column is unchanged;
   - the foreign-key check is clean.
-- [ ] T005 Implement `from2To3` in `app/lib/data/database.dart`, using `TableMigration` with column transformers and creating `local_settings`. Done when T004 passes.
-- [ ] T006 [P] Write failing tests, then implement `StampClock` in `app/lib/data/stamp_clock.dart` and `app/test/data/stamp_clock_test.dart`:
+- [X] T005 Implement `from2To3` in `app/lib/data/database.dart`, using `TableMigration` with column transformers and creating `local_settings`. Done when T004 passes.
+- [X] T006 [P] Write failing tests, then implement `StampClock` in `app/lib/data/stamp_clock.dart` and `app/test/data/stamp_clock_test.dart`:
   - each stamp is `max(now in ms, last + 1)` and strictly increasing, even when the clock goes back;
   - `observe(stamp)` moves the clock past remote stamps;
   - the clock is seeded at start-up with the highest stamp in the database.
 
   Provide it through `app/lib/data/providers.dart` in place of `_millis()`.
-- [ ] T007 Write failing tests in `app/test/data/item_repository_stamps_test.dart` and `app/test/data/place_repository_stamps_test.dart`. Each action must set only its own detail stamp, from `StampClock`, plus `updatedAt`:
+- [X] T007 Write failing tests in `app/test/data/item_repository_stamps_test.dart` and `app/test/data/place_repository_stamps_test.dart`. Each action must set only its own detail stamp, from `StampClock`, plus `updatedAt`:
   - rename → `Item.nameAt` / `Place.nameAt`;
   - move, group move and undo, and the children moved by a removal → `Item.placeAt` / `Place.parentAt`;
   - delete, group delete, undo delete, remove place and undo remove → `deletedChangedAt`;
   - `finishDelete` sets `Item.purged` and changes no detail stamp;
   - `undoDelete` works for an item with no `photoFile` and is refused when `Item.purged` is set;
   - `record` sets `Item.photoId`.
-- [ ] T008 Update `app/lib/data/item_repository.dart` and `app/lib/data/place_repository.dart` to pass T007. `cleanUp` uses `Item.purged`, and `ItemView.photoFile` becomes nullable. Run the whole increment 1 and 2 suite: it must pass unchanged, apart from fixes for the nullable photo.
+- [X] T008 Update `app/lib/data/item_repository.dart` and `app/lib/data/place_repository.dart` to pass T007. `cleanUp` uses `Item.purged`, and `ItemView.photoFile` becomes nullable. Run the whole increment 1 and 2 suite: it must pass unchanged, apart from fixes for the nullable photo.
 - [ ] T009 [P] Write failing tests, then implement `LocalSettings` access in `app/lib/data/local_settings.dart` and `app/test/data/local_settings_test.dart`:
   - typed getters and setters for every key in [data-model.md](./data-model.md) (LocalSettings);
   - `deviceId` is created once and kept;
