@@ -209,7 +209,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 - [X] T047 [P] Extend `app/test/features/accessibility_test.dart` to Settings, the offer card, the notice and the placeholder: light and dark contrast, largest text on a small screen with every action reachable, and screen-reader labels.
 - [X] T048 [P] Check that the increment 1 and 2 tap-count tests still pass unchanged (SC-010) and that the whole suite passes with no network (SC-007).
 - [X] T049 [P] Update `README.md` (cloud backup, how to connect, what is not synced yet), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
-- [ ] T050 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 4. The only new permission is `INTERNET`, if the Google packages add it.
+- [X] T050 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 4. The only new permission is `INTERNET`, if the Google packages add it.
 - [ ] T051 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
 - [ ] T052 **Owner**: phone checks 1 to 7 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 2 app with real data.
 

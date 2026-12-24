@@ -288,6 +288,12 @@ class SyncEngine {
     if (hash != await _settings.uploadedHash()) {
       final blob = await _encodeApart(snapshot);
       await store.write(own, blob);
+      if (kDebugMode) {
+        debugPrint(
+          'Sync: uploaded ${blob.bytes.length} bytes '
+          '(${blob.rawSize} before compression)',
+        );
+      }
       await _settings.setUploadedHash(hash);
     }
     return problem;
