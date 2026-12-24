@@ -60,20 +60,20 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - an unknown higher `format` is reported as `NewerFormat`;
   - a missing required field is reported as `DamagedFile`.
 - [X] T013 Implement `app/lib/sync/snapshot.dart`. Done when T012 passes.
-- [ ] T014 Write failing tests in `app/test/sync/merge_test.dart` for merge rules 1 to 3 in [data-model.md](./data-model.md):
+- [X] T014 Write failing tests in `app/test/sync/merge_test.dart` for merge rules 1 to 3 in [data-model.md](./data-model.md):
   - the later stamp wins for each detail;
   - a tie is decided by value;
   - phone A's rename and phone B's move both survive;
   - a deletion wins only when it is later than every detail, and an edit after it brings the item back with the latest details;
   - a purged copy contributes only its deletion;
   - `createdAt` is the minimum, `photo` the first value that is not null, `lastUsedAt` the maximum.
-- [ ] T015 Implement `merge` (rules 1 to 3, without repairs yet) in `app/lib/sync/merge.dart` as a pure function. Done when T014 passes.
-- [ ] T016 [P] Create `CloudStore`, `CloudFile` and `CloudFailure` in `app/lib/sync/cloud_store.dart`, and `FakeStore` in `app/test/support/fake_store.dart`. `FakeStore` keeps files in memory, computes their md5, records every write, and can be scripted to fail, cut a write short or return damaged bytes.
-- [ ] T017 Write failing tests in `app/test/sync/sync_state_test.dart`:
+- [X] T015 Implement `merge` (rules 1 to 3, without repairs yet) in `app/lib/sync/merge.dart` as a pure function. Done when T014 passes.
+- [X] T016 [P] Create `CloudStore`, `CloudFile` and `CloudFailure` in `app/lib/sync/cloud_store.dart`, and `FakeStore` in `app/test/support/fake_store.dart`. `FakeStore` keeps files in memory, computes their md5, records every write, and can be scripted to fail, cut a write short or return damaged bytes.
+- [X] T017 Write failing tests in `app/test/sync/sync_state_test.dart`:
   - `export` reads every item, place and deletion into a `Snapshot`, with purged items exported as tombstones;
   - `apply` writes a merged snapshot in one transaction, recomputes `nameKey` and `updatedAt`, calls `StampClock.observe`, and leaves local photo files untouched;
   - an exception during `apply` changes nothing.
-- [ ] T018 Implement `app/lib/sync/sync_state.dart`. Done when T017 passes.
+- [X] T018 Implement `app/lib/sync/sync_state.dart`. Done when T017 passes.
 
 **Checkpoint**: `flutter test` passes. The app looks and works exactly as in increment 2, on a database upgraded from version 2.
 

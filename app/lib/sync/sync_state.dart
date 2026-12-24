@@ -1,0 +1,157 @@
+import 'dart:math' as math;
+
+import 'package:drift/drift.dart';
+
+import '../data/database.dart';
+import '../data/names.dart';
+import '../data/search_key.dart';
+import '../data/stamp_clock.dart';
+import 'snapshot.dart';
+
+/// Reads the local tables into a [Snapshot] and writes a merged one back.
+class SyncState {
+  SyncState(this._db, this._stamps);
+
+  final AppDatabase _db;
+  final StampClock _stamps;
+
+  /// Every place, item and deletion, as this phone knows them.
+  Future<Snapshot> export(String deviceId) => _db.transaction(() async {
+    final places = await _db.select(_db.places).get();
+    final items = await _db.select(_db.items).get();
+    return Snapshot(
+      device: deviceId,
+      writtenAt: _stamps.next(),
+      places: {for (final p in places) p.id: _placeRecord(p)},
+      items: {for (final i in items) i.id: _itemRecord(i)},
+    );
+  });
+
+  static PlaceRecord _placeRecord(Place p) => PlaceRecord(
+    id: p.id,
+    name: p.name,
+    nameAt: p.nameAt,
+    parent: p.parentId,
+    parentAt: p.parentAt,
+    deleted: p.deletedAt != null,
+    deletedAt: p.deletedChangedAt,
+    lastUsedAt: p.lastUsedAt,
+  );
+
+  static ItemRecord _itemRecord(Item i) => i.purged
+      ? ItemRecord.purged(id: i.id, deletedAt: i.deletedChangedAt)
+      : ItemRecord(
+          id: i.id,
+          createdAt: i.createdAt,
+          photo: i.photoId,
+          name: i.name,
+          nameAt: i.nameAt,
+          place: i.placeId,
+          placeAt: i.placeAt,
+          deleted: i.deletedAt != null,
+          deletedAt: i.deletedChangedAt,
+        );
+
+  /// Writes [merged] in one transaction: on any error nothing changes.
+  ///
+  /// Local photo files are kept. A remote deletion only hides the item;
+  /// the photo is removed by the next clean-up at start-up. References to
+  /// places that do not exist become empty, so the tables stay valid.
+  Future<void> apply(Snapshot merged) async {
+    var top = 0;
+    await _db.transaction(() async {
+      final places = {
+        for (final p in await _db.select(_db.places).get()) p.id: p,
+      };
+      final items = {
+        for (final i in await _db.select(_db.items).get()) i.id: i,
+      };
+      final placeIds = {...places.keys, ...merged.places.keys};
+      String? known(String? id) => placeIds.contains(id) ? id : null;
+
+      // Parents may come after their children: check references at the
+      // end of the transaction only.
+      await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+      await _db.batch((batch) {
+        for (final record in merged.places.values) {
+          final existing = places[record.id];
+          final row = _placeRow(record, existing, known(record.parent));
+          if (row != existing) {
+            batch.insert(_db.places, row, mode: InsertMode.insertOrReplace);
+          }
+          top = math.max(top, row.updatedAt);
+        }
+        for (final record in merged.items.values) {
+          final existing = items[record.id];
+          final row = _itemRow(record, existing, known(record.place));
+          if (row != existing) {
+            batch.insert(_db.items, row, mode: InsertMode.insertOrReplace);
+          }
+          top = math.max(top, row.updatedAt);
+        }
+      });
+    });
+    _stamps.observe(top);
+  }
+
+  static Place _placeRow(PlaceRecord r, Place? existing, String? parent) {
+    final name = cleanName(r.name) ?? '?';
+    return Place(
+      id: r.id,
+      name: name,
+      nameKey: searchKey(name),
+      parentId: parent,
+      lastUsedAt: r.lastUsedAt,
+      updatedAt: [
+        r.nameAt,
+        r.parentAt,
+        r.deletedAt,
+        r.lastUsedAt,
+      ].reduce(math.max),
+      deletedAt: r.deleted ? (existing?.deletedAt ?? r.deletedAt) : null,
+      nameAt: r.nameAt,
+      parentAt: r.parentAt,
+      deletedChangedAt: r.deletedAt,
+    );
+  }
+
+  static Item _itemRow(ItemRecord r, Item? existing, String? place) {
+    if (r.isPurged || (r.deleted && (existing?.purged ?? false))) {
+      // Known here only as a deletion: keep what is stored, or a marker.
+      if (existing != null) {
+        return existing.copyWith(
+          deletedAt: Value(existing.deletedAt ?? r.deletedAt),
+          deletedChangedAt: r.deletedAt,
+          updatedAt: math.max(existing.updatedAt, r.deletedAt),
+        );
+      }
+      return Item(
+        id: r.id,
+        nameKey: '',
+        createdAt: r.deletedAt,
+        updatedAt: r.deletedAt,
+        deletedAt: r.deletedAt,
+        nameAt: 0,
+        placeAt: 0,
+        deletedChangedAt: r.deletedAt,
+        purged: true,
+      );
+    }
+    final name = cleanName(r.name);
+    return Item(
+      id: r.id,
+      name: name,
+      nameKey: searchKey(name ?? ''),
+      placeId: place,
+      photoFile: existing?.photoFile,
+      photoId: r.photo,
+      createdAt: r.createdAt!,
+      updatedAt: [r.nameAt!, r.placeAt!, r.deletedAt].reduce(math.max),
+      deletedAt: r.deleted ? (existing?.deletedAt ?? r.deletedAt) : null,
+      nameAt: r.nameAt!,
+      placeAt: r.placeAt!,
+      deletedChangedAt: r.deletedAt,
+      purged: false,
+    );
+  }
+}

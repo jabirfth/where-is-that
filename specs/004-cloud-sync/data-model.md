@@ -32,13 +32,14 @@ A key/value table (`key` text primary key, `value` text).
 |---|---|
 | `deviceId` | UUID, created once per install |
 | `account` | email of the connected Google account; absent when not connected |
+| `lastAccount` | the last account connected, kept after disconnecting, so that reconnecting the same account resumes |
 | `lastSyncAt` | stamp of the last successful sync |
 | `problem` | code of the current problem (`offline`, `signInNeeded`, `driveFull`, `damagedFile`, `newerVersion`, `unknown`); absent when there is none |
 | `offerDismissed` | `true` once the backup offer was answered |
 | `uploadedHash` | SHA-256 of the last uploaded canonical JSON |
 | `seen:<fileName>` | Drive `md5Checksum` of each remote file already merged |
 
-When `account` changes to a different Google account, `uploadedHash` and every `seen:` key are cleared, so the new account's folder is read and written from scratch (edge case: different account).
+When an account other than `lastAccount` is connected, `uploadedHash` and every `seen:` key are cleared, so the new account's folder is read and written from scratch (edge case: different account).
 
 ## Sync file (`state-<deviceId>.json.gz`)
 
@@ -62,7 +63,7 @@ gzip of canonical JSON (sorted keys; records sorted by `id`):
 ```
 
 - `deletedAt` in the file is the stamp of the deletion flag (`deletedChangedAt`).
-- A **purged** record is written with `id`, `deleted: true`, `deletedAt` and no other details. In a merge it contributes only its deletion flag, so a later edit on another phone brings the item back with that phone's details.
+- A **purged** record is written with `id`, `deleted: true`, `deletedAt` and no other details. In a merge it contributes only its deletion flag, so a later edit on another phone brings the item back with that phone's details. A merged deleted item keeps the details of the copies that still had them; each phone drops them when it purges the item at start-up.
 - `settings` holds `{key, value, at}` entries. It is empty for now: there is no shared setting yet.
 - A file whose `format` is above what this version supports is not merged. The problem `newerVersion` is shown and the file is never overwritten, because each device writes only its own file.
 
