@@ -197,10 +197,10 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - the right problem code is recorded;
   - the next healthy sync completes and clears the problem (SC-008).
 - [X] T042 [US5] Make `syncOnce` pass T041. Damaged and newer files are skipped, and the rest are still merged. Problems are recorded and cleared.
-- [ ] T043 [P] [US5] Write failing widget tests in `app/test/features/sync_notice_test.dart`:
+- [X] T043 [P] [US5] Write failing widget tests in `app/test/features/sync_notice_test.dart`:
   - signInNeeded, driveFull and newerVersion show a small non-blocking notice on the home screen that opens Settings;
   - offline shows no notice.
-- [ ] T044 [US5] Add the notice to `app/lib/features/home/home_screen.dart`. Done when T043 passes.
+- [X] T044 [US5] Add the notice to `app/lib/features/home/home_screen.dart`. Done when T043 passes.
 - [ ] T045 [US5] Run decode, merge and export in `Isolate.run`. Add a test in `app/test/sync/sync_engine_test.dart` with 5,000 items checking that a sync completes and that the UI isolate is never blocked for more than 100 ms.
 
 ## Phase 8: Polish and checks

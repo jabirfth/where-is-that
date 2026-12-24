@@ -12,6 +12,7 @@ import '../item/item_screen.dart';
 import '../places/places_screen.dart';
 import '../settings/settings_screen.dart';
 import 'backup_offer.dart';
+import 'sync_notice.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -166,7 +167,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             // squeezes it at large text sizes.
                             header: selecting || _search.text.trim().isNotEmpty
                                 ? null
-                                : const BackupOffer(),
+                                : const Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [SyncNotice(), BackupOffer()],
+                                  ),
                             // Room for the Add button over the last row.
                             padding: const EdgeInsets.only(bottom: 88),
                           ),
