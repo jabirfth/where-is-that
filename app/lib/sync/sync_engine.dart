@@ -23,6 +23,7 @@ class SyncStatus {
     this.lastSyncAt,
     this.syncing = false,
     this.problem,
+    this.offerDismissed = true,
   });
 
   final bool supported;
@@ -33,6 +34,10 @@ class SyncStatus {
   final bool syncing;
   final SyncProblem? problem;
 
+  /// True once the one-time backup offer was answered (or until the saved
+  /// state is read).
+  final bool offerDismissed;
+
   bool get connected => account != null;
 
   SyncStatus copyWith({
@@ -40,12 +45,14 @@ class SyncStatus {
     DateTime? Function()? lastSyncAt,
     bool? syncing,
     SyncProblem? Function()? problem,
+    bool? offerDismissed,
   }) => SyncStatus(
     supported: supported,
     account: account == null ? this.account : account(),
     lastSyncAt: lastSyncAt == null ? this.lastSyncAt : lastSyncAt(),
     syncing: syncing ?? this.syncing,
     problem: problem == null ? this.problem : problem(),
+    offerDismissed: offerDismissed ?? this.offerDismissed,
   );
 
   @override
@@ -55,11 +62,18 @@ class SyncStatus {
       other.account == account &&
       other.lastSyncAt == lastSyncAt &&
       other.syncing == syncing &&
-      other.problem == problem;
+      other.problem == problem &&
+      other.offerDismissed == offerDismissed;
 
   @override
-  int get hashCode =>
-      Object.hash(supported, account, lastSyncAt, syncing, problem);
+  int get hashCode => Object.hash(
+    supported,
+    account,
+    lastSyncAt,
+    syncing,
+    problem,
+    offerDismissed,
+  );
 }
 
 /// Runs one sync at a time: read the other phones' changed files, merge,
@@ -106,11 +120,13 @@ class SyncEngine {
       final account = await _settings.account();
       final last = await _settings.lastSyncAt();
       final problem = await _settings.problem();
+      final dismissed = await _settings.offerDismissed();
       _update(
         (s) => s.copyWith(
           account: () => account,
           lastSyncAt: () => _time(last),
           problem: () => problem,
+          offerDismissed: dismissed,
         ),
       );
       if (account != null && _account.supported) await _account.restore();
@@ -119,13 +135,20 @@ class SyncEngine {
     }
   }
 
+  /// Hides the backup offer for good; connecting stays in Settings.
+  Future<void> dismissOffer() async {
+    await _settings.setOfferDismissed();
+    _update((s) => s.copyWith(offerDismissed: true));
+  }
+
   /// Asks the owner to connect, then runs the first sync. The account
   /// email, or null when cancelled or refused.
   Future<String?> connect() async {
     final email = await _account.connect();
     if (email == null) return null;
     await _settings.setAccount(email);
-    _update((s) => s.copyWith(account: () => email));
+    await _settings.setOfferDismissed();
+    _update((s) => s.copyWith(account: () => email, offerDismissed: true));
     await syncOnce();
     return email;
   }

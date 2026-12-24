@@ -14,6 +14,7 @@ class ItemList extends StatelessWidget {
     required this.onToggle,
     this.padding = EdgeInsets.zero,
     this.shrinkWrap = false,
+    this.header,
   });
 
   final List<ItemView> items;
@@ -22,6 +23,9 @@ class ItemList extends StatelessWidget {
   final EdgeInsets padding;
   final bool shrinkWrap;
 
+  /// Shown above the first item, scrolling with the list.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context) {
     final selecting = selected.isNotEmpty;
@@ -29,8 +33,13 @@ class ItemList extends StatelessWidget {
       padding: padding,
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      itemCount: items.length,
+      itemCount: items.length + (header == null ? 0 : 1),
       itemBuilder: (context, index) {
+        final header = this.header;
+        if (header != null) {
+          if (index == 0) return header;
+          index--;
+        }
         final item = items[index];
         return ItemTile(
           item: item,

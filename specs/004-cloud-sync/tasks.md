@@ -105,15 +105,15 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
   - a second sync with no change writes nothing (SC-004);
   - `lastSyncAt` is saved.
 - [X] T024 [US1] Implement the upload path of `SyncEngine.syncOnce` and `status` in `app/lib/sync/sync_engine.dart`: single flight, never throws. Done when T023 passes.
-- [ ] T025 [P] [US1] Write failing widget tests in `app/test/features/backup_offer_test.dart`:
+- [X] T025 [P] [US1] Write failing widget tests in `app/test/features/backup_offer_test.dart`:
   - a fresh start shows no account question;
   - the offer appears once after the first item is recorded;
   - "Not now" hides it for good and sends nothing;
   - "Back up" with a cancelled or refused account leaves "Not connected";
   - a successful connect shows that the app sees only its own hidden folder, then Settings shows the account and the last sync time;
   - at most 4 taps outside Google's screens (SC-009).
-- [ ] T026 [US1] Add the offer card to `app/lib/features/home/home_screen.dart`. Add the first version of `app/lib/features/settings/settings_screen.dart`: connection state, account, last sync, and Connect. Add the Settings button in the home app bar and the texts in `app/lib/l10n/app_en.arb`. Done when T025 passes.
-- [ ] T027 [US1] Start the engine in `app/lib/main.dart`: initialize the account and restore it silently. A failure must not stop the app from opening.
+- [X] T026 [US1] Add the offer card to `app/lib/features/home/home_screen.dart`. Add the first version of `app/lib/features/settings/settings_screen.dart`: connection state, account, last sync, and Connect. Add the Settings button in the home app bar and the texts in `app/lib/l10n/app_en.arb`. Done when T025 passes.
+- [X] T027 [US1] Start the engine in `app/lib/main.dart`: initialize the account and restore it silently. A failure must not stop the app from opening.
 
 **Checkpoint**: on the phone, connecting uploads one compressed file (quickstart step 1).
 

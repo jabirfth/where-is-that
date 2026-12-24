@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whereisthat/data/item_repository.dart';
+import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/place_repository.dart';
 
@@ -19,6 +20,8 @@ void main() {
     final box = await places.findOrCreate('Attic, box 3');
     await items.move(id, box.id);
     await places.findOrCreate('Top shelf', parentId: box.id);
+    // The backup offer has its own checks in backup_offer_test.dart.
+    await LocalSettingsStore(app.database).setOfferDismissed();
     return app;
   }
 

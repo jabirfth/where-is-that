@@ -10,6 +10,8 @@ import '../common/item_list.dart';
 import '../common/selection_bar.dart';
 import '../item/item_screen.dart';
 import '../places/places_screen.dart';
+import '../settings/settings_screen.dart';
+import 'backup_offer.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -160,6 +162,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             items: items,
                             selected: selection,
                             onToggle: _toggle,
+                            // In the list, so that it scrolls away and never
+                            // squeezes it at large text sizes.
+                            header: selecting || _search.text.trim().isNotEmpty
+                                ? null
+                                : const BackupOffer(),
                             // Room for the Add button over the last row.
                             padding: const EdgeInsets.only(bottom: 88),
                           ),
@@ -212,6 +219,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           icon: const Icon(Icons.inventory_2_outlined),
           tooltip: l10n.places,
           onPressed: () => Navigator.of(context).push(PlacesScreen.route()),
+        ),
+        IconButton(
+          icon: const Icon(Icons.settings_outlined),
+          tooltip: l10n.settings,
+          onPressed: () => Navigator.of(context).push(SettingsScreen.route()),
         ),
       ],
     ),

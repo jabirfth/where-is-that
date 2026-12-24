@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database.dart';
@@ -6,6 +9,9 @@ import 'photo_source.dart';
 import 'photo_store.dart';
 import 'place_repository.dart';
 import 'stamp_clock.dart';
+import '../sync/account.dart';
+import '../sync/google_account.dart';
+import '../sync/sync_engine.dart';
 
 /// Opened in `main.dart` and given to the app through an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -42,3 +48,21 @@ final placeRepositoryProvider = Provider<PlaceRepository>(
     stamps: ref.watch(stampClockProvider),
   ),
 );
+
+/// Google Drive on Android; not available elsewhere yet (increment 7).
+final accountProvider = Provider<Account>(
+  (ref) => Platform.isAndroid ? GoogleAccount() : const UnsupportedAccount(),
+);
+
+/// Started when first read; reads the saved sync state.
+final syncEngineProvider = Provider<SyncEngine>((ref) {
+  final engine = SyncEngine(
+    db: ref.watch(databaseProvider),
+    stamps: ref.watch(stampClockProvider),
+    account: ref.watch(accountProvider),
+    now: ref.watch(clockProvider),
+  );
+  ref.onDispose(engine.dispose);
+  unawaited(engine.start());
+  return engine;
+});

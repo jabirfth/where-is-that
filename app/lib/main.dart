@@ -28,13 +28,20 @@ Future<void> main() async {
     debugPrint('Clean-up failed: $error');
   }
 
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      photoStoreProvider.overrideWithValue(photoStore),
+      stampClockProvider.overrideWithValue(stamps),
+    ],
+  );
+  // Reads the sync state and signs in again silently; never throws, and
+  // the app opens without waiting for it.
+  container.read(syncEngineProvider);
+
   runApp(
-    ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(database),
-        photoStoreProvider.overrideWithValue(photoStore),
-        stampClockProvider.overrideWithValue(stamps),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const WhereIsThatApp(),
     ),
   );
