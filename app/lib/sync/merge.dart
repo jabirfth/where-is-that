@@ -111,10 +111,7 @@ ItemRecord _mergeItem(List<ItemRecord> copies) {
   }
   final name = _latest(full.map((c) => (value: c.name, at: c.nameAt!)));
   final place = _latest(full.map((c) => (value: c.place, at: c.placeAt!)));
-  final photos = [
-    for (final c in full)
-      if (c.photo case final photo?) photo,
-  ]..sort();
+  final photos = [for (final c in full) ?c.photo]..sort();
   // Details stay even when deleted: an edit made later on another phone
   // must find them. Each phone drops them when it purges the item.
   final deleted = _staysDeleted(deletion, math.max(name.at, place.at));
