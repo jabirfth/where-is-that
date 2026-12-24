@@ -1,6 +1,8 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
@@ -62,14 +64,82 @@ void main() {
     },
   };
 
-  for (final MapEntry(key: screen, value: open) in screens.entries) {
+  Future<void> connected(TestApp app, [SyncProblem? problem]) async {
+    final settings = LocalSettingsStore(app.database);
+    await settings.setAccount('owner@example.com');
+    await settings.setLastSyncAt(app.clock().millisecondsSinceEpoch);
+    if (problem != null) await settings.setProblem(problem);
+    app.account.signedIn = true;
+  }
+
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Cloud backup: each screen with the state it needs.
+  final cloudScreens =
+      <
+        String,
+        (Future<void> Function(TestApp), Future<void> Function(WidgetTester))
+      >{
+        'backup offer': (
+          (app) async {
+            await (app.database.delete(
+              app.database.localSettings,
+            )..where((t) => t.key.equals('offerDismissed'))).go();
+          },
+          (tester) async {},
+        ),
+        'sync notice': (
+          (app) => connected(app, SyncProblem.driveFull),
+          (tester) async {},
+        ),
+        'Settings, not connected': ((app) async {}, openSettings),
+        'Settings, connected': (connected, openSettings),
+        'Settings with a problem': (
+          (app) => connected(app, SyncProblem.signInNeeded),
+          openSettings,
+        ),
+        'disconnect dialog': (
+          connected,
+          (tester) async {
+            await openSettings(tester);
+            await tester.ensureVisible(find.text('Disconnect'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Disconnect'));
+            await tester.pumpAndSettle();
+          },
+        ),
+        'item from another phone': (
+          addRemoteItem,
+          (tester) async {
+            await tester.tap(find.text('Ladder'));
+            await tester.pumpAndSettle();
+          },
+        ),
+      };
+
+  final all = {
+    for (final MapEntry(key: screen, value: open) in screens.entries)
+      screen: ((TestApp app) async {}, open),
+    ...cloudScreens,
+  };
+
+  for (final MapEntry(key: screen, value: (prepare, open)) in all.entries) {
+    Future<TestApp> appFor() async {
+      final app = await sampleApp();
+      await prepare(app);
+      return app;
+    }
+
     for (final brightness in Brightness.values) {
       testWidgets('$screen: readable in the ${brightness.name} theme', (
         tester,
       ) async {
         tester.platformDispatcher.platformBrightnessTestValue = brightness;
         addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-        await pumpApp(tester, app: await sampleApp());
+        await pumpApp(tester, app: await appFor());
         await open(tester);
 
         await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -80,7 +150,7 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
-      await pumpApp(tester, app: await sampleApp());
+      await pumpApp(tester, app: await appFor());
       await open(tester);
 
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -96,7 +166,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await pumpApp(tester, app: await sampleApp());
+      await pumpApp(tester, app: await appFor());
       await open(tester);
 
       expect(tester.takeException(), isNull, reason: 'no overflow');
@@ -113,6 +183,19 @@ void main() {
       }
     });
   }
+
+  testWidgets('a missing photo is described', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final app = await sampleApp();
+    await addRemoteItem(app);
+    await pumpApp(tester, app: app);
+    expect(find.bySemanticsLabel(RegExp('Ladder')), findsWidgets);
+    await tester.tap(find.text('Ladder'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel(RegExp('No photo of Ladder')), findsWidgets);
+    semantics.dispose();
+  });
 
   testWidgets('the photo on the item screen is described', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -149,3 +232,20 @@ void main() {
     semantics.dispose();
   });
 }
+
+/// "Ladder", recorded on another phone: its photo is not on this one.
+Future<void> addRemoteItem(TestApp app) => app.database
+    .into(app.database.items)
+    .insert(
+      ItemsCompanion.insert(
+        id: 'remote',
+        name: const Value('Ladder'),
+        nameKey: const Value('ladder'),
+        photoId: const Value('elsewhere'),
+        createdAt: 1,
+        updatedAt: 1 << 45,
+        nameAt: 1,
+        placeAt: 1,
+        deletedChangedAt: 1,
+      ),
+    );

@@ -108,6 +108,8 @@ class SettingsScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        // Scrolls at the largest text sizes.
+        scrollable: true,
         title: Text(l10n.disconnectTitle),
         content: Text(l10n.disconnectBody),
         actions: [
