@@ -205,7 +205,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 
 ## Phase 8: Polish and checks
 
-- [ ] T046 [P] Add a test in `app/test/sync/compression_size_test.dart` that prints the compressed and raw sizes of 1,000 realistic items and asserts that the compressed size is at most one third (SC-005).
+- [X] T046 [P] Add a test in `app/test/sync/compression_size_test.dart` that prints the compressed and raw sizes of 1,000 realistic items and asserts that the compressed size is at most one third (SC-005).
 - [ ] T047 [P] Extend `app/test/features/accessibility_test.dart` to Settings, the offer card, the notice and the placeholder: light and dark contrast, largest text on a small screen with every action reachable, and screen-reader labels.
 - [ ] T048 [P] Check that the increment 1 and 2 tap-count tests still pass unchanged (SC-010) and that the whole suite passes with no network (SC-007).
 - [ ] T049 [P] Update `README.md` (cloud backup, how to connect, what is not synced yet), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
