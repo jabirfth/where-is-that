@@ -211,7 +211,7 @@ All paths are relative to the repository root. Run Flutter from `C:\dev\worktool
 - [X] T049 [P] Update `README.md` (cloud backup, how to connect, what is not synced yet), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
 - [X] T050 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 4. The only new permission is `INTERNET`, if the Google packages add it.
 - [X] T051 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
-- [ ] T052 **Owner**: phone checks 1 to 7 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 2 app with real data.
+- [X] T052 **Owner**: phone checks 1 to 7 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 2 app with real data.
 
 ## Dependencies
 
