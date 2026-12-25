@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:googleapis_auth/googleapis_auth.dart' as auth;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:whereisthat/sync/cloud_store.dart';
@@ -153,6 +154,49 @@ void main() {
         await kindOf((_) async => error(403, 'insufficientPermissions')),
         CloudFailureKind.signInNeeded,
       );
+    });
+
+    // Google answers a removed or revoked access with 401 and a
+    // WWW-Authenticate header, which the signed-in client turns into an
+    // AccessDeniedException before the Drive API sees the reply.
+    test('access removed in the Google account', () async {
+      var denied = 0;
+      final signedIn = auth.authenticatedClient(
+        MockClient(
+          (_) async => http.Response(
+            '{"error": {"code": 401, "message": "Invalid Credentials"}}',
+            401,
+            headers: {
+              'content-type': 'application/json',
+              'www-authenticate':
+                  'Bearer realm="https://accounts.google.com/", '
+                  'error="invalid_token"',
+            },
+          ),
+        ),
+        auth.AccessCredentials(
+          auth.AccessToken(
+            'Bearer',
+            'revoked',
+            DateTime.now().toUtc().add(const Duration(hours: 1)),
+          ),
+          null,
+          const ['https://www.googleapis.com/auth/drive.appdata'],
+        ),
+      );
+      final store = DriveStore(signedIn, onDenied: () async => denied++);
+      await expectLater(
+        store.list(),
+        throwsA(
+          isA<CloudFailure>().having(
+            (f) => f.kind,
+            'kind',
+            CloudFailureKind.signInNeeded,
+          ),
+        ),
+      );
+      // The refused token is dropped, so that signing in gets a new one.
+      expect(denied, 1);
     });
 
     test('Drive full', () async {

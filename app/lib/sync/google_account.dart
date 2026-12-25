@@ -55,10 +55,19 @@ class GoogleAccount implements Account {
     try {
       authorization = await client.authorizationForScopes(_scopes);
     } on GoogleSignInException catch (error) {
-      throw CloudFailure(CloudFailureKind.unknown, error);
+      // The silent access failed: signing in again is the way out.
+      throw CloudFailure(CloudFailureKind.signInNeeded, error);
     }
     if (authorization == null) return null;
-    return DriveStore(authorization.authClient(scopes: _scopes));
+    return DriveStore(
+      authorization.authClient(scopes: _scopes),
+      // Google Play services keeps tokens, even across reinstalls, and
+      // can hand out one that was revoked: drop it, so that signing in
+      // again gets a new one.
+      onDenied: () => client.clearAuthorizationToken(
+        accessToken: authorization!.accessToken,
+      ),
+    );
   }
 
   @override

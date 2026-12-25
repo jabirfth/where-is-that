@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:googleapis_auth/googleapis_auth.dart'
+    show AccessDeniedException;
 import 'package:http/http.dart' as http;
 
 import 'cloud_store.dart';
@@ -11,7 +13,12 @@ import 'codec.dart';
 /// The hidden app folder of the owner's Google Drive (`appDataFolder`,
 /// scope `drive.appdata`): the app sees no other file.
 class DriveStore implements CloudStore {
-  DriveStore(http.Client client) : _api = drive.DriveApi(client);
+  /// [onDenied] runs when Google refuses the access token, for example
+  /// after the owner removed the app's access in their Google account.
+  DriveStore(http.Client client, {this._onDenied})
+    : _api = drive.DriveApi(client);
+
+  final Future<void> Function()? _onDenied;
 
   static const _folder = 'appDataFolder';
 
@@ -104,12 +111,28 @@ class DriveStore implements CloudStore {
     return _ids[name];
   }
 
-  /// Reports every error as a [CloudFailure].
-  static Future<T> _guard<T>(Future<T> Function() call) async {
+  /// Reports every error as a [CloudFailure]. When Google refuses the
+  /// access, the refused token is dropped first.
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await _classify(call);
+    } on CloudFailure catch (failure) {
+      if (failure.kind == CloudFailureKind.signInNeeded) {
+        await _onDenied?.call();
+      }
+      rethrow;
+    }
+  }
+
+  static Future<T> _classify<T>(Future<T> Function() call) async {
     try {
       return await call();
     } on CloudFailure {
       rethrow;
+    } on AccessDeniedException catch (error) {
+      // Google's 401 with a WWW-Authenticate header, turned into this by
+      // the signed-in client: the access was removed or has expired.
+      throw CloudFailure(CloudFailureKind.signInNeeded, error);
     } on drive.DetailedApiRequestError catch (error) {
       final reasons = [for (final e in error.errors) e.reason];
       final kind = switch (error.status) {
