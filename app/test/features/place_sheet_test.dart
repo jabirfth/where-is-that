@@ -22,6 +22,9 @@ void main() {
           parentId: parent,
           lastUsedAt: lastUsedAt,
           updatedAt: lastUsedAt,
+          nameAt: lastUsedAt,
+          parentAt: lastUsedAt,
+          deletedChangedAt: lastUsedAt,
         ),
       );
 

@@ -10,6 +10,9 @@ Place place(String id, String name, {String? parent, int? deletedAt}) => Place(
   parentId: parent,
   lastUsedAt: 0,
   updatedAt: 0,
+  nameAt: 0,
+  parentAt: 0,
+  deletedChangedAt: 0,
   deletedAt: deletedAt,
 );
 

@@ -249,5 +249,143 @@
         "example": "3"
       }
     }
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Title of the Settings screen, and tooltip of its button on the home screen"
+  },
+  "cloudBackup": "Cloud backup",
+  "@cloudBackup": {
+    "description": "Heading of the cloud backup section in Settings"
+  },
+  "offerTitle": "Keep a copy in your Google Drive?",
+  "@offerTitle": {
+    "description": "Title of the one-time backup offer on the home screen"
+  },
+  "offerBody": "Get your items back on a new phone, or use them on a second one. Where Is That can see only its own hidden folder in your Drive, not your other files.",
+  "@offerBody": {
+    "description": "Text of the backup offer on the home screen"
+  },
+  "offerAccept": "Back up",
+  "@offerAccept": {
+    "description": "Button of the backup offer that connects Google Drive"
+  },
+  "offerDecline": "Not now",
+  "@offerDecline": {
+    "description": "Button of the backup offer that hides it for good"
+  },
+  "backupConnected": "Backed up to Google Drive",
+  "@backupConnected": {
+    "description": "Message after Google Drive was connected"
+  },
+  "cloudNotConnected": "Not connected",
+  "@cloudNotConnected": {
+    "description": "Cloud state in Settings when no account is connected"
+  },
+  "cloudConnectedAs": "Connected as {account}",
+  "@cloudConnectedAs": {
+    "description": "Cloud state in Settings when connected",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "owner@gmail.com"
+      }
+    }
+  },
+  "cloudLastSync": "Last backup: {time}",
+  "@cloudLastSync": {
+    "description": "Time of the last successful backup, in Settings",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "24 Dec 2026, 10:42"
+      }
+    }
+  },
+  "cloudNeverSynced": "Not backed up yet",
+  "@cloudNeverSynced": {
+    "description": "Shown in Settings when connected but no backup completed yet"
+  },
+  "cloudSyncing": "Backing up…",
+  "@cloudSyncing": {
+    "description": "Shown in Settings while a backup runs"
+  },
+  "cloudConnect": "Connect Google Drive",
+  "@cloudConnect": {
+    "description": "Button in Settings that connects Google Drive"
+  },
+  "cloudAccessNote": "Where Is That can see only its own hidden folder in your Google Drive, not your other files.",
+  "@cloudAccessNote": {
+    "description": "Explanation in Settings of what the app can access"
+  },
+  "cloudSyncNow": "Back up now",
+  "@cloudSyncNow": {
+    "description": "Button in Settings that starts a backup at once"
+  },
+  "cloudDisconnect": "Disconnect",
+  "@cloudDisconnect": {
+    "description": "Button in Settings that stops the backup on this phone"
+  },
+  "disconnectTitle": "Disconnect Google Drive?",
+  "@disconnectTitle": {
+    "description": "Title of the question before disconnecting"
+  },
+  "disconnectBody": "This phone stops sending changes. Your items stay on this phone, and the copy in your Google Drive is kept, so you can connect again later.",
+  "@disconnectBody": {
+    "description": "Consequence of disconnecting, stated before it happens"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button that closes a question without doing anything"
+  },
+  "cloudPhotosNote": "Photos stay on this phone. They are not copied to the cloud in this version, so other phones show a placeholder.",
+  "@cloudPhotosNote": {
+    "description": "Note in Settings that photos are not synced"
+  },
+  "cloudDeleteWarning": "Removing Where Is That from the apps connected to your Google Drive (Google Drive settings, Manage apps) deletes the cloud copy. Your items on this phone stay.",
+  "@cloudDeleteWarning": {
+    "description": "Warning in Settings about the action that deletes the cloud copy"
+  },
+  "cloudUnsupported": "Backup to iCloud on iPhone comes in a later version.",
+  "@cloudUnsupported": {
+    "description": "Shown in Settings on iPhone, where cloud backup is not available yet"
+  },
+  "problemOffline": "No connection. The backup continues when the phone is online.",
+  "@problemOffline": {
+    "description": "Sync problem: no network"
+  },
+  "problemSignInNeeded": "Google asks you to sign in again.",
+  "@problemSignInNeeded": {
+    "description": "Sync problem: the sign-in expired or access was removed"
+  },
+  "problemSignIn": "Sign in",
+  "@problemSignIn": {
+    "description": "Button that signs in to Google again after the sign-in expired"
+  },
+  "problemDriveFull": "Your Google Drive is full. Free some space; the backup then continues.",
+  "@problemDriveFull": {
+    "description": "Sync problem: no space left in Google Drive"
+  },
+  "problemDamagedFile": "A file of the cloud copy could not be read and was skipped.",
+  "@problemDamagedFile": {
+    "description": "Sync problem: a damaged file from another phone"
+  },
+  "problemNewerVersion": "Another phone uses a newer version of Where Is That. Update this app to receive its changes.",
+  "@problemNewerVersion": {
+    "description": "Sync problem: data from a newer app version"
+  },
+  "problemUnknown": "The last backup did not complete. It will be tried again.",
+  "@problemUnknown": {
+    "description": "Sync problem: any other error"
+  },
+  "noPhotoOf": "No photo of {name} on this phone",
+  "@noPhotoOf": {
+    "description": "Screen reader description of the placeholder shown when the photo of an item is on another phone",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Spare keys"
+      }
+    }
   }
 }

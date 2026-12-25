@@ -1,25 +1,32 @@
 name: whereisthat
 description: "Find your belongings: photograph them and record where they are stored."
 publish_to: 'none'
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: ^3.14.3
 
 dependencies:
+  crypto: ^3.0.8
   drift: ^2.36.0
   drift_flutter: ^0.3.1
+  extension_google_sign_in_as_googleapis_auth: ^3.0.0
   flutter:
     sdk: flutter
   flutter_image_compress: ^2.5.1
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  google_sign_in: ^7.2.0
+  googleapis: ^19.0.0
+  googleapis_auth: ^2.0.0
+  http: ^1.7.0
   image_picker: ^1.2.4
   image_picker_android: ^0.8.13+25
   image_picker_platform_interface: ^2.11.2
   intl: any # version chosen by flutter_localizations
   material_ui: ^1.14.0
+  meta: ^1.19.0
   path: ^1.9.1
   path_provider: ^2.1.7
   sqlite3: ^3.9.3
@@ -32,6 +39,7 @@ dev_dependencies:
   drift_dev: ^2.36.0
   build_runner: ^2.17.2
   mocktail: ^1.0.5
+  fake_async: ^1.3.3
 
 flutter:
   uses-material-design: true

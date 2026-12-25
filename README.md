@@ -2,7 +2,18 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development. You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline. Nothing leaves the phone, not even to Android's own backup.
+**Status**: early development (version 0.4.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
+
+## Cloud backup (Android)
+
+After your first item, the app offers to keep a copy in your Google Drive. Nothing leaves the phone until you accept, and you can also connect later from Settings (the gear next to Places).
+
+- **What is copied**: items, their names and places, places and deletions, compressed on the phone before upload. The copy sits in a hidden folder of your Drive that only this app can see; the app cannot see your other files.
+- **What it gives you**: reinstall the app, or install it on a second phone, sign in with the same Google account, and your items come back. Two phones stay in step, even after changes made offline on both.
+- **Not copied yet**: photos. On another phone, an item shows a placeholder instead of its photo. Settings says so.
+- **Settings** shows the account, the time of the last backup and any problem, and has *Back up now* and *Disconnect*. Disconnecting keeps the copy in your Drive. To delete it, remove Where Is That from the apps connected to your Google Drive (Drive settings, *Manage apps*).
+
+The app never uses Android's own backup. On iOS, cloud backup comes in a later version.
 
 ## Supported phones
 
