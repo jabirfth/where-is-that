@@ -68,6 +68,14 @@ class MemoryPhotoStore implements PhotoStore {
   }
 
   @override
+  Future<String> saveCopy(String photoId, List<int> bytes) async {
+    if (fail) throw const RecordFailure('No space left on device');
+    final name = '$photoId.jpg';
+    saved.add(name);
+    return name;
+  }
+
+  @override
   File photo(String photoFile) => File('/memory/photos/$photoFile');
 
   @override

@@ -54,7 +54,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
   - `readPhoto` and `deletePhoto` work by ID;
   - errors map to `CloudFailure`, as before.
 - [X] T014 Implement the photo methods and filtered listings in `app/lib/sync/drive_store.dart`. Done when T013 passes.
-- [ ] T015 [P] Write failing tests in `app/test/data/photo_store_test.dart`, then add `saveCopy(photoId, bytes)` to `PhotoStore` and `FilePhotoStore` in `app/lib/data/photo_store.dart`:
+- [X] T015 [P] Write failing tests in `app/test/data/photo_store_test.dart`, then add `saveCopy(photoId, bytes)` to `PhotoStore` and `FilePhotoStore` in `app/lib/data/photo_store.dart`:
   - it writes `<photoId>.jpg` and its thumbnail under temporary names and renames them only when both are complete;
   - on failure, no file is left.
 

@@ -106,4 +106,24 @@ void main() {
     await store.removeAllExcept({});
     expect(filesUnder(root), isEmpty);
   });
+
+  group('saveCopy', () {
+    test('writes the copy and its thumbnail under the photo id', () async {
+      final bytes = List<int>.generate(3000, (i) => (i * 7) % 256);
+      final name = await store.saveCopy('abc', bytes);
+      expect(name, 'abc.jpg');
+      expect(store.photo(name).readAsBytesSync(), bytes);
+      expect(store.thumbnail(name).existsSync(), isTrue);
+      expect(filesUnder(root), ['photos/abc.jpg', 'thumbs/abc.jpg']);
+    });
+
+    test('leaves no file when the thumbnail fails', () async {
+      thumbnailer.fail = true;
+      await expectLater(
+        store.saveCopy('abc', [1, 2, 3]),
+        throwsA(isA<RecordFailure>()),
+      );
+      expect(filesUnder(root), isEmpty);
+    });
+  });
 }
