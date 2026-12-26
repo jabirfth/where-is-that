@@ -12,7 +12,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 ## Phase 1: Setup
 
-- [ ] T001 Set `version: 0.5.0+5` in `app/pubspec.yaml`, and add `integration_test` (`sdk: flutter`) to its dev dependencies. Run `flutter pub get`, then `dart run tool/check_licenses.dart`.
+- [X] T001 Set `version: 0.5.0+5` in `app/pubspec.yaml`, and add `integration_test` (`sdk: flutter`) to its dev dependencies. Run `flutter pub get`, then `dart run tool/check_licenses.dart`.
 
 ## Phase 2: Foundational (blocks every story)
 
