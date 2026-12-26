@@ -58,9 +58,7 @@ Photos go to the same hidden Drive folder as the state files, one file per photo
 
 ## Note on SC-005
 
-SC-005 says 200 photos within 15 minutes "without the owner keeping the app on screen the whole time". This plan sends photos while the app process runs: on screen, and in the background for as long as Android keeps the process. It continues at the next opening.
-
-Recent Android versions freeze background apps within seconds. So in practice the 15 minutes are counted while the app is open, possibly over several sessions, as the Assumptions section allows. A true background job (WorkManager, or a foreground service with a notification) is left for later, because Google sign-in needs the app's main isolate. The owner is asked to confirm this reading before the tasks are written.
+Photos are sent while the app process runs: on screen, and in the background for as long as Android keeps the process. Sending continues at the next opening. Recent Android versions freeze background apps within seconds, so the owner agreed on 2026-12-26 to change SC-005 to "within 15 minutes of the app being open, possibly over several sessions". A real background job (WorkManager, or a foreground service with a notification) is left for later, because Google sign-in needs the app's main isolate.
 
 ## Constitution Check
 

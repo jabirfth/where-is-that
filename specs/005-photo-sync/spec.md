@@ -15,6 +15,7 @@
 - Q: If photo backup is off on a phone, does it still download photos another phone uploaded? → A: Photo backup is one choice for the whole account, shared by every phone: on, every phone uploads and downloads; off, none does. "Wi-Fi only" stays a choice of each phone, since it is about that phone's data plan.
 - Q: When are photos downloaded? → A: All automatically, in the background, on Wi-Fi by default.
 - Q: Does switching photo backup off delete the photos already in Drive? → A: No, they are kept; switching it on again sends nothing twice.
+- Q (during planning): Must photos be sent while the app is closed (SC-005)? → A: No. The 15 minutes count while the app is open, possibly over several sessions; a background job is left for later.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -177,7 +178,7 @@ Networks drop, uploads stop half way, Drive fills up, and a photo file in the cl
 - **SC-002**: With photo backup on, every uploaded photo is a compressed copy: for typical phone photos the cloud copy is at most one fifth of the original's size, and no uploaded photo exceeds the bounded size.
 - **SC-003**: On the phone that took them, photos are byte-for-byte identical before and after photo sync.
 - **SC-004**: With both phones on Wi-Fi and the apps open, a photo recorded on phone A appears on phone B within 2 minutes.
-- **SC-005**: 200 photos are backed up on a typical home Wi-Fi connection within 15 minutes without the owner keeping the app on screen the whole time, and the app stays responsive during it.
+- **SC-005**: 200 photos are backed up on a typical home Wi-Fi connection within 15 minutes of the app being open, possibly over several sessions, and the app stays responsive during it.
 - **SC-006**: While photos are uploading, an edit to an item reaches the other phone as quickly as without photo backup.
 - **SC-007**: In automated fault tests (interrupted transfer, Drive full, damaged photo, no network, storage full), no local photo or item is changed or lost, and the backup completes after the fault is removed.
 - **SC-008**: After a reinstall, the items are usable as fast as in increment 3, and all backed-up photos are back after sync on Wi-Fi.
