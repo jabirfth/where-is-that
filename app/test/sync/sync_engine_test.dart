@@ -19,6 +19,7 @@ import '../support/fake_store.dart';
 import '../support/phone.dart';
 import '../support/fakes.dart';
 import '../support/test_database.dart';
+import 'photo_harness.dart';
 
 void main() {
   late AppDatabase db;
@@ -324,5 +325,65 @@ void main() {
       },
       timeout: const Timeout(Duration(minutes: 2)),
     );
+  });
+
+  group('photos', () {
+    late PhotoPhone phone;
+    late SyncEngine withPhotos;
+
+    setUp(() {
+      phone = PhotoPhone();
+      addTearDown(phone.close);
+      withPhotos = SyncEngine(
+        db: phone.db,
+        stamps: phone.stamps,
+        account: phone.account,
+        photos: phone.sync,
+      );
+      addTearDown(withPhotos.dispose);
+    });
+
+    test('a sync starts sending photos', () async {
+      await phone.record();
+      await phone.connect();
+      expect(await withPhotos.syncOnce(), SyncResult.done);
+      await phone.sync.run(); // Waits for the pass the sync started.
+      expect(phone.cloud.photoWrites, hasLength(1));
+    });
+
+    test(
+      'FR-007, SC-006: a sync does not wait for a slow photo upload',
+      () async {
+        await phone.record();
+        await phone.connect();
+        final gate = phone.cloud.holdPhotoWrites = Completer<void>();
+        expect(await withPhotos.syncOnce(), SyncResult.done);
+        expect(phone.cloud.files, hasLength(1));
+        await uploading(phone);
+
+        // An edit during the upload still reaches the cloud at once.
+        final before = phone.cloud.writes.length;
+        await phone.items.rename(await phone.record(), 'Drill');
+        expect(await withPhotos.syncOnce(), SyncResult.done);
+        expect(phone.cloud.writes.length, before + 1);
+        gate.complete();
+        await phone.sync.run();
+      },
+    );
+
+    test('FR-019: disconnecting stops photo work', () async {
+      for (var i = 0; i < 3; i++) {
+        await phone.record();
+      }
+      await phone.connect();
+      final gate = phone.cloud.holdPhotoWrites = Completer<void>();
+      await withPhotos.syncOnce();
+      await uploading(phone);
+      final disconnecting = withPhotos.disconnect();
+      gate.complete();
+      await disconnecting;
+      await phone.sync.run();
+      expect(phone.cloud.photoWrites, hasLength(1));
+    });
   });
 }

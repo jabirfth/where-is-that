@@ -21,6 +21,8 @@ class TestApp {
   final source = FakePhotoSource();
   final clock = TickingClock();
   final account = FakeAccount();
+  final device = FakeDevice();
+  final compressor = FakeCompressor();
 
   List<Override> get overrides => [
     databaseProvider.overrideWithValue(database),
@@ -28,6 +30,8 @@ class TestApp {
     photoSourceProvider.overrideWithValue(source),
     clockProvider.overrideWithValue(clock.call),
     accountProvider.overrideWithValue(account),
+    deviceProvider.overrideWithValue(device),
+    photoCompressorProvider.overrideWithValue(compressor),
   ];
 }
 

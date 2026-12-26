@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -154,9 +155,13 @@ class FakeStore implements CloudStore {
     return photo.bytes;
   }
 
+  /// While set, photo uploads wait for it: a slow connection.
+  Completer<void>? holdPhotoWrites;
+
   @override
   Future<void> writePhoto(String photoId, CompressedPhoto photo) async {
     calls.add('writePhoto:$photoId');
+    await holdPhotoWrites?.future;
     _maybeFail('writePhoto');
     if (cutNextPhotoWrite) {
       cutNextPhotoWrite = false;

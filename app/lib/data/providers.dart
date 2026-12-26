@@ -11,7 +11,10 @@ import 'place_repository.dart';
 import 'shared_settings.dart';
 import 'stamp_clock.dart';
 import '../sync/account.dart';
+import '../sync/device.dart';
 import '../sync/google_account.dart';
+import '../sync/photo_codec.dart';
+import '../sync/photo_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_scheduler.dart';
 
@@ -63,6 +66,28 @@ final accountProvider = Provider<Account>(
   (ref) => Platform.isAndroid ? GoogleAccount() : const UnsupportedAccount(),
 );
 
+final photoCompressorProvider = Provider<PhotoCompressor>(
+  (ref) => const NativePhotoCompressor(),
+);
+
+final deviceProvider = Provider<Device>((ref) => const ChannelDevice());
+
+/// Photo transfers (specs/005-photo-sync), run by the sync engine.
+final photoSyncProvider = Provider<PhotoSync>((ref) {
+  final photos = PhotoSync(
+    db: ref.watch(databaseProvider),
+    photos: ref.watch(photoStoreProvider),
+    items: ref.watch(itemRepositoryProvider),
+    account: ref.watch(accountProvider),
+    shared: ref.watch(sharedSettingsProvider),
+    compressor: ref.watch(photoCompressorProvider),
+    device: ref.watch(deviceProvider),
+    now: ref.watch(clockProvider),
+  );
+  ref.onDispose(photos.dispose);
+  return photos;
+});
+
 /// Started when first read; reads the saved sync state.
 final syncEngineProvider = Provider<SyncEngine>((ref) {
   final engine = SyncEngine(
@@ -70,6 +95,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     stamps: ref.watch(stampClockProvider),
     account: ref.watch(accountProvider),
     now: ref.watch(clockProvider),
+    photos: ref.watch(photoSyncProvider),
   );
   ref.onDispose(engine.dispose);
   unawaited(engine.start());

@@ -68,7 +68,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 1 in [spec.md](./spec.md).
 
-- [ ] T016 [US1] Write failing tests in `app/test/sync/photo_sync_test.dart`, with `FakeStore`, `FakeDevice`, `FakeCompressor` and a temporary `FilePhotoStore`:
+- [X] T016 [US1] Write failing tests in `app/test/sync/photo_sync_test.dart`, with `FakeStore`, `FakeDevice`, `FakeCompressor` and a temporary `FilePhotoStore`:
   - US1-1, SC-001: off, 10 syncs, no photo write;
   - US1-3: on and unmetered, every original is sent once, through the compressor;
   - SC-003: original files are byte-for-byte unchanged;
@@ -76,14 +76,14 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
   - US1-4: metered with Wi-Fi only, nothing is sent and the status says waiting for Wi-Fi;
   - US1-6: a new item is sent at the next run;
   - not connected, or after `stop()`: nothing is sent.
-- [ ] T017 [US1] Implement the sending part of `PhotoSync` and `PhotoStatus` in `app/lib/sync/photo_sync.dart`: single flight, one photo at a time, with the checks between photos. Done when T016 passes.
-- [ ] T018 [US1] Write failing tests in `app/test/sync/sync_engine_test.dart`, then wire it in `app/lib/sync/sync_engine.dart`:
+- [X] T017 [US1] Implement the sending part of `PhotoSync` and `PhotoStatus` in `app/lib/sync/photo_sync.dart`: single flight, one photo at a time, with the checks between photos. Done when T016 passes.
+- [X] T018 [US1] Write failing tests in `app/test/sync/sync_engine_test.dart`, then wire it in `app/lib/sync/sync_engine.dart`:
   - a successful sync starts `PhotoSync.run` without waiting for it;
   - `syncOnce` returns while a photo upload hangs (FR-007, SC-006);
   - disconnecting stops photo work (FR-019).
 
   Wire the providers in `app/lib/data/providers.dart`.
-- [ ] T019 [US1] Write failing tests for `estimateBytes` in `app/test/sync/photo_sync_test.dart`: it compresses at most 3 photos and multiplies the average by the number to send. Then implement it.
+- [X] T019 [US1] Write failing tests for `estimateBytes` in `app/test/sync/photo_sync_test.dart`: it compresses at most 3 photos and multiplies the average by the number to send. Then implement it.
 - [ ] T020 [P] [US1] Write failing widget tests in `app/test/features/settings_photo_test.dart`:
   - US1-5: not connected, the section says to connect cloud backup first and has no switch;
   - US1-2: the switch opens a confirmation with the estimate, compression, every phone, and Wi-Fi only;
