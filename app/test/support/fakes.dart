@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/thumbnailer.dart';
+import 'package:whereisthat/sync/device.dart';
 import 'package:whereisthat/sync/photo_codec.dart';
 
 import 'jpeg.dart';
@@ -105,4 +106,16 @@ class FakeCompressor implements PhotoCompressor {
       fakeJpeg(1600, 1200, seed: Object.hashAll(bytes.take(64))),
     );
   }
+}
+
+/// A phone on home Wi-Fi with plenty of space, unless told otherwise.
+class FakeDevice implements Device {
+  bool unmetered = true;
+  int free = 10 << 30;
+
+  @override
+  Future<bool> isUnmetered() async => unmetered;
+
+  @override
+  Future<int> freeBytes() async => free;
 }
