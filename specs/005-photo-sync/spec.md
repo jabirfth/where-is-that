@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft, clarified 2026-12-26, waiting for the user's review
+**Status**: Approved by the user, 2026-12-26
 
 **Input**: User description: "Increment 4: optional photo sync, compressed. Builds on increment 3 (cloud sync of non-photo data to the owner's Google Drive hidden app folder). The owner can switch photo sync on or off in Settings; it is off by default and switching it on states how much space it will use in Drive. Off: no photo is ever uploaded (only the non-photo data, as in increment 3). On: each photo is compressed on the device during sync (resized and re-encoded) before upload, then uploaded to the same hidden app folder; on another phone signed in to the same account, the compressed photo is downloaded and replaces the placeholder. The phone that took a photo keeps it at captured quality; local photos and gallery originals are never changed. Uploads are resumable or retried, run in small groups, and skip photos already in the cloud; photo uploads never delay the sync of non-photo data. Deleting an item eventually removes its photo from the cloud too. Reinstalling with photo sync on brings back the compressed photos. Settings shows photo sync progress (photos left to send), the space used, and a choice to send photos only on Wi-Fi (default on). Errors (no network, Drive full, interrupted upload, damaged photo file) never lose local data or photos. Done when: with photo sync off no photo is uploaded; with it on compressed photos appear on a second phone; local photos are unchanged. The owner confirmed on 2026-12-25 that removing the app's access in the Google account keeps the Drive copy: after a reinstall and new sign-in, items came back."
 
