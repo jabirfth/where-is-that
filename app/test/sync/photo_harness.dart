@@ -47,7 +47,7 @@ class PhotoPhone {
   /// Syncs the state files, then waits for the photo pass it started.
   Future<void> syncAll() async {
     await engine.syncOnce();
-    await sync.run();
+    await sync.idle;
   }
 
   final AppDatabase db;

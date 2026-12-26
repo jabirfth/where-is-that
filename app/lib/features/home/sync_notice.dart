@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/local_settings.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../../sync/sync_engine.dart';
+import '../settings/photo_backup_section.dart';
 import '../settings/settings_screen.dart';
 
 /// A small, non-blocking notice on the home screen when sync needs the
@@ -19,17 +19,32 @@ class SyncNotice extends ConsumerWidget {
     SyncProblem.newerVersion,
   };
 
+  /// Photo problems the owner must act on (specs/005-photo-sync).
+  static const _photoNeedsOwner = {
+    PhotoProblem.signInNeeded,
+    PhotoProblem.driveFull,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(syncEngineProvider);
-    return ValueListenableBuilder<SyncStatus>(
-      valueListenable: engine.status,
-      builder: (context, status, _) {
+    final photos = ref.watch(photoSyncProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([engine.status, photos.status]),
+      builder: (context, _) {
+        final status = engine.current;
+        if (!status.connected) return const SizedBox.shrink();
+        final l10n = AppLocalizations.of(context);
         final problem = status.problem;
-        if (!status.connected || !_needsOwner.contains(problem)) {
+        final photoProblem = photos.status.value.problem;
+        final String message;
+        if (_needsOwner.contains(problem)) {
+          message = problemMessage(l10n, problem!);
+        } else if (_photoNeedsOwner.contains(photoProblem)) {
+          message = photoProblemMessage(l10n, photoProblem!);
+        } else {
           return const SizedBox.shrink();
         }
-        final l10n = AppLocalizations.of(context);
         final colors = Theme.of(context).colorScheme;
         return Card(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -37,7 +52,7 @@ class SyncNotice extends ConsumerWidget {
           child: ListTile(
             leading: Icon(Icons.cloud_off, color: colors.onErrorContainer),
             title: Text(
-              problemMessage(l10n, problem!),
+              message,
               style: TextStyle(color: colors.onErrorContainer),
             ),
             trailing: Icon(Icons.chevron_right, color: colors.onErrorContainer),

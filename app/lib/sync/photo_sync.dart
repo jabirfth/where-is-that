@@ -124,6 +124,24 @@ class PhotoSync {
     return _running = _loop().whenComplete(() => _running = null);
   }
 
+  /// Shows the state saved by the last session.
+  Future<void> start() async {
+    final problem = await _settings.photoProblem();
+    final bytes = await _settings.photoCloudBytes();
+    final on = await _shared.photoBackup();
+    _update(
+      (s) => s.copyWith(
+        on: on,
+        problem: () => problem,
+        cloudBytes: () => bytes,
+        waitingForWifi: problem == PhotoProblem.waitingForWifi,
+      ),
+    );
+  }
+
+  /// Completes when no pass is running.
+  Future<void> get idle => _running ?? Future.value();
+
   /// Ends the current pass after the photo in progress.
   void stop() => _stopped = true;
 
@@ -158,7 +176,11 @@ class PhotoSync {
     final on = await _shared.photoBackup();
     final connected = await _settings.account() != null;
     _update((s) => s.copyWith(on: on));
-    if (!on || !connected) return;
+    if (!on || !connected) {
+      // Nothing moves, so nothing to report.
+      if (_status.value.problem != null) await _problem(null);
+      return;
+    }
     final store = await _account.store();
     if (store == null) return _problem(PhotoProblem.signInNeeded);
 

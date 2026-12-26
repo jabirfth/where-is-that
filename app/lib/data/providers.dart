@@ -85,6 +85,7 @@ final photoSyncProvider = Provider<PhotoSync>((ref) {
     now: ref.watch(clockProvider),
   );
   ref.onDispose(photos.dispose);
+  unawaited(photos.start());
   return photos;
 });
 

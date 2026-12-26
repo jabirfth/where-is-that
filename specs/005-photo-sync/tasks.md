@@ -161,14 +161,14 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 6 in [spec.md](./spec.md).
 
-- [ ] T032 [US6] Write failing tests in `app/test/sync/photo_faults_test.dart`. After each fault, every local photo file and item row must be unchanged (SC-007), and the backup must complete once the fault is removed:
+- [X] T032 [US6] Write failing tests in `app/test/sync/photo_faults_test.dart`. After each fault, every local photo file and item row must be unchanged (SC-007), and the backup must complete once the fault is removed:
   - US6-1: an interrupted upload stores nothing and is sent at the next run;
   - US6-2: Drive is full for photos: the state file is still written, the status says Drive full, and photos wait;
   - US6-3: a damaged copy (covered in T023), repeated here across two phones: A sends it again;
   - expired sign-in and no network;
   - US6-5: with uploads failing, an item edit reaches the cloud on the increment 3 schedule.
-- [ ] T033 [US6] Fix what T032 finds. Show `driveFull` and `signInNeeded` photo problems in the increment 3 home notice, in `app/lib/features/home/sync_notice.dart`, with a widget test in `app/test/features/sync_notice_test.dart`.
-- [ ] T034 [P] [US6] Add an FR-020 test in `app/test/sync/sync_engine_test.dart`: with photo files present and an unfiltered listing, as an increment 3 phone sees it, the state sync ignores them and converges.
+- [X] T033 [US6] Fix what T032 finds. Show `driveFull` and `signInNeeded` photo problems in the increment 3 home notice, in `app/lib/features/home/sync_notice.dart`, with a widget test in `app/test/features/sync_notice_test.dart`.
+- [X] T034 [P] [US6] Add an FR-020 test in `app/test/sync/sync_engine_test.dart`: with photo files present and an unfiltered listing, as an increment 3 phone sees it, the state sync ignores them and converges.
 
 ## Phase 9: Polish and checks
 

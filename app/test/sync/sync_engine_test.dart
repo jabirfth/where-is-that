@@ -386,4 +386,25 @@ void main() {
       expect(phone.cloud.photoWrites, hasLength(1));
     });
   });
+
+  test(
+    'FR-020: an increment 3 phone ignores the photo files it lists',
+    () async {
+      final cloud = FakeStore()..unfilteredListing = true;
+      final a = Phone(cloud);
+      final b = Phone(cloud);
+      addTearDown(a.close);
+      addTearDown(b.close);
+      final id = await a.items.record(const PickedPhoto('/a.jpg'));
+      await a.engine.connect();
+      final bytes = Codec.encode({'not': 'a photo'}).bytes;
+      cloud.photos['p1'] = StoredPhoto(bytes, null, cloud.now);
+      expect((await cloud.list()).map((f) => f.name), contains('photo-p1.jpg'));
+
+      await b.engine.connect();
+      expect(b.engine.current.problem, isNull);
+      expect(await b.items.watchItem(id).first, isNotNull);
+      expect(cloud.calls, isNot(contains('read:photo-p1.jpg')));
+    },
+  );
 }

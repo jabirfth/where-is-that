@@ -108,6 +108,18 @@ void main() {
       expect(a.cloud.photoWrites.last.$1, (await a.row(id)).photoId);
     });
 
+    test('switching photo backup off clears its problem', () async {
+      await a.record();
+      await a.connect();
+      a.cloud.photoSpaceLeft = 0;
+      await a.sync.run();
+      expect(await a.settings.photoProblem(), PhotoProblem.driveFull);
+      await a.shared.setPhotoBackup(false);
+      await a.sync.run();
+      expect(await a.settings.photoProblem(), isNull);
+      expect(a.sync.status.value.problem, isNull);
+    });
+
     test('nothing is sent when not connected', () async {
       await a.record();
       await a.shared.setPhotoBackup(true);
