@@ -187,15 +187,32 @@ class PhotoSync {
             )
             .toList()
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final toFetch =
+        live
+            .where(
+              (i) =>
+                  i.photoFile == null &&
+                  i.photoId != null &&
+                  listed.containsKey(i.photoId),
+            )
+            .toList()
+          // The photos just taken on the other phone come first.
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     _update(
       (s) => s.copyWith(
         toSend: () => toSend.length,
+        toFetch: () => toFetch.length,
         cloudBytes: () => bytes,
         waitingForWifi: false,
       ),
     );
 
-    final problem = await _send(store, toSend, listed);
+    var problem = await _send(store, toSend, listed);
+    // A full Drive stops sending, not fetching.
+    if (problem == null || problem == PhotoProblem.driveFull) {
+      final fetchProblem = await _fetch(store, toFetch, listed);
+      problem ??= fetchProblem;
+    }
     await _problem(problem);
   }
 
@@ -243,6 +260,67 @@ class PhotoSync {
       );
     }
     return null;
+  }
+
+  /// Fetches [toFetch] in order. Returns the problem that stopped it, or
+  /// [PhotoProblem.damagedPhoto] when a damaged copy was removed.
+  Future<PhotoProblem?> _fetch(
+    CloudStore store,
+    List<Item> toFetch,
+    Map<String, CloudPhoto> listed,
+  ) async {
+    var left = toFetch.length;
+    var damaged = false;
+    for (final item in toFetch) {
+      if (!await _allowed()) return null;
+      if (await _settings.photoWifiOnly() && !await _device.isUnmetered()) {
+        _update((s) => s.copyWith(waitingForWifi: true));
+        return PhotoProblem.waitingForWifi;
+      }
+      final cloud = listed[item.photoId]!;
+      if (await _device.freeBytes() - cloud.size < spaceMargin) {
+        return PhotoProblem.phoneFull;
+      }
+      final Uint8List bytes;
+      try {
+        bytes = await store.readPhoto(cloud.photoId);
+      } on CloudFailure catch (failure) {
+        return _problemOf(failure);
+      }
+      if (md5.convert(bytes).toString() != cloud.md5) {
+        // Damaged on the way: fetched again at the next pass.
+        continue;
+      }
+      final hash = cloud.sha256;
+      if (hash == null || !PhotoCheck.isUsable(bytes, hash)) {
+        // Damaged in the cloud: removed, so that the phone holding the
+        // original sends it again (User Story 6, scenario 3).
+        damaged = true;
+        listed.remove(cloud.photoId);
+        try {
+          await store.deletePhoto(cloud.photoId);
+        } on CloudFailure {
+          // Tried again at the next pass.
+        }
+        _update((s) => s.copyWith(toFetch: () => --left));
+        continue;
+      }
+      final String photoFile;
+      try {
+        photoFile = await _photos.saveCopy(cloud.photoId, bytes);
+      } on RecordFailure {
+        return PhotoProblem.phoneFull;
+      }
+      if (!await _items.attachFetchedPhoto(item.id, photoFile)) {
+        // The item changed meanwhile; keep only what a row refers to.
+        final row = await (_db.select(
+          _db.items,
+        )..where((t) => t.id.equals(item.id))).getSingleOrNull();
+        if (row?.photoFile != photoFile) await _photos.remove(photoFile);
+      }
+      _update((s) => s.copyWith(toFetch: () => --left));
+    }
+    return damaged ? PhotoProblem.damagedPhoto : null;
   }
 
   /// Estimated cloud space for the photos not yet sent: compresses up to

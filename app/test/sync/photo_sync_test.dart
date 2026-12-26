@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/local_settings.dart';
+import 'package:whereisthat/sync/photo_sync.dart';
 
+import '../support/fake_store.dart';
+import '../support/jpeg.dart';
 import 'photo_harness.dart';
 
 /// specs/005-photo-sync: sending, fetching and cleaning up photos.
@@ -135,6 +139,146 @@ void main() {
       // FakeCompressor gives about 100-byte photos.
       expect(estimate, inInclusiveRange(5 * 50, 5 * 200));
       expect(a.cloud.photoWrites, isEmpty);
+    });
+  });
+
+  group('fetching (User Story 2)', () {
+    /// An item recorded on another phone, whose photo is in the cloud
+    /// unless [inCloud] is false.
+    Future<String> remoteItem(
+      String photoId, {
+      int createdAt = 1000,
+      bool inCloud = true,
+      bool deleted = false,
+    }) async {
+      await a.db
+          .into(a.db.items)
+          .insert(
+            ItemsCompanion.insert(
+              id: 'item-$photoId',
+              photoId: Value(photoId),
+              createdAt: createdAt,
+              updatedAt: createdAt,
+              nameAt: createdAt,
+              placeAt: createdAt,
+              deletedChangedAt: createdAt,
+              deletedAt: Value(deleted ? createdAt : null),
+            ),
+          );
+      if (inCloud) {
+        final bytes = fakeJpeg(1600, 1200, seed: photoId.hashCode);
+        a.cloud.photos[photoId] = StoredPhoto(
+          bytes,
+          sha256.convert(bytes).toString(),
+          a.cloud.now,
+        );
+      }
+      return 'item-$photoId';
+    }
+
+    test(
+      'US2-1: missing photos are fetched, newest first, as copies',
+      () async {
+        final old = await remoteItem('old', createdAt: 1000);
+        final recent = await remoteItem('recent', createdAt: 2000);
+        await a.connect();
+        final before = await a.row(old);
+        await a.sync.run();
+        final reads = a.cloud.calls.where((c) => c.startsWith('readPhoto:'));
+        expect(reads, ['readPhoto:recent', 'readPhoto:old']);
+        for (final id in [old, recent]) {
+          final row = await a.row(id);
+          expect(row.photoFile, '${row.photoId}.jpg');
+          expect(row.photoIsCopy, isTrue);
+          expect(
+            a.photos.photo(row.photoFile!).readAsBytesSync(),
+            a.cloud.photos[row.photoId]!.bytes,
+          );
+          expect(a.photos.thumbnail(row.photoFile!).existsSync(), isTrue);
+        }
+        // No synced detail changed: no stamp moved.
+        final after = await a.row(old);
+        expect(after.updatedAt, before.updatedAt);
+        expect(after.nameAt, before.nameAt);
+        expect(a.sync.status.value.toFetch, 0);
+        // FR-006: copies are not sent back.
+        expect(a.cloud.photoWrites, isEmpty);
+      },
+    );
+
+    test('US2-2: a photo not yet in the cloud keeps the placeholder', () async {
+      final id = await remoteItem('later', inCloud: false);
+      await a.connect();
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+    });
+
+    test('a deleted item is not fetched', () async {
+      final id = await remoteItem('gone', deleted: true);
+      await a.connect();
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.cloud.calls, isNot(contains('readPhoto:gone')));
+    });
+
+    test('US2-4: fetched photos stay when the cloud is out of reach', () async {
+      final id = await remoteItem('kept');
+      await a.connect();
+      await a.sync.run();
+      a.account.signedIn = false;
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, 'kept.jpg');
+      expect(a.photos.photo('kept.jpg').existsSync(), isTrue);
+    });
+
+    test('FR-012: Wi-Fi only blocks fetching on a metered network', () async {
+      final id = await remoteItem('wait');
+      await a.connect();
+      a.device.unmetered = false;
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.sync.status.value.waitingForWifi, isTrue);
+    });
+
+    test('FR-018: fetching stops before the phone runs out of space', () async {
+      final id = await remoteItem('big');
+      await a.connect();
+      a.device.free = PhotoSync.spaceMargin + 10;
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.sync.status.value.problem, PhotoProblem.phoneFull);
+      expect(a.cloud.calls, isNot(contains('readPhoto:big')));
+    });
+
+    test('FR-011: a damaged cloud copy is discarded and deleted', () async {
+      final id = await remoteItem('bad');
+      a.cloud.corruptPhoto('bad');
+      await a.connect();
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.photoFiles(), isEmpty);
+      expect(a.cloud.photos, isNot(contains('bad')));
+      expect(a.sync.status.value.problem, PhotoProblem.damagedPhoto);
+    });
+
+    test('a failed download is retried; the cloud copy stays', () async {
+      final id = await remoteItem('flaky');
+      a.cloud.damagedPhotoReads.add('flaky');
+      await a.connect();
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.cloud.photos, contains('flaky'));
+      a.cloud.damagedPhotoReads.clear();
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, 'flaky.jpg');
+    });
+
+    test('FR-003: with photo backup off, nothing is fetched', () async {
+      final id = await remoteItem('off');
+      await a.connect(photoBackup: false);
+      await a.sync.run();
+      expect((await a.row(id)).photoFile, isNull);
+      expect(a.cloud.calls, isEmpty);
     });
   });
 }

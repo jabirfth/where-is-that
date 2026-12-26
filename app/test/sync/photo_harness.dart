@@ -89,7 +89,10 @@ class PhotoPhone {
 
   /// Bytes of every photo file this phone holds, by file name.
   Map<String, List<int>> photoFiles() => {
-    for (final f in Directory(p.join(root.path, 'photos')).listSync())
+    for (final f
+        in Directory(p.join(root.path, 'photos')).existsSync()
+            ? Directory(p.join(root.path, 'photos')).listSync()
+            : const <FileSystemEntity>[])
       if (f is File) p.basename(f.path): f.readAsBytesSync(),
   };
 

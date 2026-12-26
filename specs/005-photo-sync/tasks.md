@@ -101,7 +101,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 2 in [spec.md](./spec.md).
 
-- [ ] T023 [US2] Write failing tests in `app/test/sync/photo_sync_test.dart`:
+- [X] T023 [US2] Write failing tests in `app/test/sync/photo_sync_test.dart`:
   - US2-1: missing photos in the listing are fetched, newest item first, saved with `saveCopy`, and the row gets `photoFile` and `photoIsCopy = true` without a change to its stamps;
   - US2-2: a photo not yet in the cloud keeps the placeholder;
   - US2-4: fetched photos stay after going offline;
@@ -110,7 +110,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
   - FR-011: a damaged cloud copy (MD5 right, SHA-256 wrong or not an image) is discarded, the placeholder kept, and the cloud copy deleted;
   - a transfer error (MD5 wrong) is retried later and the cloud copy is not deleted;
   - FR-003: with photo backup off, nothing is fetched.
-- [ ] T024 [US2] Implement fetching in `app/lib/sync/photo_sync.dart`, and set `photoFile`/`photoIsCopy` through a small method in `app/lib/data/item_repository.dart`. Done when T023 passes.
+- [X] T024 [US2] Implement fetching in `app/lib/sync/photo_sync.dart`, and set `photoFile`/`photoIsCopy` through a small method in `app/lib/data/item_repository.dart`. Done when T023 passes.
 - [ ] T025 [P] [US2] Write failing tests in `app/test/sync/sync_scheduler_test.dart` for the 30 s tick: it runs while the app is on screen and connected, and stops when paused or disconnected. Then implement it in `app/lib/sync/sync_scheduler.dart`.
 - [ ] T026 [US2] Add to `app/test/sync/two_devices_test.dart`:
   - US2-1 and SC-004: an item recorded on A, with both phones ticking, shows its photo on B within 2 minutes of simulated time;
