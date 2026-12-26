@@ -84,14 +84,14 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
   Wire the providers in `app/lib/data/providers.dart`.
 - [X] T019 [US1] Write failing tests for `estimateBytes` in `app/test/sync/photo_sync_test.dart`: it compresses at most 3 photos and multiplies the average by the number to send. Then implement it.
-- [ ] T020 [P] [US1] Write failing widget tests in `app/test/features/settings_photo_test.dart`:
+- [X] T020 [P] [US1] Write failing widget tests in `app/test/features/settings_photo_test.dart`:
   - US1-5: not connected, the section says to connect cloud backup first and has no switch;
   - US1-2: the switch opens a confirmation with the estimate, compression, every phone, and Wi-Fi only;
   - cancelling leaves it off and sends nothing;
   - confirming turns it on;
   - SC-009: 2 taps from Settings.
-- [ ] T021 [US1] Add the Photo backup section and its confirmation to `app/lib/features/settings/settings_screen.dart`, with new texts in `app/lib/l10n/app_en.arb`. Done when T020 passes.
-- [ ] T022 [US1] Add US1-7 to `app/test/sync/two_devices_test.dart`, using `app/test/support/phone.dart` extended with photo sync: phone A switches photo backup on, and at its next sync phone B shows it on and sends its own originals.
+- [X] T021 [US1] Add the Photo backup section and its confirmation to `app/lib/features/settings/settings_screen.dart`, with new texts in `app/lib/l10n/app_en.arb`. Done when T020 passes.
+- [X] T022 [US1] Add US1-7 to `app/test/sync/photo_two_phones_test.dart` (photo phones need their own harness, `photo_harness.dart`), using `app/test/support/phone.dart` extended with photo sync: phone A switches photo backup on, and at its next sync phone B shows it on and sends its own originals.
 
 **Checkpoint**: the MVP. Photos reach Drive compressed, only after consent.
 
@@ -133,13 +133,13 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 4 in [spec.md](./spec.md).
 
-- [ ] T028 [P] [US4] Write failing widget tests in `app/test/features/settings_photo_test.dart`:
+- [X] T028 [P] [US4] Write failing widget tests in `app/test/features/settings_photo_test.dart`:
   - US4-1: the count of photos left to send, then "All photos backed up", the space used, and the Wi-Fi only switch;
   - US4-2: switching Wi-Fi only off lets waiting photos go on a metered network;
   - US4-3: the off confirmation says every phone stops and the photos in Drive are kept. After it, nothing is sent or fetched, and fetched photos stay;
   - US4-5: switching on again sends nothing already in the cloud;
   - US4-4: no screen waits for an upload.
-- [ ] T029 [US4] Implement the status lines, the Wi-Fi only switch and the off confirmation in `app/lib/features/settings/settings_screen.dart`, with texts in `app/lib/l10n/app_en.arb`. Done when T028 passes.
+- [X] T029 [US4] Implement the status lines, the Wi-Fi only switch and the off confirmation in `app/lib/features/settings/settings_screen.dart`, with texts in `app/lib/l10n/app_en.arb`. Done when T028 passes.
 
 ## Phase 7: User Story 5 - Deleted items do not keep their photo in the cloud (P3)
 

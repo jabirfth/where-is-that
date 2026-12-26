@@ -108,7 +108,10 @@ class FakeCompressor implements PhotoCompressor {
   @override
   Future<CompressedPhoto> compress(File original) async {
     if (fail) throw const DamagedPhoto('the photo could not be compressed');
-    final bytes = await original.readAsBytes();
+    // MemoryPhotoStore files do not exist: widget tests never touch disk.
+    final bytes = original.path.startsWith('/memory/')
+        ? original.path.codeUnits
+        : await original.readAsBytes();
     compressed.add(original.path);
     return CompressedPhoto.fromJpeg(
       fakeJpeg(1600, 1200, seed: Object.hashAll(bytes.take(64))),

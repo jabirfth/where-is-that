@@ -9,6 +9,7 @@ import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/photo_sync.dart';
+import 'package:whereisthat/sync/sync_engine.dart';
 
 import '../support/fake_account.dart';
 import '../support/fake_store.dart';
@@ -40,6 +41,13 @@ class PhotoPhone {
       device: device,
       now: () => this.cloud.now,
     );
+    engine = SyncEngine(db: db, stamps: stamps, account: account, photos: sync);
+  }
+
+  /// Syncs the state files, then waits for the photo pass it started.
+  Future<void> syncAll() async {
+    await engine.syncOnce();
+    await sync.run();
   }
 
   final AppDatabase db;
@@ -55,6 +63,7 @@ class PhotoPhone {
   final compressor = FakeCompressor();
   final device = FakeDevice();
   late final PhotoSync sync;
+  late final SyncEngine engine;
 
   FakeStore get cloud => account.cloud;
 
@@ -85,6 +94,7 @@ class PhotoPhone {
   };
 
   Future<void> close() async {
+    engine.dispose();
     sync.dispose();
     await db.close();
     root.deleteSync(recursive: true);

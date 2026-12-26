@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/sync_engine.dart';
 import '../../sync/sync_scheduler.dart';
+import 'photo_backup_section.dart';
 
 /// Settings: for now, only the cloud backup.
 class SettingsScreen extends ConsumerWidget {
@@ -26,11 +27,13 @@ class SettingsScreen extends ConsumerWidget {
         builder: (context, status, _) => ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
-            _Heading(l10n.cloudBackup),
+            SettingsHeading(l10n.cloudBackup),
             if (!status.supported)
-              _Note(l10n.cloudUnsupported)
+              SettingsNote(l10n.cloudUnsupported)
             else
               ..._cloudSection(context, engine, scheduler, status, l10n),
+            if (status.supported)
+              PhotoBackupSection(connected: status.connected),
           ],
         ),
       ),
@@ -93,9 +96,8 @@ class SettingsScreen extends ConsumerWidget {
                 ],
         ),
       ),
-      _Note(l10n.cloudAccessNote),
-      _Note(l10n.cloudPhotosNote, icon: Icons.image_outlined),
-      _Note(l10n.cloudDeleteWarning, icon: Icons.warning_amber_outlined),
+      SettingsNote(l10n.cloudAccessNote),
+      SettingsNote(l10n.cloudDeleteWarning, icon: Icons.warning_amber_outlined),
     ];
   }
 
@@ -183,8 +185,8 @@ class _ProblemCard extends StatelessWidget {
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+class SettingsHeading extends StatelessWidget {
+  const SettingsHeading(this.text, {super.key});
 
   final String text;
 
@@ -202,8 +204,8 @@ class _Heading extends StatelessWidget {
   );
 }
 
-class _Note extends StatelessWidget {
-  const _Note(this.text, {this.icon = Icons.info_outline});
+class SettingsNote extends StatelessWidget {
+  const SettingsNote(this.text, {this.icon = Icons.info_outline, super.key});
 
   final String text;
   final IconData icon;
