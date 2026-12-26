@@ -8,6 +8,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -288,12 +289,91 @@ void main() {
     );
   });
 
+  test('3 to 4: no photo is a copy, shared settings start empty', () async {
+    const oldPlaces = [
+      v3.PlacesData(
+        id: 'p1',
+        name: 'Garage',
+        nameKey: 'garage',
+        lastUsedAt: 2000,
+        updatedAt: 2100,
+        nameAt: 2100,
+        parentAt: 2100,
+        deletedChangedAt: 2100,
+      ),
+    ];
+    const oldItems = [
+      v3.ItemsData(
+        id: 'i1',
+        name: 'Spare keys',
+        nameKey: 'spare keys',
+        placeId: 'p1',
+        photoFile: 'abc.jpg',
+        photoId: 'abc',
+        createdAt: 100,
+        updatedAt: 200,
+        nameAt: 200,
+        placeAt: 200,
+        deletedChangedAt: 200,
+        purged: 0,
+      ),
+      // From another phone: no photo here yet.
+      v3.ItemsData(
+        id: 'i2',
+        nameKey: '',
+        photoId: 'remote',
+        createdAt: 300,
+        updatedAt: 300,
+        nameAt: 300,
+        placeAt: 300,
+        deletedChangedAt: 300,
+        purged: 0,
+      ),
+    ];
+    const oldSettings = [v3.LocalSettingsData(key: 'deviceId', value: 'd1')];
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.places, oldPlaces);
+        batch.insertAll(oldDb.items, oldItems);
+        batch.insertAll(oldDb.localSettings, oldSettings);
+      },
+      validateItems: (newDb) async {
+        final places = await newDb.select(newDb.places).get();
+        expect(places, [
+          for (final p in oldPlaces) v4.PlacesData.fromJson(p.toJson()),
+        ]);
+        final items = await (newDb.select(
+          newDb.items,
+        )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+        expect(items, [
+          for (final i in oldItems)
+            v4.ItemsData.fromJson({...i.toJson(), 'photoIsCopy': 0}),
+        ]);
+        expect(await newDb.select(newDb.localSettings).get(), [
+          for (final s in oldSettings)
+            v4.LocalSettingsData.fromJson(s.toJson()),
+        ]);
+        expect(await newDb.select(newDb.sharedSettings).get(), isEmpty);
+        final broken = await newDb
+            .customSelect('PRAGMA foreign_key_check')
+            .get();
+        expect(broken, isEmpty);
+      },
+    );
+  });
+
   test(
     'two top-level places may share a name key after the upgrades',
     () async {
       final schema = await verifier.schemaAt(1);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 3);
+      await verifier.migrateAndValidate(db, 4);
       await db.customStatement(
         'INSERT INTO places (id, name, name_key, last_used_at, updated_at, '
         "name_at, parent_at, deleted_changed_at) VALUES "

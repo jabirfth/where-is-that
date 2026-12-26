@@ -16,13 +16,13 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Add schema 4 to `app/lib/data/database.dart`: `Item.photoIsCopy` and the `SharedSettings` table, as in [data-model.md](./data-model.md). Set `schemaVersion` to 4, with no step yet. Run `dart run build_runner build` and `dart run drift_dev make-migrations` to export `app/drift_schemas/app_database/drift_schema_v4.json` and the helpers.
-- [ ] T003 Write the failing 3 → 4 migration test in `app/test/drift/app_database/migration_test.dart`:
+- [X] T002 Add schema 4 to `app/lib/data/database.dart`: `Item.photoIsCopy` and the `SharedSettings` table, as in [data-model.md](./data-model.md). Set `schemaVersion` to 4, with no step yet. Run `dart run build_runner build` and `dart run drift_dev make-migrations` to export `app/drift_schemas/app_database/drift_schema_v4.json` and the helpers.
+- [X] T003 Write the failing 3 → 4 migration test in `app/test/drift/app_database/migration_test.dart`:
   - `Item.photoIsCopy` is false for every row;
   - `shared_settings` exists and is empty;
   - every other column is unchanged;
   - the foreign-key check is clean.
-- [ ] T004 Implement `from3To4` in `app/lib/data/database.dart`. Done when T003 passes.
+- [X] T004 Implement `from3To4` in `app/lib/data/database.dart`. Done when T003 passes.
 - [ ] T005 [P] Write failing tests in `app/test/data/shared_settings_test.dart`, then implement `SharedSettingsStore` in `app/lib/data/shared_settings.dart`:
   - `photoBackup` is off when there is no row;
   - `setPhotoBackup` stamps the change from `StampClock` (data-model.md `SharedSettings.at`);

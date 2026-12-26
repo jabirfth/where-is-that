@@ -77,6 +77,11 @@ class Items extends Table {
   /// True once a delete is final: photo removed, details cleared.
   BoolColumn get purged => boolean().withDefault(const Constant(false))();
 
+  /// True when [photoFile] is a compressed copy fetched from the cloud,
+  /// false when it is the photo taken on this phone. Device-only: see
+  /// specs/005-photo-sync/data-model.md.
+  BoolColumn get photoIsCopy => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -91,7 +96,19 @@ class LocalSettings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Places, Items, LocalSettings])
+/// Settings shared by every phone on the account, each with the stamp of
+/// its last change, so that the latest change wins in a merge.
+@DataClassName('SharedSetting')
+class SharedSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  IntColumn get at => integer()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DriftDatabase(tables: [Places, Items, LocalSettings, SharedSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -106,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -187,6 +204,12 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
       await m.createTable(schema.localSettings);
+    },
+    from3To4: (m, schema) async {
+      // Before increment 4 no photo was ever fetched: every local photo is
+      // the original. See specs/005-photo-sync/data-model.md.
+      await m.addColumn(schema.items, schema.items.photoIsCopy);
+      await m.createTable(schema.sharedSettings);
     },
   );
 }

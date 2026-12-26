@@ -186,6 +186,7 @@ class SyncState {
         placeAt: 0,
         deletedChangedAt: r.deletedAt,
         purged: true,
+        photoIsCopy: false,
       );
     }
     final name = cleanName(r.name);
@@ -203,6 +204,7 @@ class SyncState {
       placeAt: r.placeAt!,
       deletedChangedAt: r.deletedAt,
       purged: false,
+      photoIsCopy: existing?.photoIsCopy ?? false,
     );
   }
 }
