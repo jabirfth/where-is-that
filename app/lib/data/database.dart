@@ -23,10 +23,20 @@ class Places extends Table {
 
   /// Milliseconds since epoch, UTC.
   IntColumn get lastUsedAt => integer()();
+
+  /// The largest stamp of the row.
   IntColumn get updatedAt => integer()();
 
   /// Set when the place is removed; the row stays as a deletion marker.
   IntColumn get deletedAt => integer().nullable()();
+
+  /// Stamps of the last change to each detail, for sync: see
+  /// specs/004-cloud-sync/data-model.md.
+  IntColumn get nameAt => integer()();
+  IntColumn get parentAt => integer()();
+
+  /// Stamp of the last remove or undo.
+  IntColumn get deletedChangedAt => integer()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -47,15 +57,41 @@ class Items extends Table {
   /// File name of the photo copy, `<photoId>.<ext>`; null once a delete is
   /// final.
   TextColumn get photoFile => text().nullable()();
+
+  /// Identity of the photo, fixed at creation and synced; the stem of
+  /// [photoFile] on the phone that took it.
+  TextColumn get photoId => text().nullable()();
   IntColumn get createdAt => integer()();
+
+  /// The largest stamp of the row.
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
+
+  /// Stamps of the last change to each detail, for sync.
+  IntColumn get nameAt => integer()();
+  IntColumn get placeAt => integer()();
+
+  /// Stamp of the last delete or undo.
+  IntColumn get deletedChangedAt => integer()();
+
+  /// True once a delete is final: photo removed, details cleared.
+  BoolColumn get purged => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Places, Items])
+/// Device-only state, never synced: see `local_settings.dart`.
+@DataClassName('LocalSetting')
+class LocalSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DriftDatabase(tables: [Places, Items, LocalSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -70,7 +106,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,6 +136,57 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
       await m.createIndex(schema.placesParentName);
+    },
+    from2To3: (m, schema) async {
+      // Detail stamps start at the row's last change, the deletion stamp at
+      // the deletion; see specs/004-cloud-sync/data-model.md.
+      final places = schema.places;
+      final placesUpdated = places.updatedAt;
+      await m.alterTable(
+        TableMigration(
+          places,
+          newColumns: [places.nameAt, places.parentAt, places.deletedChangedAt],
+          columnTransformer: {
+            places.nameAt: placesUpdated,
+            places.parentAt: placesUpdated,
+            places.deletedChangedAt: coalesce([
+              places.deletedAt,
+              placesUpdated,
+            ]),
+          },
+        ),
+      );
+      final items = schema.items;
+      final itemsUpdated = items.updatedAt;
+      // The stem of `photoFile`: everything before its last dot.
+      final photoId = CustomExpression<String>(
+        "CASE WHEN photo_file IS NULL THEN NULL "
+        "WHEN instr(photo_file, '.') = 0 THEN photo_file "
+        "ELSE rtrim(rtrim(photo_file, replace(photo_file, '.', '')), '.') END",
+      );
+      await m.alterTable(
+        TableMigration(
+          items,
+          newColumns: [
+            items.photoId,
+            items.nameAt,
+            items.placeAt,
+            items.deletedChangedAt,
+            items.purged,
+          ],
+          columnTransformer: {
+            items.photoId: photoId,
+            items.nameAt: itemsUpdated,
+            items.placeAt: itemsUpdated,
+            items.deletedChangedAt: coalesce([items.deletedAt, itemsUpdated]),
+            items.purged: CustomExpression<bool>(
+              'CASE WHEN deleted_at IS NOT NULL AND photo_file IS NULL '
+              'THEN 1 ELSE 0 END',
+            ),
+          },
+        ),
+      );
+      await m.createTable(schema.localSettings);
     },
   );
 }

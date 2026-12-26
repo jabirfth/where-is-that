@@ -1,0 +1,102 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import 'database.dart';
+
+/// Why the last sync did not complete; shown in Settings.
+enum SyncProblem {
+  offline,
+  signInNeeded,
+  driveFull,
+  damagedFile,
+  newerVersion,
+  unknown,
+}
+
+/// Device-only state, never synced (specs/004-cloud-sync/data-model.md,
+/// LocalSettings).
+class LocalSettingsStore {
+  LocalSettingsStore(this._db);
+
+  final AppDatabase _db;
+
+  static const _deviceId = 'deviceId';
+  static const _account = 'account';
+  static const _lastAccount = 'lastAccount';
+  static const _lastSyncAt = 'lastSyncAt';
+  static const _problem = 'problem';
+  static const _offerDismissed = 'offerDismissed';
+  static const _uploadedHash = 'uploadedHash';
+  static const _seenPrefix = 'seen:';
+
+  Future<String?> _get(String key) async => (await (_db.select(
+    _db.localSettings,
+  )..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> _set(String key, String? value) async {
+    if (value == null) {
+      await (_db.delete(
+        _db.localSettings,
+      )..where((t) => t.key.equals(key))).go();
+    } else {
+      await _db
+          .into(_db.localSettings)
+          .insertOnConflictUpdate(LocalSetting(key: key, value: value));
+    }
+  }
+
+  /// This installation's identity, created on first use.
+  Future<String> deviceId() => _db.transaction(() async {
+    final existing = await _get(_deviceId);
+    if (existing != null) return existing;
+    final id = const Uuid().v4();
+    await _set(_deviceId, id);
+    return id;
+  });
+
+  /// The connected Google account, or null when not connected.
+  Future<String?> account() => _get(_account);
+
+  /// Connects [email], or disconnects when null. Connecting an account
+  /// other than the last one forgets what was read and written, so that
+  /// two accounts' copies are never mixed.
+  Future<void> setAccount(String? email) => _db.transaction(() async {
+    if (email != null && email != await _get(_lastAccount)) {
+      await _set(_uploadedHash, null);
+      await (_db.delete(
+        _db.localSettings,
+      )..where((t) => t.key.like('$_seenPrefix%'))).go();
+      await _set(_lastAccount, email);
+    }
+    await _set(_account, email);
+  });
+
+  Future<int?> lastSyncAt() async =>
+      int.tryParse(await _get(_lastSyncAt) ?? '');
+
+  Future<void> setLastSyncAt(int stamp) => _set(_lastSyncAt, '$stamp');
+
+  Future<SyncProblem?> problem() async {
+    final code = await _get(_problem);
+    if (code == null) return null;
+    return SyncProblem.values.asNameMap()[code] ?? SyncProblem.unknown;
+  }
+
+  Future<void> setProblem(SyncProblem? problem) =>
+      _set(_problem, problem?.name);
+
+  Future<bool> offerDismissed() async => await _get(_offerDismissed) == 'true';
+
+  Future<void> setOfferDismissed() => _set(_offerDismissed, 'true');
+
+  /// SHA-256 of the canonical JSON last uploaded.
+  Future<String?> uploadedHash() => _get(_uploadedHash);
+
+  Future<void> setUploadedHash(String? hash) => _set(_uploadedHash, hash);
+
+  /// The checksum of [fileName] when it was last merged.
+  Future<String?> seen(String fileName) => _get('$_seenPrefix$fileName');
+
+  Future<void> setSeen(String fileName, String checksum) =>
+      _set('$_seenPrefix$fileName', checksum);
+}

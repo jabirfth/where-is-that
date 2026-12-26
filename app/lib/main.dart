@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -7,6 +9,7 @@ import 'data/database.dart';
 import 'data/item_repository.dart';
 import 'data/photo_store.dart';
 import 'data/providers.dart';
+import 'data/stamp_clock.dart';
 import 'data/thumbnailer.dart';
 
 Future<void> main() async {
@@ -16,20 +19,33 @@ Future<void> main() async {
     await getApplicationSupportDirectory(),
     const JpegThumbnailer(),
   );
+  // Change stamps must stay past every stamp already stored.
+  final stamps = StampClock(DateTime.now);
+  await stamps.seedFrom(database);
   // Finishes deletes whose undo time ended with the app, removes orphan
   // photos. A failure here must not stop the app from opening.
   try {
-    await ItemRepository(database, photoStore, now: DateTime.now).cleanUp();
+    await ItemRepository(database, photoStore, stamps: stamps).cleanUp();
   } on Exception catch (error) {
     debugPrint('Clean-up failed: $error');
   }
 
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      photoStoreProvider.overrideWithValue(photoStore),
+      stampClockProvider.overrideWithValue(stamps),
+    ],
+  );
+  // Reads the sync state and signs in again silently, then syncs; never
+  // throws, and the app opens without waiting for it.
+  final engine = container.read(syncEngineProvider);
+  final scheduler = container.read(syncSchedulerProvider)..attach(database);
+  unawaited(engine.started.then((_) => scheduler.onStart()));
+
   runApp(
-    ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(database),
-        photoStoreProvider.overrideWithValue(photoStore),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const WhereIsThatApp(),
     ),
   );

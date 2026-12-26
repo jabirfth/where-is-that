@@ -55,7 +55,10 @@ class ItemTile extends ConsumerWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: ItemPhoto(
-                  file: photos.thumbnail(item.photoFile),
+                  file: switch (item.photoFile) {
+                    final f? => photos.thumbnail(f),
+                    null => null,
+                  },
                   fit: BoxFit.cover,
                   // The name and place read aloud are enough for this row.
                   semanticLabel: null,

@@ -35,6 +35,9 @@ void main() {
             nameKey: 'garage shelf',
             lastUsedAt: 1,
             updatedAt: 1,
+            nameAt: 1,
+            parentAt: 1,
+            deletedChangedAt: 1,
           ),
         );
     await pumpApp(tester, app: app);

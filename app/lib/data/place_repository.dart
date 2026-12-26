@@ -5,6 +5,7 @@ import 'database.dart';
 import 'names.dart';
 import 'place_tree.dart';
 import 'search_key.dart';
+import 'stamp_clock.dart';
 
 /// A place as the lists show it, with its path.
 class PlaceView {
@@ -53,12 +54,13 @@ class PlaceRemoval {
 }
 
 class PlaceRepository {
-  PlaceRepository(this._db, {required this._now});
+  PlaceRepository(this._db, {DateTime Function()? now, StampClock? stamps})
+    : _stamps = stamps ?? StampClock(now ?? DateTime.now);
 
   final AppDatabase _db;
-  final DateTime Function() _now;
+  final StampClock _stamps;
 
-  int _millis() => _now().toUtc().millisecondsSinceEpoch;
+  int _millis() => _stamps.next();
 
   /// All live places, the latest used first.
   Stream<List<Place>> watchPlaces() =>
@@ -112,6 +114,9 @@ class PlaceRepository {
         parentId: parentId,
         lastUsedAt: now,
         updatedAt: now,
+        nameAt: now,
+        parentAt: now,
+        deletedChangedAt: now,
       );
       await _db.into(_db.places).insert(place);
       return place;
@@ -126,11 +131,13 @@ class PlaceRepository {
       final place = await _liveOrThrow(id);
       final clash = await _liveSibling(place.parentId, key, exceptId: id);
       if (clash != null) throw PlaceNameTaken(cleaned, clash);
+      final now = _millis();
       await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
         PlacesCompanion(
           name: Value(cleaned),
           nameKey: Value(key),
-          updatedAt: Value(_millis()),
+          nameAt: Value(now),
+          updatedAt: Value(now),
         ),
       );
     });
@@ -152,8 +159,13 @@ class PlaceRepository {
     }
     final clash = await _liveSibling(parentId, place.nameKey, exceptId: id);
     if (clash != null) throw PlaceNameTaken(place.name, clash);
+    final now = _millis();
     await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
-      PlacesCompanion(parentId: Value(parentId), updatedAt: Value(_millis())),
+      PlacesCompanion(
+        parentId: Value(parentId),
+        parentAt: Value(now),
+        updatedAt: Value(now),
+      ),
     );
   });
 
@@ -169,13 +181,25 @@ class PlaceRepository {
       _db.items,
     )..where((t) => t.placeId.equals(id) & t.deletedAt.isNull())).get();
     await (_db.update(_db.places)..where((t) => t.parentId.equals(id))).write(
-      PlacesCompanion(parentId: Value(place.parentId), updatedAt: Value(now)),
+      PlacesCompanion(
+        parentId: Value(place.parentId),
+        parentAt: Value(now),
+        updatedAt: Value(now),
+      ),
     );
     await (_db.update(_db.items)..where((t) => t.placeId.equals(id))).write(
-      ItemsCompanion(placeId: Value(place.parentId), updatedAt: Value(now)),
+      ItemsCompanion(
+        placeId: Value(place.parentId),
+        placeAt: Value(now),
+        updatedAt: Value(now),
+      ),
     );
     await (_db.update(_db.places)..where((t) => t.id.equals(id))).write(
-      PlacesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      PlacesCompanion(
+        deletedAt: Value(now),
+        deletedChangedAt: Value(now),
+        updatedAt: Value(now),
+      ),
     );
     return PlaceRemoval(
       placeId: id,
@@ -192,7 +216,11 @@ class PlaceRepository {
     await (_db.update(
       _db.places,
     )..where((t) => t.id.equals(removal.placeId))).write(
-      PlacesCompanion(deletedAt: const Value(null), updatedAt: Value(now)),
+      PlacesCompanion(
+        deletedAt: const Value(null),
+        deletedChangedAt: Value(now),
+        updatedAt: Value(now),
+      ),
     );
     Expression<bool> stillAt(GeneratedColumn<String> column) =>
         removal.parentId == null
@@ -204,6 +232,7 @@ class PlaceRepository {
         .write(
           PlacesCompanion(
             parentId: Value(removal.placeId),
+            parentAt: Value(now),
             updatedAt: Value(now),
           ),
         );
@@ -212,6 +241,7 @@ class PlaceRepository {
         .write(
           ItemsCompanion(
             placeId: Value(removal.placeId),
+            placeAt: Value(now),
             updatedAt: Value(now),
           ),
         );

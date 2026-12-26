@@ -421,6 +421,9 @@ void main() {
             photoFile: Value('p$i.jpg'),
             createdAt: i,
             updatedAt: i,
+            nameAt: i,
+            placeAt: i,
+            deletedChangedAt: i,
           ),
       ]);
     });
