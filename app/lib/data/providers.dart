@@ -8,6 +8,7 @@ import 'item_repository.dart';
 import 'photo_source.dart';
 import 'photo_store.dart';
 import 'place_repository.dart';
+import 'shared_settings.dart';
 import 'stamp_clock.dart';
 import '../sync/account.dart';
 import '../sync/google_account.dart';
@@ -47,6 +48,13 @@ final placeRepositoryProvider = Provider<PlaceRepository>(
   (ref) => PlaceRepository(
     ref.watch(databaseProvider),
     stamps: ref.watch(stampClockProvider),
+  ),
+);
+
+final sharedSettingsProvider = Provider<SharedSettingsStore>(
+  (ref) => SharedSettingsStore(
+    ref.watch(databaseProvider),
+    ref.watch(stampClockProvider),
   ),
 );
 

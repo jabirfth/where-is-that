@@ -86,4 +86,25 @@ void main() {
     await settings.setAccount('a@example.com');
     expect(await settings.seen('state-b.json.gz'), 'md5-2');
   });
+
+  group('photo backup keys', () {
+    test('Wi-Fi only is on until switched off', () async {
+      expect(await settings.photoWifiOnly(), isTrue);
+      await settings.setPhotoWifiOnly(false);
+      expect(await settings.photoWifiOnly(), isFalse);
+      await settings.setPhotoWifiOnly(true);
+      expect(await settings.photoWifiOnly(), isTrue);
+    });
+
+    test('the photo problem and the cloud space read back', () async {
+      expect(await settings.photoProblem(), isNull);
+      expect(await settings.photoCloudBytes(), isNull);
+      await settings.setPhotoProblem(PhotoProblem.driveFull);
+      await settings.setPhotoCloudBytes(123456);
+      expect(await settings.photoProblem(), PhotoProblem.driveFull);
+      expect(await settings.photoCloudBytes(), 123456);
+      await settings.setPhotoProblem(null);
+      expect(await settings.photoProblem(), isNull);
+    });
+  });
 }

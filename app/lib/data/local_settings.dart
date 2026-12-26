@@ -13,6 +13,18 @@ enum SyncProblem {
   unknown,
 }
 
+/// Why photos are not moving; shown in Settings (specs/005-photo-sync/
+/// data-model.md, PhotoProblem).
+enum PhotoProblem {
+  offline,
+  waitingForWifi,
+  signInNeeded,
+  driveFull,
+  phoneFull,
+  damagedPhoto,
+  unknown,
+}
+
 /// Device-only state, never synced (specs/004-cloud-sync/data-model.md,
 /// LocalSettings).
 class LocalSettingsStore {
@@ -28,6 +40,9 @@ class LocalSettingsStore {
   static const _offerDismissed = 'offerDismissed';
   static const _uploadedHash = 'uploadedHash';
   static const _seenPrefix = 'seen:';
+  static const _photoWifiOnly = 'photoWifiOnly';
+  static const _photoProblem = 'photoProblem';
+  static const _photoCloudBytes = 'photoCloudBytes';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.localSettings,
@@ -99,4 +114,25 @@ class LocalSettingsStore {
 
   Future<void> setSeen(String fileName, String checksum) =>
       _set('$_seenPrefix$fileName', checksum);
+
+  /// Whether photos wait for an unmetered network; on by default.
+  Future<bool> photoWifiOnly() async => await _get(_photoWifiOnly) != 'false';
+
+  Future<void> setPhotoWifiOnly(bool on) => _set(_photoWifiOnly, '$on');
+
+  Future<PhotoProblem?> photoProblem() async {
+    final code = await _get(_photoProblem);
+    if (code == null) return null;
+    return PhotoProblem.values.asNameMap()[code] ?? PhotoProblem.unknown;
+  }
+
+  Future<void> setPhotoProblem(PhotoProblem? problem) =>
+      _set(_photoProblem, problem?.name);
+
+  /// Space used by photos in the cloud at the last listing.
+  Future<int?> photoCloudBytes() async =>
+      int.tryParse(await _get(_photoCloudBytes) ?? '');
+
+  Future<void> setPhotoCloudBytes(int bytes) =>
+      _set(_photoCloudBytes, '$bytes');
 }

@@ -23,13 +23,13 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
   - every other column is unchanged;
   - the foreign-key check is clean.
 - [X] T004 Implement `from3To4` in `app/lib/data/database.dart`. Done when T003 passes.
-- [ ] T005 [P] Write failing tests in `app/test/data/shared_settings_test.dart`, then implement `SharedSettingsStore` in `app/lib/data/shared_settings.dart`:
+- [X] T005 [P] Write failing tests in `app/test/data/shared_settings_test.dart`, then implement `SharedSettingsStore` in `app/lib/data/shared_settings.dart`:
   - `photoBackup` is off when there is no row;
   - `setPhotoBackup` stamps the change from `StampClock` (data-model.md `SharedSettings.at`);
   - `watchPhotoBackup` emits changes.
 
   Provide it in `app/lib/data/providers.dart`.
-- [ ] T006 [P] Write failing tests in `app/test/data/local_settings_test.dart` for the new keys `photoWifiOnly` (default true), `photoProblem` and `photoCloudBytes` (data-model.md, LocalSettings). Implement them in `app/lib/data/local_settings.dart`, with a `PhotoProblem` enum.
+- [X] T006 [P] Write failing tests in `app/test/data/local_settings_test.dart` for the new keys `photoWifiOnly` (default true), `photoProblem` and `photoCloudBytes` (data-model.md, LocalSettings). Implement them in `app/lib/data/local_settings.dart`, with a `PhotoProblem` enum.
 - [ ] T007 Write failing tests in `app/test/sync/sync_state_test.dart`:
   - `export` puts the shared settings into `Snapshot.settings`;
   - `apply` writes the merged settings and observes their stamps.
