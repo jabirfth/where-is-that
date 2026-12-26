@@ -159,7 +159,7 @@ Files and folders:
 
 Pushing to the repository is allowed by the user. A pre-commit hook (`.githooks/pre-commit`, with Gitleaks) refuses sensitive data.
 
-Still needed from you: approving the merge of increment 3 (pull request 8). The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
+Increment 3 merged 2026-12-26 in pull request 8. The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
 
 ## Verification
 
