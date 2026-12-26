@@ -182,7 +182,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 - [X] T037 [P] Check that the tap-count tests of increments 1 to 3 pass unchanged (SC-010), and that the whole suite passes with no network.
 - [X] T038 [P] Update `README.md` (photo backup: what is sent, Wi-Fi only, space, switching it off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
 - [X] T039 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 5. The only new permission must be `ACCESS_NETWORK_STATE`.
-- [ ] T040 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
+- [X] T040 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
 - [ ] T041 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
 
 ## Dependencies
