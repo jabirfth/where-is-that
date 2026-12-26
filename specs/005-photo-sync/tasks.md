@@ -30,12 +30,12 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
   Provide it in `app/lib/data/providers.dart`.
 - [X] T006 [P] Write failing tests in `app/test/data/local_settings_test.dart` for the new keys `photoWifiOnly` (default true), `photoProblem` and `photoCloudBytes` (data-model.md, LocalSettings). Implement them in `app/lib/data/local_settings.dart`, with a `PhotoProblem` enum.
-- [ ] T007 Write failing tests in `app/test/sync/sync_state_test.dart`:
+- [X] T007 Write failing tests in `app/test/sync/sync_state_test.dart`:
   - `export` puts the shared settings into `Snapshot.settings`;
   - `apply` writes the merged settings and observes their stamps.
 
   Add to `app/test/sync/two_devices_test.dart`: two phones that change `photoBackup` while offline converge on the later change.
-- [ ] T008 Implement the export and apply of shared settings in `app/lib/sync/sync_state.dart`. Done when T007 passes.
+- [X] T008 Implement the export and apply of shared settings in `app/lib/sync/sync_state.dart`. Done when T007 passes.
 - [ ] T009 [P] Write failing tests in `app/test/sync/photo_codec_test.dart`, then implement `CompressedPhoto` (private constructor) and `PhotoCheck.isUsable` in `app/lib/sync/photo_codec.dart`:
   - a JPEG with the right SHA-256 is usable;
   - a wrong hash, a truncated JPEG and bytes that are not an image are not.

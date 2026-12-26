@@ -3,6 +3,7 @@ import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/place_repository.dart';
+import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/snapshot.dart';
 import 'package:whereisthat/sync/sync_state.dart';
@@ -30,6 +31,47 @@ void main() {
 
   Future<Item> itemRow(String id) =>
       (db.select(db.items)..where((t) => t.id.equals(id))).getSingle();
+
+  group('shared settings', () {
+    test('export carries them, with their stamp', () async {
+      expect((await state.export('dev1')).settings, isEmpty);
+      await SharedSettingsStore(db, stamps).setPhotoBackup(true);
+      final row = await db.select(db.sharedSettings).getSingle();
+      final snapshot = await state.export('dev1');
+      expect(snapshot.settings, {
+        'photoBackup': SettingRecord(
+          key: 'photoBackup',
+          value: 'on',
+          at: row.at,
+        ),
+      });
+    });
+
+    test(
+      'apply writes the merged ones and moves the clock past them',
+      () async {
+        final far = stamps.next() + 1000000;
+        final local = await state.export('dev1');
+        await state.apply(
+          Snapshot(
+            device: 'dev1',
+            writtenAt: local.writtenAt,
+            places: local.places,
+            items: local.items,
+            settings: {
+              'photoBackup': SettingRecord(
+                key: 'photoBackup',
+                value: 'on',
+                at: far,
+              ),
+            },
+          ),
+        );
+        expect(await SharedSettingsStore(db, stamps).photoBackup(), isTrue);
+        expect(stamps.next(), greaterThan(far));
+      },
+    );
+  });
 
   group('export', () {
     test('reads every place, item and deletion', () async {

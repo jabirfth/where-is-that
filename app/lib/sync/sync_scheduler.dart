@@ -44,7 +44,13 @@ class SyncScheduler {
   void attach(AppDatabase db) {
     _subscriptions.add(
       db
-          .tableUpdates(TableUpdateQuery.onAllTables([db.items, db.places]))
+          .tableUpdates(
+            TableUpdateQuery.onAllTables([
+              db.items,
+              db.places,
+              db.sharedSettings,
+            ]),
+          )
           .listen((_) => onChanged()),
     );
     _lifecycle = AppLifecycleListener(onResume: onResumed);

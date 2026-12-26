@@ -2,6 +2,7 @@ import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/place_repository.dart';
+import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
 import 'package:whereisthat/sync/sync_state.dart';
@@ -24,6 +25,7 @@ class Phone {
     places = PlaceRepository(db, stamps: stamps);
     engine = SyncEngine(db: db, stamps: stamps, account: account);
     settings = LocalSettingsStore(db);
+    shared = SharedSettingsStore(db, stamps);
   }
 
   final AppDatabase db;
@@ -34,6 +36,7 @@ class Phone {
   late final PlaceRepository places;
   late final SyncEngine engine;
   late final LocalSettingsStore settings;
+  late final SharedSettingsStore shared;
 
   /// Everything the owner can see or that sync carries, without the
   /// device-only parts.

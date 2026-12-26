@@ -56,6 +56,23 @@ void main() {
     expect(await a.visibleState(), await b.visibleState());
   });
 
+  test(
+    'the photo backup choice is shared, and the later change wins',
+    () async {
+      await shared();
+      await a.shared.setPhotoBackup(true);
+      await syncUntilStable([a, b]);
+      expect(await b.shared.photoBackup(), isTrue);
+
+      // Both change it offline; B's change is the later one.
+      await a.shared.setPhotoBackup(false);
+      await b.shared.setPhotoBackup(true);
+      await syncUntilStable([a, b]);
+      expect(await a.shared.photoBackup(), isTrue);
+      expect(await b.shared.photoBackup(), isTrue);
+    },
+  );
+
   test('US3-3, US3-4: offline edits from both phones all arrive; a rename '
       'on A and a move on B both survive', () async {
     final s = await shared();
