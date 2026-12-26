@@ -7,6 +7,8 @@ import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/place_repository.dart';
+import 'package:whereisthat/data/shared_settings.dart';
+import 'package:whereisthat/data/stamp_clock.dart';
 
 import '../support/pump_app.dart';
 
@@ -77,6 +79,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> photoBackupOn(TestApp app) async {
+    await connected(app);
+    await SharedSettingsStore(
+      app.database,
+      StampClock(app.clock.call),
+    ).setPhotoBackup(true);
+  }
+
+  Future<void> tapPhotoSwitch(WidgetTester tester) async {
+    await openSettings(tester);
+    final photoSwitch = find.widgetWithText(SwitchListTile, 'Back up photos');
+    // On a small screen with large text the list builds it only on scroll.
+    await tester.scrollUntilVisible(
+      photoSwitch,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(photoSwitch);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+  }
+
   /// Cloud backup: each screen with the state it needs.
   final cloudScreens =
       <
@@ -110,6 +135,15 @@ void main() {
             await tester.tap(find.text('Disconnect'));
             await tester.pumpAndSettle();
           },
+        ),
+        'Settings, photo backup on': (photoBackupOn, openSettings),
+        'photo backup confirmation': (
+          connected,
+          (tester) => tapPhotoSwitch(tester),
+        ),
+        'stop photo backup confirmation': (
+          photoBackupOn,
+          (tester) => tapPhotoSwitch(tester),
         ),
         'item from another phone': (
           addRemoteItem,

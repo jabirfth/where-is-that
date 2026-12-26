@@ -172,16 +172,16 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 ## Phase 9: Polish and checks
 
-- [ ] T035 [P] Add `app/integration_test/photo_compress_test.dart`, to run on a phone with `flutter test integration_test`:
+- [X] T035 [P] Add `app/integration_test/photo_compress_test.dart`, to run on a phone with `flutter test integration_test`:
   - it writes a 4000×3000 JPEG with camera-like detail, and a 50 MP one;
   - it compresses them with `NativePhotoCompressor`;
   - it checks that the longest side is ≤ 1600, that there is no EXIF, and that each copy is at most one fifth of its original (SC-002).
 
   Run it on the owner's phone when it is connected, or leave it to the owner's checks.
-- [ ] T036 [P] Extend `app/test/features/accessibility_test.dart` to the photo backup section and both confirmations: light and dark contrast, the largest text on a small screen with every action reachable, and screen-reader labels.
-- [ ] T037 [P] Check that the tap-count tests of increments 1 to 3 pass unchanged (SC-010), and that the whole suite passes with no network.
-- [ ] T038 [P] Update `README.md` (photo backup: what is sent, Wi-Fi only, space, switching it off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
-- [ ] T039 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 5. The only new permission must be `ACCESS_NETWORK_STATE`.
+- [X] T036 [P] Extend `app/test/features/accessibility_test.dart` to the photo backup section and both confirmations: light and dark contrast, the largest text on a small screen with every action reachable, and screen-reader labels.
+- [X] T037 [P] Check that the tap-count tests of increments 1 to 3 pass unchanged (SC-010), and that the whole suite passes with no network.
+- [X] T038 [P] Update `README.md` (photo backup: what is sent, Wi-Fi only, space, switching it off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
+- [X] T039 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 5. The only new permission must be `ACCESS_NETWORK_STATE`.
 - [ ] T040 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
 - [ ] T041 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
 

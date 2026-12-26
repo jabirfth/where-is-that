@@ -2,7 +2,7 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development (version 0.4.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
+**Status**: early development (version 0.5.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
 
 ## Cloud backup (Android)
 
@@ -10,8 +10,17 @@ After your first item, the app offers to keep a copy in your Google Drive. Nothi
 
 - **What is copied**: items, their names and places, places and deletions, compressed on the phone before upload. The copy sits in a hidden folder of your Drive that only this app can see; the app cannot see your other files.
 - **What it gives you**: reinstall the app, or install it on a second phone, sign in with the same Google account, and your items come back. Two phones stay in step, even after changes made offline on both.
-- **Not copied yet**: photos. On another phone, an item shows a placeholder instead of its photo. Settings says so.
 - **Settings** shows the account, the time of the last backup and any problem, and has *Back up now* and *Disconnect*. Disconnecting keeps the copy in your Drive. To delete it, remove Where Is That from the apps connected to your Google Drive (Drive settings, *Manage apps*).
+
+## Photo backup (Android)
+
+Photos are not copied unless you switch on *Back up photos* in Settings, after connecting Google Drive. Until then, another phone shows a placeholder instead of the photo.
+
+- **What is sent**: a compressed copy of each photo (at most 1600 pixels on its longest side, without the location and camera details a photo file can hold), to the same hidden folder. The photos on your phone, and in your gallery, stay as they were taken.
+- **Space**: before you switch it on, the app says about how much of your Drive the photos on this phone will take. Settings then shows the photos left to send or to download, and the space they use.
+- **Wi-Fi only** (on by default): photos move only on Wi-Fi, not on mobile data or a phone hotspot. Your items and places still sync on any connection.
+- **Every phone**: the choice applies to every phone signed in to the same Google account. Each one downloads the photos it is missing, so a reinstalled app gets them back too.
+- **Switching it off**: phones stop sending and downloading photos. The photos already in your Drive are kept. When you delete an item, its photo is removed from your Drive about a day later, while photo backup is on.
 
 The app never uses Android's own backup. On iOS, cloud backup comes in a later version.
 
