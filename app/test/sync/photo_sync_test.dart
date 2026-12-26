@@ -281,4 +281,84 @@ void main() {
       expect(a.cloud.calls, isEmpty);
     });
   });
+
+  group('clean-up (User Story 5)', () {
+    final t0 = DateTime.utc(2026, 12, 26, 12);
+
+    Future<String> sentItem(PhotoPhone phone) async {
+      final id = await phone.record();
+      await phone.connect();
+      phone.cloud.now = t0;
+      await phone.sync.run();
+      expect(phone.cloud.photos, hasLength(1));
+      return id;
+    }
+
+    test('US5-1: the photo of an item deleted over 24 h ago goes', () async {
+      final id = await sentItem(a);
+      await a.items.delete(id);
+      await a.items.finishDelete(id);
+      a.cloud.now = t0.add(const Duration(hours: 25));
+      await a.sync.run();
+      expect(a.cloud.photos, isEmpty);
+      expect(a.sync.status.value.cloudBytes, 0);
+    });
+
+    test('a photo sent less than 24 h ago stays', () async {
+      final id = await sentItem(a);
+      await a.items.delete(id);
+      await a.items.finishDelete(id);
+      a.cloud.now = t0.add(const Duration(hours: 23));
+      await a.sync.run();
+      expect(a.cloud.photos, hasLength(1));
+    });
+
+    test('a photo whose item was deleted less than 24 h ago stays', () async {
+      final late = PhotoPhone(start: DateTime.utc(2026, 12, 28, 11));
+      addTearDown(late.close);
+      final id = await sentItem(late);
+      await late.items.delete(id);
+      late.cloud.now = DateTime.utc(2026, 12, 28, 12);
+      await late.sync.run();
+      expect(late.cloud.photos, hasLength(1));
+      late.cloud.now = DateTime.utc(2026, 12, 29, 12);
+      await late.sync.run();
+      expect(late.cloud.photos, isEmpty);
+    });
+
+    test('US5-2: an item brought back with undo keeps its photo', () async {
+      final id = await sentItem(a);
+      await a.items.delete(id);
+      await a.items.undoDelete(id);
+      a.cloud.now = t0.add(const Duration(days: 3));
+      await a.sync.run();
+      expect(a.cloud.photos, hasLength(1));
+    });
+
+    test('a photo no item mentions stays until it is 24 h old', () async {
+      await a.connect();
+      final bytes = fakeJpeg(800, 600);
+      a.cloud.photos['stranger'] = StoredPhoto(
+        bytes,
+        sha256.convert(bytes).toString(),
+        t0,
+      );
+      a.cloud.now = t0.add(const Duration(hours: 2));
+      await a.sync.run();
+      expect(a.cloud.photos, contains('stranger'));
+      a.cloud.now = t0.add(const Duration(hours: 25));
+      await a.sync.run();
+      expect(a.cloud.photos, isEmpty);
+    });
+
+    test('with photo backup off, nothing is deleted', () async {
+      final id = await sentItem(a);
+      await a.items.delete(id);
+      await a.items.finishDelete(id);
+      await a.shared.setPhotoBackup(false);
+      a.cloud.now = t0.add(const Duration(days: 3));
+      await a.sync.run();
+      expect(a.cloud.photos, hasLength(1));
+    });
+  });
 }

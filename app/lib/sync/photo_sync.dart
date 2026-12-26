@@ -213,6 +213,10 @@ class PhotoSync {
       final fetchProblem = await _fetch(store, toFetch, listed);
       problem ??= fetchProblem;
     }
+    if (problem != PhotoProblem.offline &&
+        problem != PhotoProblem.signInNeeded) {
+      await _cleanUp(store, listed);
+    }
     await _problem(problem);
   }
 
@@ -260,6 +264,43 @@ class PhotoSync {
       );
     }
     return null;
+  }
+
+  /// How long a photo stays after it was sent, and after its item was
+  /// deleted (research.md, "Deleting photos from the cloud").
+  static const keepFor = Duration(hours: 24);
+
+  /// Deletes the cloud photos that no item needs any more (FR-015).
+  Future<void> _cleanUp(
+    CloudStore store,
+    Map<String, CloudPhoto> listed,
+  ) async {
+    final now = _now().toUtc();
+    final recent = now.subtract(keepFor).millisecondsSinceEpoch;
+    final rows = await _db.select(_db.items).get();
+    final needed = {
+      for (final row in rows)
+        if (row.photoId != null &&
+            (row.deletedAt == null || row.deletedChangedAt > recent))
+          row.photoId!,
+    };
+    for (final photo in [...listed.values]) {
+      if (needed.contains(photo.photoId)) continue;
+      if (now.difference(photo.createdAt) < keepFor) continue;
+      if (!await _allowed()) return;
+      try {
+        await store.deletePhoto(photo.photoId);
+      } on CloudFailure {
+        return; // Tried again at the next pass.
+      }
+      listed.remove(photo.photoId);
+      _update(
+        (s) => s.copyWith(cloudBytes: () => (s.cloudBytes ?? 0) - photo.size),
+      );
+    }
+    await _settings.setPhotoCloudBytes(
+      listed.values.fold(0, (sum, photo) => sum + photo.size),
+    );
   }
 
   /// Fetches [toFetch] in order. Returns the problem that stopped it, or

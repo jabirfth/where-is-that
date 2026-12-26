@@ -147,13 +147,13 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 5 in [spec.md](./spec.md).
 
-- [ ] T030 [US5] Write failing tests in `app/test/sync/photo_sync_test.dart`, following the rules in [data-model.md](./data-model.md), "Needed":
+- [X] T030 [US5] Write failing tests in `app/test/sync/photo_sync_test.dart`, following the rules in [data-model.md](./data-model.md), "Needed":
   - US5-1: a photo whose item was deleted more than 24 hours ago, and uploaded more than 24 hours ago, is deleted;
   - US5-2: undo within the window keeps it;
   - a photo whose item was deleted less than 24 hours ago is kept;
   - a photo no record mentions is kept until it is 24 hours old;
   - US5-3: phone B never fetches the photo of a deleted item.
-- [ ] T031 [US5] Implement the clean-up step in `app/lib/sync/photo_sync.dart`. Done when T030 passes.
+- [X] T031 [US5] Implement the clean-up step in `app/lib/sync/photo_sync.dart`. Done when T030 passes.
 
 ## Phase 8: User Story 6 - Problems never cost a photo (P1)
 
