@@ -46,14 +46,14 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
   Then write `NativePhotoCompressor` (header read with `ui.ImageDescriptor`, `keepExif: false`, quality 80), and a `FakeCompressor` in `app/test/support/fakes.dart` that returns a small valid JPEG and records each call.
 - [X] T011 [P] Add `Device`, `ChannelDevice` and `FakeDevice` (`app/lib/sync/device.dart`, `app/test/support/fakes.dart`). Add the `com.ilfaitout.whereisthat/device` channel (`isUnmetered`, `freeBytes`) to `app/android/app/src/main/kotlin/com/ilfaitout/whereisthat/MainActivity.kt`, and `ACCESS_NETWORK_STATE` to `app/android/app/src/main/AndroidManifest.xml`. `ChannelDevice` must answer "metered, 0 bytes" when the channel is missing (iOS), so nothing is transferred there.
-- [ ] T012 Add `CloudPhoto` and the photo methods to `app/lib/sync/cloud_store.dart`. Extend `FakeStore` in `app/test/support/fake_store.dart` to hold photos with their SHA-256 and creation time. Its faults: fail, cut an upload short (nothing stored), return damaged bytes, report a full Drive. It records every photo write.
-- [ ] T013 Write failing `MockClient` tests in `app/test/sync/drive_store_test.dart`:
+- [X] T012 Add `CloudPhoto` and the photo methods to `app/lib/sync/cloud_store.dart`. Extend `FakeStore` in `app/test/support/fake_store.dart` to hold photos with their SHA-256 and creation time. Its faults: fail, cut an upload short (nothing stored), return damaged bytes, report a full Drive. It records every photo write.
+- [X] T013 Write failing `MockClient` tests in `app/test/sync/drive_store_test.dart`:
   - `writePhoto` creates `photo-<id>.jpg` in `appDataFolder`, with `sha256` and `v` in `appProperties`;
   - `listPhotos` sends `q: name contains 'photo-'`, pages, and reads size, md5, createdTime and `appProperties`;
   - `list` now sends `q: name contains 'state-'`;
   - `readPhoto` and `deletePhoto` work by ID;
   - errors map to `CloudFailure`, as before.
-- [ ] T014 Implement the photo methods and filtered listings in `app/lib/sync/drive_store.dart`. Done when T013 passes.
+- [X] T014 Implement the photo methods and filtered listings in `app/lib/sync/drive_store.dart`. Done when T013 passes.
 - [ ] T015 [P] Write failing tests in `app/test/data/photo_store_test.dart`, then add `saveCopy(photoId, bytes)` to `PhotoStore` and `FilePhotoStore` in `app/lib/data/photo_store.dart`:
   - it writes `<photoId>.jpg` and its thumbnail under temporary names and renames them only when both are complete;
   - on failure, no file is left.
