@@ -36,10 +36,10 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
   Add to `app/test/sync/two_devices_test.dart`: two phones that change `photoBackup` while offline converge on the later change.
 - [X] T008 Implement the export and apply of shared settings in `app/lib/sync/sync_state.dart`. Done when T007 passes.
-- [ ] T009 [P] Write failing tests in `app/test/sync/photo_codec_test.dart`, then implement `CompressedPhoto` (private constructor) and `PhotoCheck.isUsable` in `app/lib/sync/photo_codec.dart`:
+- [X] T009 [P] Write failing tests in `app/test/sync/photo_codec_test.dart`, then implement `CompressedPhoto` (private constructor) and `PhotoCheck.isUsable` in `app/lib/sync/photo_codec.dart`:
   - a JPEG with the right SHA-256 is usable;
   - a wrong hash, a truncated JPEG and bytes that are not an image are not.
-- [ ] T010 [P] Write failing tests for the pure size calculation, then implement it in `app/lib/sync/photo_codec.dart`. From the original width and height, it gives the `minWidth`/`minHeight` and the `inSampleSize` to pass to the plugin ([research.md](./research.md), "Compressing a photo"):
+- [X] T010 [P] Write failing tests for the pure size calculation, then implement it in `app/lib/sync/photo_codec.dart`. From the original width and height, it gives the `minWidth`/`minHeight` and the `inSampleSize` to pass to the plugin ([research.md](./research.md), "Compressing a photo"):
   - 4000×3000, 3000×4000, 4000×2250, 1200×900 and 50 MP: longest output side ≤ 1600;
   - small photos are not enlarged;
   - the sample size keeps the short side above its target.

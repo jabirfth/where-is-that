@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/thumbnailer.dart';
+import 'package:whereisthat/sync/photo_codec.dart';
+
+import 'jpeg.dart';
 
 /// Camera and gallery that answer at once, as told by the test.
 class FakePhotoSource implements PhotoSource {
@@ -85,4 +88,21 @@ class TickingClock {
   DateTime _now;
 
   DateTime call() => _now = _now.add(const Duration(seconds: 1));
+}
+
+/// Returns a small JPEG-shaped copy for each photo and records each call;
+/// the original is only read.
+class FakeCompressor implements PhotoCompressor {
+  final compressed = <String>[];
+  bool fail = false;
+
+  @override
+  Future<CompressedPhoto> compress(File original) async {
+    if (fail) throw const DamagedPhoto('the photo could not be compressed');
+    final bytes = await original.readAsBytes();
+    compressed.add(original.path);
+    return CompressedPhoto.fromJpeg(
+      fakeJpeg(1600, 1200, seed: Object.hashAll(bytes.take(64))),
+    );
+  }
 }
