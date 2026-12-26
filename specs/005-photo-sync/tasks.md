@@ -111,8 +111,8 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
   - a transfer error (MD5 wrong) is retried later and the cloud copy is not deleted;
   - FR-003: with photo backup off, nothing is fetched.
 - [X] T024 [US2] Implement fetching in `app/lib/sync/photo_sync.dart`, and set `photoFile`/`photoIsCopy` through a small method in `app/lib/data/item_repository.dart`. Done when T023 passes.
-- [ ] T025 [P] [US2] Write failing tests in `app/test/sync/sync_scheduler_test.dart` for the 30 s tick: it runs while the app is on screen and connected, and stops when paused or disconnected. Then implement it in `app/lib/sync/sync_scheduler.dart`.
-- [ ] T026 [US2] Add to `app/test/sync/two_devices_test.dart`:
+- [X] T025 [P] [US2] Write failing tests in `app/test/sync/sync_scheduler_test.dart` for the 30 s tick: it runs while the app is on screen and connected, and stops when paused or disconnected. Then implement it in `app/lib/sync/sync_scheduler.dart`.
+- [X] T026 [US2] Add to `app/test/sync/photo_two_phones_test.dart`:
   - US2-1 and SC-004: an item recorded on A, with both phones ticking, shows its photo on B within 2 minutes of simulated time;
   - US2-3: B's copy is the compressed one, and A's original is unchanged.
 
@@ -122,7 +122,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 
 **Independent Test**: User Story 3 in [spec.md](./spec.md).
 
-- [ ] T027 [US3] Add tests to `app/test/sync/two_devices_test.dart`, then fix anything they find in `app/lib/sync/photo_sync.dart`:
+- [X] T027 [US3] Add tests to `app/test/sync/photo_two_phones_test.dart`, then fix anything they find in `app/lib/sync/photo_sync.dart`:
   - US3-1, FR-016: a new phone on the same cloud has all items after its first sync, before any photo fetch;
   - US3-2: items are usable while photos are still to fetch;
   - US3-3: after all fetches, the new phone has written no photo.

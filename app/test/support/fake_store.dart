@@ -141,9 +141,13 @@ class FakeStore implements CloudStore {
     ];
   }
 
+  /// While set, photo downloads wait for it.
+  Completer<void>? holdPhotoReads;
+
   @override
   Future<Uint8List> readPhoto(String photoId) async {
     calls.add('readPhoto:$photoId');
+    await holdPhotoReads?.future;
     _maybeFail('readPhoto');
     final photo = photos[photoId];
     if (photo == null) {
