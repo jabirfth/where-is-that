@@ -338,10 +338,6 @@
   "@cancel": {
     "description": "Button that closes a question without doing anything"
   },
-  "cloudPhotosNote": "Photos stay on this phone. They are not copied to the cloud in this version, so other phones show a placeholder.",
-  "@cloudPhotosNote": {
-    "description": "Note in Settings that photos are not synced"
-  },
   "cloudDeleteWarning": "Removing Where Is That from the apps connected to your Google Drive (Google Drive settings, Manage apps) deletes the cloud copy. Your items on this phone stay.",
   "@cloudDeleteWarning": {
     "description": "Warning in Settings about the action that deletes the cloud copy"
@@ -387,5 +383,179 @@
         "example": "Spare keys"
       }
     }
+  },
+  "photoBackup": "Photo backup",
+  "@photoBackup": {
+    "description": "Heading of the photo backup section in Settings"
+  },
+  "photoBackupSwitch": "Back up photos",
+  "@photoBackupSwitch": {
+    "description": "Switch in Settings that turns photo backup on or off for every phone"
+  },
+  "photoConnectFirst": "Connect Google Drive first to back up your photos.",
+  "@photoConnectFirst": {
+    "description": "Shown in Settings when photo backup cannot be turned on yet"
+  },
+  "photoOff": "Off. Photos stay on this phone.",
+  "@photoOff": {
+    "description": "State of photo backup when it is off"
+  },
+  "photoChecking": "Checking photos…",
+  "@photoChecking": {
+    "description": "State of photo backup before the first listing"
+  },
+  "photoAllBackedUp": "All photos backed up",
+  "@photoAllBackedUp": {
+    "description": "State of photo backup when nothing is left to send"
+  },
+  "photoLeftToSend": "{count, plural, =1{1 photo left to send} other{{count} photos left to send}}",
+  "@photoLeftToSend": {
+    "description": "Number of photos of this phone not yet in the cloud",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "photoToFetch": "{count, plural, =1{1 photo to download} other{{count} photos to download}}",
+  "@photoToFetch": {
+    "description": "Number of photos in the cloud not yet on this phone",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "photoWaitingForWifi": "Waiting for Wi-Fi to move photos",
+  "@photoWaitingForWifi": {
+    "description": "State of photo backup on mobile data with Wi-Fi only on"
+  },
+  "photoSpaceUsed": "Photos use {size} in Google Drive",
+  "@photoSpaceUsed": {
+    "description": "Space used by photos in the cloud",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "120 MB"
+      }
+    }
+  },
+  "photoWifiOnly": "Wi-Fi only",
+  "@photoWifiOnly": {
+    "description": "Switch in Settings: photos move only on Wi-Fi"
+  },
+  "photoWifiOnlyDetail": "Send and download photos only on Wi-Fi, not on mobile data or a phone hotspot",
+  "@photoWifiOnlyDetail": {
+    "description": "Explanation of the Wi-Fi only switch"
+  },
+  "photoOnTitle": "Back up photos?",
+  "@photoOnTitle": {
+    "description": "Title of the confirmation before photo backup is turned on"
+  },
+  "photoOnEstimating": "Estimating the space needed…",
+  "@photoOnEstimating": {
+    "description": "Shown while the confirmation measures the photos"
+  },
+  "photoOnSpace": "About {size} of your Google Drive, for the photos on this phone.",
+  "@photoOnSpace": {
+    "description": "Estimated space in the confirmation",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "80 MB"
+      }
+    }
+  },
+  "photoOnBody": "Photos are compressed on this phone before they are sent; the photos on this phone stay as they are. This choice applies to every phone signed in to this Google account. Photos are sent on Wi-Fi only; you can change that in Settings.",
+  "@photoOnBody": {
+    "description": "Body of the confirmation before photo backup is turned on"
+  },
+  "photoOnConfirm": "Back up photos",
+  "@photoOnConfirm": {
+    "description": "Button that confirms photo backup"
+  },
+  "photoOffTitle": "Stop backing up photos?",
+  "@photoOffTitle": {
+    "description": "Title of the confirmation before photo backup is turned off"
+  },
+  "photoOffBody": "Every phone signed in to this Google account stops sending and downloading photos. The photos already in your Google Drive are kept, and photos already downloaded stay on each phone.",
+  "@photoOffBody": {
+    "description": "Body of the confirmation before photo backup is turned off"
+  },
+  "photoOffConfirm": "Stop",
+  "@photoOffConfirm": {
+    "description": "Button that turns photo backup off"
+  },
+  "sizeMegabytes": "{size} MB",
+  "@sizeMegabytes": {
+    "description": "A size in megabytes",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "12"
+      }
+    }
+  },
+  "sizeGigabytes": "{size} GB",
+  "@sizeGigabytes": {
+    "description": "A size in gigabytes",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "1.2"
+      }
+    }
+  },
+  "photoProblemOffline": "No connection: photos move when the phone is online.",
+  "@photoProblemOffline": {
+    "description": "Photo problem: no network"
+  },
+  "photoProblemPhoneFull": "This phone is almost full: photos are not downloaded until space is freed.",
+  "@photoProblemPhoneFull": {
+    "description": "Photo problem: phone storage full"
+  },
+  "photoProblemDamaged": "A photo in the cloud was damaged and removed; the phone that took it sends it again.",
+  "@photoProblemDamaged": {
+    "description": "Photo problem: damaged cloud photo"
+  },
+  "photoProblemUnknown": "The last photo transfer did not complete. It will be tried again.",
+  "@photoProblemUnknown": {
+    "description": "Photo problem: anything else"
+  },
+  "photoOfferTitle": "Photos in Google Drive",
+  "@photoOfferTitle": {
+    "description": "Title of the home card offering to download the photos in Drive while photo backup is off"
+  },
+  "photoOfferBody": "{count, plural, =1{Google Drive holds 1 photo of your items from earlier, about {size}. Download it to this phone?} other{Google Drive holds {count} photos of your items from earlier, about {size}. Download them to this phone?}} Photo backup stays off: nothing is sent.",
+  "@photoOfferBody": {
+    "description": "Body of the download offer card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "size": {
+        "type": "String",
+        "example": "4 MB"
+      }
+    }
+  },
+  "photoOfferWifi": "Photos download on Wi-Fi only, as set in Settings.",
+  "@photoOfferWifi": {
+    "description": "Download offer card, when this phone moves photos on Wi-Fi only"
+  },
+  "photoOfferDecline": "No, thanks",
+  "@photoOfferDecline": {
+    "description": "Declines the download offer for good on this phone"
+  },
+  "photoOfferAccept": "Download",
+  "@photoOfferAccept": {
+    "description": "Accepts the download offer"
+  },
+  "photoDownloading": "Off. Downloading the photos from Google Drive; nothing is sent.",
+  "@photoDownloading": {
+    "description": "State of photo backup when it is off and the owner accepted the download offer"
   }
 }

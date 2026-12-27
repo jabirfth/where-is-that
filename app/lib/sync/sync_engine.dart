@@ -10,6 +10,7 @@ import 'account.dart';
 import 'cloud_store.dart';
 import 'codec.dart';
 import 'merge.dart';
+import 'photo_sync.dart';
 import 'snapshot.dart';
 import 'sync_state.dart';
 
@@ -86,6 +87,7 @@ class SyncEngine {
     required StampClock stamps,
     required Account account,
     this._now = DateTime.now,
+    this._photos,
   }) : _account = account,
        _stamps = stamps,
        _settings = LocalSettingsStore(db),
@@ -98,6 +100,9 @@ class SyncEngine {
   final LocalSettingsStore _settings;
   final SyncState _state;
   final ValueNotifier<SyncStatus> _status;
+
+  /// Photo transfers, started after each sync and never awaited by it.
+  final PhotoSync? _photos;
 
   Future<SyncResult>? _running;
   bool _again = false;
@@ -165,6 +170,7 @@ class SyncEngine {
 
   /// Stops syncing on this phone. Local data and the cloud copy stay.
   Future<void> disconnect() async {
+    _photos?.stop();
     await _running;
     await _account.signOut();
     await _settings.setAccount(null);
@@ -198,6 +204,8 @@ class SyncEngine {
       final problem = await _sync();
       await _settings.setLastSyncAt(_now().toUtc().millisecondsSinceEpoch);
       await _finish(problem);
+      // Photos move after the state files, without holding them up.
+      unawaited(_photos?.run());
       return SyncResult.done;
     } on CloudFailure catch (failure) {
       await _finish(switch (failure.kind) {

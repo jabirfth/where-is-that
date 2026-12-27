@@ -1,13 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:whereisthat/app.dart';
 import 'package:whereisthat/data/database.dart';
+import 'package:whereisthat/data/providers.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/place_repository.dart';
+import 'package:whereisthat/data/shared_settings.dart';
+import 'package:whereisthat/data/stamp_clock.dart';
 
+import '../support/fake_store.dart';
 import '../support/pump_app.dart';
 
 void main() {
@@ -77,6 +85,53 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> photoBackupOn(TestApp app) async {
+    await connected(app);
+    await SharedSettingsStore(
+      app.database,
+      StampClock(app.clock.call),
+    ).setPhotoBackup(true);
+  }
+
+  Future<void> tapPhotoSwitch(WidgetTester tester) async {
+    await openSettings(tester);
+    final photoSwitch = find.widgetWithText(SwitchListTile, 'Back up photos');
+    // On a small screen with large text the list builds it only on scroll.
+    await tester.scrollUntilVisible(
+      photoSwitch,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(photoSwitch);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+  }
+
+  /// Connected with photo backup off, the items' photos only in Drive: a
+  /// reinstalled app (FR-022).
+  Future<void> photosInDrive(TestApp app) async {
+    await connected(app);
+    for (final row in await app.database.select(app.database.items).get()) {
+      app.account.cloud.photos[row.photoId!] = StoredPhoto(
+        Uint8List.fromList(List.filled(1024, 1)),
+        'unused',
+        DateTime.utc(2026, 12, 20),
+      );
+    }
+    await app.database
+        .update(app.database.items)
+        .write(const ItemsCompanion(photoFile: Value(null)));
+  }
+
+  /// A photo pass, as after a sync.
+  Future<void> photoPass(WidgetTester tester) async {
+    await ProviderScope.containerOf(tester.element(find.byType(WhereIsThatApp)))
+        .read(photoSyncProvider)
+        .run();
+    await tester.pumpAndSettle();
+  }
+
   /// Cloud backup: each screen with the state it needs.
   final cloudScreens =
       <
@@ -109,6 +164,43 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.text('Disconnect'));
             await tester.pumpAndSettle();
+          },
+        ),
+        'Settings, photo backup on': (photoBackupOn, openSettings),
+        'photo backup confirmation': (
+          connected,
+          (tester) => tapPhotoSwitch(tester),
+        ),
+        'stop photo backup confirmation': (
+          photoBackupOn,
+          (tester) => tapPhotoSwitch(tester),
+        ),
+        'photo download offer': (
+          photosInDrive,
+          (tester) async {
+            await photoPass(tester);
+            expect(find.text('Photos in Google Drive'), findsOneWidget);
+          },
+        ),
+        'Settings, downloading photos': (
+          (app) async {
+            await photosInDrive(app);
+            app.device.unmetered = false;
+            await LocalSettingsStore(app.database)
+                .setPhotoOffer(PhotoOfferAnswer.accepted);
+          },
+          (tester) async {
+            await photoPass(tester);
+            await openSettings(tester);
+            // On a small screen with large text the list builds it only on
+            // scroll.
+            await tester.scrollUntilVisible(
+              find.widgetWithText(SwitchListTile, 'Wi-Fi only'),
+              200,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+            expect(find.textContaining('Downloading the photos'), findsWidgets);
           },
         ),
         'item from another phone': (

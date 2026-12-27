@@ -59,7 +59,7 @@ void main() {
     tester,
   ) async {
     await openSettings(tester);
-    expect(find.textContaining('Photos stay on this phone'), findsOneWidget);
+    expect(find.textContaining('back up your photos'), findsOneWidget);
     expect(
       find.textContaining('apps connected to your Google Drive'),
       findsOneWidget,

@@ -36,6 +36,7 @@ void main() {
       scheduler.onStart();
       async.flushMicrotasks();
       expect(syncs, [Duration.zero]);
+      scheduler.onPaused(); // No ticks while away.
       async.elapse(const Duration(minutes: 1));
       scheduler.onResumed();
       async.flushMicrotasks();
@@ -82,6 +83,32 @@ void main() {
       }
       async.elapse(const Duration(minutes: 10));
       expect(syncs, hasLength(lessThanOrEqualTo(2)));
+      scheduler.dispose();
+    });
+  });
+
+  test('a pending change syncs as soon as the app leaves the screen', () {
+    // Android may freeze the app once it is away, and the owner may
+    // uninstall it: the change must not wait for its quiet time.
+    fakeAsync((async) {
+      setUpScheduler(async);
+      scheduler.onChanged();
+      async.elapse(const Duration(seconds: 10));
+      scheduler.onPaused();
+      async.flushMicrotasks();
+      expect(syncs, [const Duration(seconds: 10)]);
+      async.elapse(const Duration(minutes: 10));
+      expect(syncs, hasLength(1));
+      scheduler.dispose();
+    });
+  });
+
+  test('leaving the screen with nothing pending does not sync', () {
+    fakeAsync((async) {
+      setUpScheduler(async);
+      scheduler.onPaused();
+      async.elapse(const Duration(minutes: 1));
+      expect(syncs, isEmpty);
       scheduler.dispose();
     });
   });
@@ -133,6 +160,68 @@ void main() {
       scheduler.dispose();
       async.elapse(const Duration(minutes: 10));
       expect(syncs, isEmpty);
+    });
+  });
+
+  group('30 s tick while on screen (specs/005-photo-sync, SC-004)', () {
+    test('syncs every 30 s after start, and stops when the app leaves', () {
+      fakeAsync((async) {
+        setUpScheduler(async);
+        scheduler.onStart();
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 95));
+        expect(syncs, [
+          Duration.zero,
+          const Duration(seconds: 30),
+          const Duration(seconds: 60),
+          const Duration(seconds: 90),
+        ]);
+        scheduler.onPaused();
+        async.elapse(const Duration(minutes: 5));
+        expect(syncs, hasLength(4));
+
+        scheduler.onResumed();
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 31));
+        expect(syncs, hasLength(6));
+        scheduler.dispose();
+      });
+    });
+
+    test('does nothing when not connected', () {
+      fakeAsync((async) {
+        setUpScheduler(async);
+        connected = false;
+        scheduler.onStart();
+        async.elapse(const Duration(minutes: 2));
+        expect(syncs, isEmpty);
+        scheduler.dispose();
+      });
+    });
+
+    test('leaves a pending change to its own quiet time', () {
+      fakeAsync((async) {
+        setUpScheduler(async);
+        scheduler.onStart();
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 20));
+        scheduler.onChanged(); // Due at 80 s.
+        async.elapse(const Duration(seconds: 61));
+        // The ticks at 30 s and 60 s were skipped; the change synced at 80 s.
+        expect(syncs, [Duration.zero, const Duration(seconds: 80)]);
+        scheduler.dispose();
+      });
+    });
+
+    test('stops on dispose', () {
+      fakeAsync((async) {
+        setUpScheduler(async);
+        scheduler.onStart();
+        async.flushMicrotasks();
+        scheduler.dispose();
+        async.elapse(const Duration(minutes: 2));
+        expect(syncs, [Duration.zero]);
+      });
     });
   });
 }

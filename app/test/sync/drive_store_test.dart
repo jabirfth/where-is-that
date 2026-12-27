@@ -8,6 +8,9 @@ import 'package:http/testing.dart';
 import 'package:whereisthat/sync/cloud_store.dart';
 import 'package:whereisthat/sync/codec.dart';
 import 'package:whereisthat/sync/drive_store.dart';
+import 'package:whereisthat/sync/photo_codec.dart';
+
+import '../support/jpeg.dart';
 
 void main() {
   http.Response json(Object body, [int status = 200]) => http.Response(
@@ -54,6 +57,9 @@ void main() {
       expect(r.method, 'GET');
       expect(r.url.path, '/drive/v3/files');
       expect(r.url.queryParameters['spaces'], 'appDataFolder');
+      // Photos are listed apart, so a sync of items does not page
+      // through them (specs/005-photo-sync/research.md).
+      expect(r.url.queryParameters['q'], "name contains 'state-'");
     }
     expect(requests.last.url.queryParameters['pageToken'], 'two');
   });
@@ -122,6 +128,137 @@ void main() {
     );
     expect(await store.read('state-b.json.gz'), bytes);
     expect(requests.last.url.path, '/drive/v3/files/id9');
+  });
+
+  group('photos', () {
+    test('listPhotos pages through photo files, with their hash', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          final page = request.url.queryParameters['pageToken'];
+          return json({
+            if (page == null) 'nextPageToken': 'two',
+            'files': [
+              {
+                'id': page == null ? 'f1' : 'f2',
+                'name': page == null ? 'photo-p1.jpg' : 'photo-p2.jpg',
+                'md5Checksum': 'm',
+                'size': '300000',
+                'createdTime': '2026-12-26T10:00:00.000Z',
+                'appProperties': {
+                  'sha256': page == null ? 'h1' : 'h2',
+                  'v': '1',
+                },
+              },
+            ],
+          });
+        }),
+      );
+      final photos = await store.listPhotos();
+      expect(photos.map((p) => p.photoId), ['p1', 'p2']);
+      expect(photos.first.size, 300000);
+      expect(photos.first.md5, 'm');
+      expect(photos.first.sha256, 'h1');
+      expect(photos.first.createdAt, DateTime.utc(2026, 12, 26, 10));
+      for (final r in requests) {
+        expect(r.url.queryParameters['spaces'], 'appDataFolder');
+        expect(r.url.queryParameters['q'], "name contains 'photo-'");
+        expect(r.url.queryParameters['pageSize'], '1000');
+        expect(r.url.queryParameters['fields'], contains('appProperties'));
+        expect(r.url.queryParameters['fields'], contains('createdTime'));
+      }
+    });
+
+    test('a photo without its hash is listed with none', () async {
+      final store = DriveStore(
+        MockClient(
+          (_) async => json({
+            'files': [
+              {
+                'id': 'f1',
+                'name': 'photo-p1.jpg',
+                'md5Checksum': 'm',
+                'size': '1',
+                'createdTime': '2026-12-26T10:00:00.000Z',
+              },
+            ],
+          }),
+        ),
+      );
+      expect((await store.listPhotos()).single.sha256, isNull);
+    });
+
+    test('writePhoto creates a JPEG in the app folder with its hash', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          return json({'id': 'new'});
+        }),
+      );
+      final photo = CompressedPhoto.fromJpeg(fakeJpeg(1600, 1200));
+      await store.writePhoto('p1', photo);
+      final upload = requests.single;
+      expect(upload.method, 'POST');
+      expect(upload.url.path, '/upload/drive/v3/files');
+      expect(upload.body, contains('"photo-p1.jpg"'));
+      expect(upload.body, contains('"appDataFolder"'));
+      expect(upload.body, contains('"sha256":"${photo.sha256}"'));
+      expect(upload.body, contains('"v":"1"'));
+      expect(upload.body, contains('image/jpeg'));
+      expect(upload.body, contains(base64.encode(photo.bytes)));
+    });
+
+    test('readPhoto and deletePhoto find the file by its photo id', () async {
+      final bytes = fakeJpeg(10, 10);
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.url.queryParameters['alt'] == 'media') {
+            return http.Response.bytes(
+              bytes,
+              200,
+              headers: {'content-type': 'image/jpeg'},
+            );
+          }
+          if (request.method == 'DELETE') return http.Response('', 204);
+          return json({
+            'files': [
+              {
+                'id': 'f7',
+                'name': 'photo-p7.jpg',
+                'md5Checksum': 'm',
+                'size': '1',
+                'createdTime': '2026-12-26T10:00:00.000Z',
+              },
+            ],
+          });
+        }),
+      );
+      expect(await store.readPhoto('p7'), bytes);
+      expect(requests.last.url.path, '/drive/v3/files/f7');
+      await store.deletePhoto('p7');
+      expect(requests.last.method, 'DELETE');
+      expect(requests.last.url.path, '/drive/v3/files/f7');
+    });
+
+    test('a full Drive refuses a photo with driveFull', () async {
+      final store = DriveStore(
+        MockClient((_) async => error(403, 'storageQuotaExceeded')),
+      );
+      await expectLater(
+        store.writePhoto('p1', CompressedPhoto.fromJpeg(fakeJpeg(8, 8))),
+        throwsA(
+          isA<CloudFailure>().having(
+            (f) => f.kind,
+            'kind',
+            CloudFailureKind.driveFull,
+          ),
+        ),
+      );
+    });
   });
 
   group('errors become CloudFailure', () {

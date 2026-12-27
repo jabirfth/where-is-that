@@ -234,6 +234,23 @@ class ItemRepository {
     updatedAt: Value(now),
   );
 
+  /// Gives [id] the photo copy [photoFile], fetched from the cloud. Changes
+  /// no synced detail, so no stamp. Returns false, changing nothing, when
+  /// the item has a photo already or its delete is final.
+  Future<bool> attachFetchedPhoto(String id, String photoFile) async {
+    final changed =
+        await (_db.update(_db.items)..where(
+              (t) => t.id.equals(id) & t.photoFile.isNull() & t.purged.not(),
+            ))
+            .write(
+              ItemsCompanion(
+                photoFile: Value(photoFile),
+                photoIsCopy: const Value(true),
+              ),
+            );
+    return changed > 0;
+  }
+
   /// Makes a delete final: removes the photo and clears the record, which
   /// stays as a deletion marker. Does nothing if the item was brought back.
   Future<void> finishDelete(String id) async {

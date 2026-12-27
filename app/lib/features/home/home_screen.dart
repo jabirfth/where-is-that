@@ -12,6 +12,7 @@ import '../item/item_screen.dart';
 import '../places/places_screen.dart';
 import '../settings/settings_screen.dart';
 import 'backup_offer.dart';
+import 'photo_offer.dart';
 import 'sync_notice.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -170,7 +171,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 : const Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
-                                    children: [SyncNotice(), BackupOffer()],
+                                    children: [
+                                      SyncNotice(),
+                                      BackupOffer(),
+                                      PhotoDownloadOffer(),
+                                    ],
                                   ),
                             // Room for the Add button over the last row.
                             padding: const EdgeInsets.only(bottom: 88),

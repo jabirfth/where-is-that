@@ -21,6 +21,11 @@ abstract interface class PhotoStore {
   /// photo's file name. Throws [RecordFailure] and leaves no file on error.
   Future<String> save(String sourcePath);
 
+  /// Keeps a photo fetched from the cloud as `<photoId>.jpg`, with its
+  /// thumbnail. Returns the file name. Throws [RecordFailure] and leaves no
+  /// file on error.
+  Future<String> saveCopy(String photoId, List<int> bytes);
+
   File photo(String photoFile);
   File thumbnail(String photoFile);
 
@@ -57,13 +62,33 @@ class FilePhotoStore implements PhotoStore {
   Future<String> save(String sourcePath) async {
     final id = _newId();
     final extension = p.extension(sourcePath).toLowerCase();
-    final photoFile = '$id${extension.isEmpty ? '.jpg' : extension}';
+    return _keep(
+      id,
+      '$id${extension.isEmpty ? '.jpg' : extension}',
+      (temp) => File(sourcePath).copy(temp.path),
+    );
+  }
+
+  @override
+  Future<String> saveCopy(String photoId, List<int> bytes) => _keep(
+    photoId,
+    '$photoId.jpg',
+    (temp) => temp.writeAsBytes(bytes, flush: true),
+  );
+
+  /// Writes the photo with [write] and its thumbnail under temporary
+  /// names, and renames them only when both are complete.
+  Future<String> _keep(
+    String id,
+    String photoFile,
+    Future<void> Function(File temp) write,
+  ) async {
     final photoTemp = File('${photo(photoFile).path}.tmp');
     final thumbTemp = File(p.join(_thumbs.path, '$id.tmp.jpg'));
     try {
       await _photos.create(recursive: true);
       await _thumbs.create(recursive: true);
-      await File(sourcePath).copy(photoTemp.path);
+      await write(photoTemp);
       await thumbnailer.make(photoTemp.path, thumbTemp.path);
       await thumbTemp.rename(thumbnail(photoFile).path);
       await photoTemp.rename(photo(photoFile).path);

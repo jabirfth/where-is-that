@@ -64,7 +64,7 @@ UI (Flutter) -> Repositories -> Drift/SQLite + photo files   (always local, inst
 - **`CloudStore`** has only `list`, `read`, `write`, `delete`. Nothing else knows which platform is running.
 - **Drive** uses the hidden `appDataFolder` with the `drive.appdata` scope. Google classes it as non-sensitive, so only basic verification applies, and the app cannot see the user's other files. Disconnecting the app from Drive deletes this folder; Settings must warn about it.
 - **Compression**: every upload goes through the codec, so no code path can send uncompressed data. Downloads are decompressed on the device. Photos are not gzipped as well, because WebP is already compressed.
-- **Data model**: `Location` (id, parentId, name), `Item` (id, name, note, locationId), `Photo` (id, itemId), `Setting` (key, value) for preferences shared between devices. All have a change timestamp and a deleted marker. Device-only choices, such as photo sync, stay local.
+- **Data model**: `Location` (id, parentId, name), `Item` (id, name, note, locationId), `Photo` (id, itemId), `Setting` (key, value) for preferences shared between devices. All have a change timestamp and a deleted marker. Device-only choices, such as "photos on Wi-Fi only", stay local; photo sync on or off is shared by every phone of the account (increment 4 clarification).
 - **Sync**: each device writes only its own compressed state file and merges the others' files; the latest change to a record wins. Devices never overwrite each other's file, so neither cloud needs locking. Uploads are grouped and skipped when nothing changed.
 - **Photos**: compressed at upload to WebP, longest side 2048 px, quality about 80. Files are named by photo id, uploaded once, Wi-Fi only by default. The phone also keeps a small local thumbnail for fast lists.
 - **Encryption (opt-in)**: a random data key is protected by a passphrase (Argon2id) and by a recovery code. Compression runs before encryption. Switching it on or off rewrites the cloud files. **Losing both passphrase and recovery code makes the cloud copy unrecoverable**; the screen must say this before activation.
@@ -151,6 +151,7 @@ Sub-agents are used only when they save work: a one-line edit or single lookup i
 6. Increment 1 spec **approved** 2026-12-21. **Done** 2026-12-22: record, place, search and delete with undo; phone checks passed; permanent release key in CI secrets; merged in pull request 5.
 7. Increment 2 spec **approved** 2026-12-22 (organise). **Done** 2026-12-23: nested places, Places screen, group move and delete; phone checks passed; merged in pull request 7. **Next: the MVP period** (use the app for a few days and adjust the backlog), then increment 3 spec (cloud sync).
 8. Increment 3 spec **approved** 2026-12-24 (cloud sync). Implemented 2026-12-24: compressed sync of items and places to the hidden app folder of Google Drive, restore after reinstall, merge per detail for several phones, Settings screen. Phone checks passed 2026-12-25, after a fix: a revoked Google access now asks to sign in again instead of retrying forever.
+9. Increment 4 spec **approved** 2026-12-26 (photo sync). Implemented 2026-12-26: one shared on/off setting for the account, compressed copies (1600 px, no EXIF) sent after each sync without holding it up, missing photos downloaded newest first and checked, Wi-Fi only by default, cloud photos no item needs removed after 24 hours. Amended 2026-12-27 after the phone checks: the on/off choice is sent at once, and a reinstall with photo backup off offers once to download the photos in Drive (FR-022). Phone checks passed 2026-12-27.
 
 Files and folders:
 - `.specify/memory/constitution.md`, `specs/NNN-name/{spec,plan,tasks}.md`
@@ -159,7 +160,7 @@ Files and folders:
 
 Pushing to the repository is allowed by the user. A pre-commit hook (`.githooks/pre-commit`, with Gitleaks) refuses sensitive data.
 
-Still needed from you: approving the merge of increment 3 (pull request 8). The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
+Increment 3 merged 2026-12-26 in pull request 8. The Google Cloud project for increment 3 was set up on 2026-12-24 ([setup](../analysis/2026-12-24-google-cloud-setup.md)).
 
 ## Verification
 

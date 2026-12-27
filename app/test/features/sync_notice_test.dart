@@ -52,4 +52,35 @@ void main() {
       expect(find.byIcon(Icons.cloud_off), findsNothing);
     });
   }
+
+  // specs/005-photo-sync, User Story 6: photo problems that need the owner.
+  for (final MapEntry(key: problem, value: text) in {
+    PhotoProblem.driveFull: 'Google Drive is full',
+    PhotoProblem.signInNeeded: 'sign in again',
+  }.entries) {
+    testWidgets('photo ${problem.name}: a notice that opens Settings', (
+      tester,
+    ) async {
+      final app = await appWith(null);
+      await LocalSettingsStore(app.database).setPhotoProblem(problem);
+      await pumpApp(tester, app: app);
+      expect(find.textContaining(text), findsOneWidget);
+      await tester.tap(find.textContaining(text));
+      await tester.pumpAndSettle();
+      expect(find.text('Cloud backup'), findsOneWidget);
+    });
+  }
+
+  for (final problem in [
+    PhotoProblem.waitingForWifi,
+    PhotoProblem.offline,
+    PhotoProblem.phoneFull,
+  ]) {
+    testWidgets('photo ${problem.name}: no notice', (tester) async {
+      final app = await appWith(null);
+      await LocalSettingsStore(app.database).setPhotoProblem(problem);
+      await pumpApp(tester, app: app);
+      expect(find.byIcon(Icons.cloud_off), findsNothing);
+    });
+  }
 }

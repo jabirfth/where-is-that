@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/thumbnailer.dart';
+import 'package:whereisthat/sync/device.dart';
+import 'package:whereisthat/sync/photo_codec.dart';
+
+import 'jpeg.dart';
 
 /// Camera and gallery that answer at once, as told by the test.
 class FakePhotoSource implements PhotoSource {
@@ -64,6 +68,14 @@ class MemoryPhotoStore implements PhotoStore {
   }
 
   @override
+  Future<String> saveCopy(String photoId, List<int> bytes) async {
+    if (fail) throw const RecordFailure('No space left on device');
+    final name = '$photoId.jpg';
+    saved.add(name);
+    return name;
+  }
+
+  @override
   File photo(String photoFile) => File('/memory/photos/$photoFile');
 
   @override
@@ -85,4 +97,36 @@ class TickingClock {
   DateTime _now;
 
   DateTime call() => _now = _now.add(const Duration(seconds: 1));
+}
+
+/// Returns a small JPEG-shaped copy for each photo and records each call;
+/// the original is only read.
+class FakeCompressor implements PhotoCompressor {
+  final compressed = <String>[];
+  bool fail = false;
+
+  @override
+  Future<CompressedPhoto> compress(File original) async {
+    if (fail) throw const DamagedPhoto('the photo could not be compressed');
+    // MemoryPhotoStore files do not exist: widget tests never touch disk.
+    final bytes = original.path.startsWith('/memory/')
+        ? original.path.codeUnits
+        : await original.readAsBytes();
+    compressed.add(original.path);
+    return CompressedPhoto.fromJpeg(
+      fakeJpeg(1600, 1200, seed: Object.hashAll(bytes.take(64))),
+    );
+  }
+}
+
+/// A phone on home Wi-Fi with plenty of space, unless told otherwise.
+class FakeDevice implements Device {
+  bool unmetered = true;
+  int free = 10 << 30;
+
+  @override
+  Future<bool> isUnmetered() async => unmetered;
+
+  @override
+  Future<int> freeBytes() async => free;
 }

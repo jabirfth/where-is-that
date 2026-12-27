@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import 'cloud_store.dart';
 import 'codec.dart';
+import 'photo_codec.dart';
 
 /// The hidden app folder of the owner's Google Drive (`appDataFolder`,
 /// scope `drive.appdata`): the app sees no other file.
@@ -21,6 +22,15 @@ class DriveStore implements CloudStore {
   final Future<void> Function()? _onDenied;
 
   static const _folder = 'appDataFolder';
+  static const _statePrefix = 'state-';
+  static const _photoPrefix = 'photo-';
+  static const _photoSuffix = '.jpg';
+
+  /// Version of the photo files, stored with each one.
+  static const _photoFormat = '1';
+
+  /// Photo file ids by photo id, from the last photo listing.
+  final _photoIds = <String, String>{};
 
   final drive.DriveApi _api;
 
@@ -35,6 +45,7 @@ class DriveStore implements CloudStore {
     do {
       final page = await _api.files.list(
         spaces: _folder,
+        q: "name contains '$_statePrefix'",
         pageSize: 100,
         pageToken: pageToken,
         $fields: 'nextPageToken, files(id, name, md5Checksum, size)',
@@ -105,6 +116,101 @@ class DriveStore implements CloudStore {
     await _api.files.delete(id);
     _ids.remove(name);
   });
+
+  @override
+  Future<List<CloudPhoto>> listPhotos() => _guard(() async {
+    final photos = <CloudPhoto>[];
+    String? pageToken;
+    _photoIds.clear();
+    do {
+      final page = await _api.files.list(
+        spaces: _folder,
+        q: "name contains '$_photoPrefix'",
+        pageSize: 1000,
+        pageToken: pageToken,
+        $fields:
+            'nextPageToken, '
+            'files(id, name, md5Checksum, size, createdTime, appProperties)',
+      );
+      for (final file in page.files ?? const <drive.File>[]) {
+        final name = file.name;
+        final id = file.id;
+        if (name == null ||
+            id == null ||
+            !name.startsWith(_photoPrefix) ||
+            !name.endsWith(_photoSuffix)) {
+          continue;
+        }
+        final photoId = name.substring(
+          _photoPrefix.length,
+          name.length - _photoSuffix.length,
+        );
+        _photoIds[photoId] = id;
+        photos.add(
+          CloudPhoto(
+            photoId: photoId,
+            size: int.tryParse(file.size ?? '') ?? 0,
+            md5: file.md5Checksum ?? '',
+            sha256: file.appProperties?['sha256'],
+            createdAt: (file.createdTime ?? DateTime.now()).toUtc(),
+          ),
+        );
+      }
+      pageToken = page.nextPageToken;
+    } while (pageToken != null);
+    return photos;
+  });
+
+  @override
+  Future<Uint8List> readPhoto(String photoId) => _guard(() async {
+    final id = await _photoIdOf(photoId);
+    if (id == null) {
+      throw CloudFailure(CloudFailureKind.unknown, 'no photo $photoId');
+    }
+    final media = await _api.files.get(
+      id,
+      downloadOptions: drive.DownloadOptions.fullMedia,
+    ) as drive.Media;
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in media.stream) {
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  });
+
+  @override
+  Future<void> writePhoto(String photoId, CompressedPhoto photo) =>
+      _guard(() async {
+        // One multipart upload: Drive creates the file only once all of it
+        // has arrived, so a cut upload leaves nothing (FR-008).
+        final created = await _api.files.create(
+          drive.File(
+            name: '$_photoPrefix$photoId$_photoSuffix',
+            parents: [_folder],
+            appProperties: {'sha256': photo.sha256, 'v': _photoFormat},
+          ),
+          uploadMedia: drive.Media(
+            Stream.value(photo.bytes),
+            photo.bytes.length,
+            contentType: 'image/jpeg',
+          ),
+          $fields: 'id',
+        );
+        if (created.id case final newId?) _photoIds[photoId] = newId;
+      });
+
+  @override
+  Future<void> deletePhoto(String photoId) => _guard(() async {
+    final id = await _photoIdOf(photoId);
+    if (id == null) return;
+    await _api.files.delete(id);
+    _photoIds.remove(photoId);
+  });
+
+  Future<String?> _photoIdOf(String photoId) async {
+    if (!_photoIds.containsKey(photoId)) await listPhotos();
+    return _photoIds[photoId];
+  }
 
   Future<String?> _idOf(String name) async {
     if (!_ids.containsKey(name)) await list();

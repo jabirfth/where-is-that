@@ -34,11 +34,16 @@ class SyncState {
   Future<Snapshot> export(String deviceId) => _db.transaction(() async {
     final places = await _db.select(_db.places).get();
     final items = await _db.select(_db.items).get();
+    final settings = await _db.select(_db.sharedSettings).get();
     return Snapshot(
       device: deviceId,
       writtenAt: _stamps.next(),
       places: {for (final p in places) p.id: _placeRecord(p)},
       items: {for (final i in items) i.id: _itemRecord(i)},
+      settings: {
+        for (final s in settings)
+          s.key: SettingRecord(key: s.key, value: s.value, at: s.at),
+      },
     );
   });
 
@@ -94,6 +99,20 @@ class SyncState {
             mode: InsertMode.insertOrReplace,
           );
         });
+      }
+      final stored = {
+        for (final s in await _db.select(_db.sharedSettings).get()) s.key: s,
+      };
+      for (final record in merged.settings.values) {
+        final row = SharedSetting(
+          key: record.key,
+          value: record.value,
+          at: record.at,
+        );
+        if (row != stored[record.key]) {
+          await _db.into(_db.sharedSettings).insertOnConflictUpdate(row);
+        }
+        top = math.max(top, record.at);
       }
       for (var i = 0; i < changes.items.length; i += _batchSize) {
         await _db.batch((batch) {
@@ -186,6 +205,7 @@ class SyncState {
         placeAt: 0,
         deletedChangedAt: r.deletedAt,
         purged: true,
+        photoIsCopy: false,
       );
     }
     final name = cleanName(r.name);
@@ -203,6 +223,7 @@ class SyncState {
       placeAt: r.placeAt!,
       deletedChangedAt: r.deletedAt,
       purged: false,
+      photoIsCopy: existing?.photoIsCopy ?? false,
     );
   }
 }

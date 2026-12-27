@@ -8,7 +8,8 @@ import '../data/database.dart';
 import 'sync_engine.dart';
 
 /// Decides when sync runs, while the app is open: at start, when the app
-/// comes back, shortly after changes, and on request (FR-007, FR-014).
+/// comes back, shortly after changes, every [tick] while on screen, and on
+/// request (FR-007, FR-014).
 class SyncScheduler {
   SyncScheduler({
     required this._sync,
@@ -27,6 +28,10 @@ class SyncScheduler {
   /// never leaves the phone (FR-013).
   static const undoWait = Duration(seconds: 6);
 
+  /// While the app is on screen, a sync this often brings in what other
+  /// phones sent, such as a new photo (specs/005-photo-sync, SC-004).
+  static const tick = Duration(seconds: 30);
+
   final Future<SyncResult> Function() _sync;
   final Future<bool> Function() _connected;
 
@@ -35,6 +40,7 @@ class SyncScheduler {
   final DateTime Function() _now;
 
   Timer? _timer;
+  Timer? _ticker;
   DateTime? _firstChange;
   bool _disposed = false;
   final _subscriptions = <StreamSubscription<Object?>>[];
@@ -44,15 +50,49 @@ class SyncScheduler {
   void attach(AppDatabase db) {
     _subscriptions.add(
       db
-          .tableUpdates(TableUpdateQuery.onAllTables([db.items, db.places]))
+          .tableUpdates(
+            TableUpdateQuery.onAllTables([
+              db.items,
+              db.places,
+              db.sharedSettings,
+            ]),
+          )
           .listen((_) => onChanged()),
     );
-    _lifecycle = AppLifecycleListener(onResume: onResumed);
+    _lifecycle = AppLifecycleListener(
+      onResume: onResumed,
+      onHide: onPaused,
+      onPause: onPaused,
+    );
   }
 
-  void onStart() => unawaited(syncNow());
+  void onStart() {
+    _startTicking();
+    unawaited(syncNow());
+  }
 
-  void onResumed() => unawaited(syncNow());
+  void onResumed() {
+    _startTicking();
+    unawaited(syncNow());
+  }
+
+  /// The app left the screen: no more ticks until it comes back. A pending
+  /// change syncs now, since Android may freeze the app while it is away
+  /// and the owner may uninstall it.
+  void onPaused() {
+    _ticker?.cancel();
+    _ticker = null;
+    if (_firstChange != null) unawaited(syncNow());
+  }
+
+  void _startTicking() {
+    if (_disposed) return;
+    _ticker?.cancel();
+    _ticker = Timer.periodic(tick, (_) {
+      // A pending change syncs after its own quiet time.
+      if (_firstChange == null) unawaited(syncNow());
+    });
+  }
 
   void onChanged() {
     if (_disposed) return;
@@ -104,6 +144,7 @@ class SyncScheduler {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _ticker?.cancel();
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }

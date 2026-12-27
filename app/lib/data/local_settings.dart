@@ -13,6 +13,28 @@ enum SyncProblem {
   unknown,
 }
 
+/// Why photos are not moving; shown in Settings (specs/005-photo-sync/
+/// data-model.md, PhotoProblem).
+enum PhotoProblem {
+  offline,
+  waitingForWifi,
+  signInNeeded,
+  driveFull,
+  phoneFull,
+  damagedPhoto,
+  unknown,
+}
+
+/// The owner's answer, on this phone, to the offer to download the photos
+/// in the cloud while photo backup is off (specs/005-photo-sync, FR-022).
+/// No answer stored means not asked yet.
+enum PhotoOfferAnswer {
+  /// Downloading; becomes [done] once nothing is left to fetch.
+  accepted,
+  declined,
+  done,
+}
+
 /// Device-only state, never synced (specs/004-cloud-sync/data-model.md,
 /// LocalSettings).
 class LocalSettingsStore {
@@ -28,6 +50,10 @@ class LocalSettingsStore {
   static const _offerDismissed = 'offerDismissed';
   static const _uploadedHash = 'uploadedHash';
   static const _seenPrefix = 'seen:';
+  static const _photoWifiOnly = 'photoWifiOnly';
+  static const _photoProblem = 'photoProblem';
+  static const _photoCloudBytes = 'photoCloudBytes';
+  static const _photoOffer = 'photoOffer';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.localSettings,
@@ -66,6 +92,8 @@ class LocalSettingsStore {
       await (_db.delete(
         _db.localSettings,
       )..where((t) => t.key.like('$_seenPrefix%'))).go();
+      // Another account's Drive may hold other photos: ask again.
+      await _set(_photoOffer, null);
       await _set(_lastAccount, email);
     }
     await _set(_account, email);
@@ -99,4 +127,31 @@ class LocalSettingsStore {
 
   Future<void> setSeen(String fileName, String checksum) =>
       _set('$_seenPrefix$fileName', checksum);
+
+  /// Whether photos wait for an unmetered network; on by default.
+  Future<bool> photoWifiOnly() async => await _get(_photoWifiOnly) != 'false';
+
+  Future<void> setPhotoWifiOnly(bool on) => _set(_photoWifiOnly, '$on');
+
+  Future<PhotoProblem?> photoProblem() async {
+    final code = await _get(_photoProblem);
+    if (code == null) return null;
+    return PhotoProblem.values.asNameMap()[code] ?? PhotoProblem.unknown;
+  }
+
+  Future<void> setPhotoProblem(PhotoProblem? problem) =>
+      _set(_photoProblem, problem?.name);
+
+  /// Space used by photos in the cloud at the last listing.
+  Future<int?> photoCloudBytes() async =>
+      int.tryParse(await _get(_photoCloudBytes) ?? '');
+
+  Future<void> setPhotoCloudBytes(int bytes) =>
+      _set(_photoCloudBytes, '$bytes');
+
+  Future<PhotoOfferAnswer?> photoOffer() async =>
+      PhotoOfferAnswer.values.asNameMap()[await _get(_photoOffer)];
+
+  Future<void> setPhotoOffer(PhotoOfferAnswer answer) =>
+      _set(_photoOffer, answer.name);
 }
