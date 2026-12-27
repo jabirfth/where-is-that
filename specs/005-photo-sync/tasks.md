@@ -184,7 +184,15 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 - [X] T039 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 5. The only new permission must be `ACCESS_NETWORK_STATE`.
 - [X] T040 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
 - [X] T042 Fix found in the owner's checks (FR-001): switching photo backup on or off syncs at once, and a pending change syncs when the app leaves the screen. Tests in `app/test/sync/sync_scheduler_test.dart` and `app/test/features/settings_photo_test.dart`, seen to fail first.
-- [ ] T041 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
+
+### Amendment of 2026-12-27: download offer (FR-022, User Story 3 scenarios 4 to 6)
+
+- [X] T043 Write `app/test/sync/photo_offer_test.dart` and see it fail: offer shown after a reinstall with backup off (count and size); accept fetches every photo, sends none, deletes none and leaves backup off; Wi-Fi only and free space respected; `done` once all arrived; decline stores the answer and no photo call follows; a phone with all its photos lists nothing while backup is off.
+- [X] T044 Add `photoOffer` to `LocalSettingsStore`, then the offer and fetch-only pass to `PhotoSync` (`PhotoStatus.offer`, `acceptOffer`, `declineOffer`) until T043 passes.
+- [X] T045 Write the widget tests and see them fail: home card with count, size, "nothing is sent", accept and decline; Settings shows the download progress and Wi-Fi only while backup is off. Then build `app/lib/features/home/photo_offer.dart`, the Settings lines and the English strings.
+- [X] T046 Extend `app/test/features/accessibility_test.dart` to the card: light and dark contrast, largest text, screen-reader labels.
+- [X] T047 Add phone check 10 to [quickstart.md](./quickstart.md); run the whole suite and `flutter analyze`; update `docs/README.md`; commit and push.
+- [ ] T041 **Owner**: phone checks 1 to 10 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
 
 ## Dependencies
 

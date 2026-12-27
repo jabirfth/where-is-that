@@ -71,7 +71,14 @@ class _PhotoBackupSectionState extends ConsumerState<PhotoBackupSection> {
     bool on,
     PhotoStatus status,
   ) {
-    final lines = on ? _statusLines(context, l10n, status) : [l10n.photoOff];
+    // With backup off, an accepted download still shows its progress
+    // (FR-022).
+    final downloading = !on && status.downloading;
+    final lines = on
+        ? _statusLines(context, l10n, status)
+        : downloading
+        ? [l10n.photoDownloading, ..._downloadLines(l10n, status)]
+        : [l10n.photoOff];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,7 +90,7 @@ class _PhotoBackupSectionState extends ConsumerState<PhotoBackupSection> {
           onChanged: (value) =>
               value ? _confirmOn(context, l10n) : _confirmOff(context, l10n),
         ),
-        if (on)
+        if (on || downloading)
           SwitchListTile(
             secondary: const Icon(Icons.wifi),
             title: Text(l10n.photoWifiOnly),
@@ -117,6 +124,18 @@ class _PhotoBackupSectionState extends ConsumerState<PhotoBackupSection> {
         l10n.photoAllBackedUp,
       if (toFetch != null && toFetch > 0) l10n.photoToFetch(toFetch),
       if (bytes != null) l10n.photoSpaceUsed(formatSize(l10n, bytes)),
+    ];
+  }
+
+  List<String> _downloadLines(AppLocalizations l10n, PhotoStatus status) {
+    final toFetch = status.toFetch;
+    return [
+      if (status.waitingForWifi)
+        l10n.photoWaitingForWifi
+      else if (status.problem case final problem?
+          when problem != PhotoProblem.waitingForWifi)
+        photoProblemMessage(l10n, problem),
+      if (toFetch != null && toFetch > 0) l10n.photoToFetch(toFetch),
     ];
   }
 

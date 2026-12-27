@@ -79,6 +79,16 @@ class PhotoSync {
 3. Fetch every photo in To fetch, newest item first, stopping when free space runs low.
 4. Delete the cloud photos that are no longer needed ([data-model.md](../data-model.md)).
 
+With photo backup off (FR-022, amendment of 2026-12-27):
+- no answer stored and some item lacks its photo: list the cloud photos and publish `PhotoStatus.offer` (count, bytes) when the cloud holds some of them;
+- answer `accepted`: step 3 only, then `done` once nothing is left to fetch;
+- answer `declined` or `done`: no photo call.
+
+```dart
+  Future<void> acceptOffer();   // stores accepted, then runs a pass
+  Future<void> declineOffer();  // stores declined; never offered again on this phone
+```
+
 `SyncEngine` calls `run` without awaiting it after each successful sync, so a photo transfer never delays the state files (FR-007).
 
 ## SyncScheduler (changed)

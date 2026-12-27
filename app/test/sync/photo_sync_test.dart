@@ -290,7 +290,12 @@ void main() {
       await a.connect(photoBackup: false);
       await a.sync.run();
       expect((await a.row(id)).photoFile, isNull);
-      expect(a.cloud.calls, isEmpty);
+      // Only a listing, for the download offer (FR-022); once it is
+      // answered no, no call at all.
+      expect(a.cloud.calls, ['listPhotos']);
+      await a.sync.declineOffer();
+      await a.sync.run();
+      expect(a.cloud.calls, ['listPhotos']);
     });
   });
 

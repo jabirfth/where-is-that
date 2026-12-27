@@ -25,6 +25,16 @@ enum PhotoProblem {
   unknown,
 }
 
+/// The owner's answer, on this phone, to the offer to download the photos
+/// in the cloud while photo backup is off (specs/005-photo-sync, FR-022).
+/// No answer stored means not asked yet.
+enum PhotoOfferAnswer {
+  /// Downloading; becomes [done] once nothing is left to fetch.
+  accepted,
+  declined,
+  done,
+}
+
 /// Device-only state, never synced (specs/004-cloud-sync/data-model.md,
 /// LocalSettings).
 class LocalSettingsStore {
@@ -43,6 +53,7 @@ class LocalSettingsStore {
   static const _photoWifiOnly = 'photoWifiOnly';
   static const _photoProblem = 'photoProblem';
   static const _photoCloudBytes = 'photoCloudBytes';
+  static const _photoOffer = 'photoOffer';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.localSettings,
@@ -81,6 +92,8 @@ class LocalSettingsStore {
       await (_db.delete(
         _db.localSettings,
       )..where((t) => t.key.like('$_seenPrefix%'))).go();
+      // Another account's Drive may hold other photos: ask again.
+      await _set(_photoOffer, null);
       await _set(_lastAccount, email);
     }
     await _set(_account, email);
@@ -135,4 +148,10 @@ class LocalSettingsStore {
 
   Future<void> setPhotoCloudBytes(int bytes) =>
       _set(_photoCloudBytes, '$bytes');
+
+  Future<PhotoOfferAnswer?> photoOffer() async =>
+      PhotoOfferAnswer.values.asNameMap()[await _get(_photoOffer)];
+
+  Future<void> setPhotoOffer(PhotoOfferAnswer answer) =>
+      _set(_photoOffer, answer.name);
 }

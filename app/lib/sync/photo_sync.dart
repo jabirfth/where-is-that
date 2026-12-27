@@ -25,10 +25,20 @@ class PhotoStatus {
     this.waitingForWifi = false,
     this.problem,
     this.running = false,
+    this.offer,
+    this.downloading = false,
   });
 
   /// Photo backup is switched on for the account.
   final bool on;
+
+  /// With photo backup off, the photos in the cloud that this phone lacks,
+  /// while the owner has not answered the offer to download them (FR-022).
+  final PhotoOffer? offer;
+
+  /// With photo backup off, the owner accepted that offer and the photos
+  /// are being fetched; nothing is sent.
+  final bool downloading;
 
   /// Photos of this phone not yet in the cloud; null before the first
   /// listing.
@@ -51,7 +61,11 @@ class PhotoStatus {
     bool? waitingForWifi,
     PhotoProblem? Function()? problem,
     bool? running,
+    PhotoOffer? Function()? offer,
+    bool? downloading,
   }) => PhotoStatus(
+    offer: offer == null ? this.offer : offer(),
+    downloading: downloading ?? this.downloading,
     on: on ?? this.on,
     toSend: toSend == null ? this.toSend : toSend(),
     toFetch: toFetch == null ? this.toFetch : toFetch(),
@@ -60,6 +74,25 @@ class PhotoStatus {
     problem: problem == null ? this.problem : problem(),
     running: running ?? this.running,
   );
+}
+
+/// Photos in the cloud that this phone lacks, offered for download while
+/// photo backup is off (FR-022).
+@immutable
+class PhotoOffer {
+  const PhotoOffer({required this.count, required this.bytes});
+
+  final int count;
+
+  /// Their size in the cloud, which is what the download costs.
+  final int bytes;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PhotoOffer && other.count == count && other.bytes == bytes;
+
+  @override
+  int get hashCode => Object.hash(count, bytes);
 }
 
 /// Sends, fetches and cleans up photos (specs/005-photo-sync). Runs after
@@ -129,9 +162,12 @@ class PhotoSync {
     final problem = await _settings.photoProblem();
     final bytes = await _settings.photoCloudBytes();
     final on = await _shared.photoBackup();
+    final downloading =
+        !on && await _settings.photoOffer() == PhotoOfferAnswer.accepted;
     _update(
       (s) => s.copyWith(
         on: on,
+        downloading: downloading,
         problem: () => problem,
         cloudBytes: () => bytes,
         waitingForWifi: problem == PhotoProblem.waitingForWifi,
@@ -165,22 +201,54 @@ class PhotoSync {
     } while (_again && !_stopped);
   }
 
-  /// True while photos may still be moved.
-  Future<bool> _allowed() async =>
+  /// Stores the owner's yes to the download offer, then fetches (FR-022).
+  Future<void> acceptOffer() async {
+    await _settings.setPhotoOffer(PhotoOfferAnswer.accepted);
+    _update((s) => s.copyWith(offer: () => null));
+    await run();
+  }
+
+  /// Stores the owner's no: the offer is not shown again on this phone.
+  Future<void> declineOffer() async {
+    await _settings.setPhotoOffer(PhotoOfferAnswer.declined);
+    _update((s) => s.copyWith(offer: () => null));
+  }
+
+  /// True while photos may still be moved. Fetching is also allowed while
+  /// the owner's accepted download runs with photo backup off; sending and
+  /// deleting never are.
+  Future<bool> _allowed({bool fetching = false}) async =>
       !_stopped &&
       !_disposed &&
       await _settings.account() != null &&
-      await _shared.photoBackup();
+      (await _shared.photoBackup() ||
+          (fetching &&
+              await _settings.photoOffer() == PhotoOfferAnswer.accepted));
+
+  Future<List<Item>> _liveItems() => (_db.select(
+    _db.items,
+  )..where((t) => t.deletedAt.isNull() & t.purged.not())).get();
+
+  static bool _lacksPhoto(Item item) =>
+      item.photoFile == null && item.photoId != null;
 
   Future<void> _pass() async {
     final on = await _shared.photoBackup();
     final connected = await _settings.account() != null;
-    _update((s) => s.copyWith(on: on));
-    if (!on || !connected) {
+    final answer = await _settings.photoOffer();
+    final downloading = !on && answer == PhotoOfferAnswer.accepted;
+    _update((s) => s.copyWith(on: on, downloading: downloading));
+    if (!connected || (!on && !downloading)) {
       // Nothing moves, so nothing to report.
       if (_status.value.problem != null) await _problem(null);
+      if (connected && !on && answer == null) {
+        await _checkOffer();
+      } else {
+        _update((s) => s.copyWith(offer: () => null));
+      }
       return;
     }
+    _update((s) => s.copyWith(offer: () => null));
     final store = await _account.store();
     if (store == null) return _problem(PhotoProblem.signInNeeded);
 
@@ -194,13 +262,12 @@ class PhotoSync {
     final bytes = cloud.fold(0, (sum, photo) => sum + photo.size);
     await _settings.setPhotoCloudBytes(bytes);
 
-    final live = await (_db.select(
-      _db.items,
-    )..where((t) => t.deletedAt.isNull() & t.purged.not())).get();
+    final live = await _liveItems();
     final toSend =
         live
             .where(
               (i) =>
+                  !downloading &&
                   i.photoFile != null &&
                   i.photoId != null &&
                   !i.photoIsCopy &&
@@ -211,12 +278,7 @@ class PhotoSync {
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     final toFetch =
         live
-            .where(
-              (i) =>
-                  i.photoFile == null &&
-                  i.photoId != null &&
-                  listed.containsKey(i.photoId),
-            )
+            .where((i) => _lacksPhoto(i) && listed.containsKey(i.photoId))
             .toList()
           // The photos just taken on the other phone come first.
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -229,17 +291,52 @@ class PhotoSync {
       ),
     );
 
-    var problem = await _send(store, toSend, listed);
+    var problem = downloading ? null : await _send(store, toSend, listed);
     // A full Drive stops sending, not fetching.
     if (problem == null || problem == PhotoProblem.driveFull) {
       final fetchProblem = await _fetch(store, toFetch, listed);
       problem ??= fetchProblem;
     }
-    if (problem != PhotoProblem.offline &&
+    if (downloading) {
+      // The download ends once a pass leaves nothing to fetch.
+      if (problem == null && !_stopped && _status.value.toFetch == 0) {
+        await _settings.setPhotoOffer(PhotoOfferAnswer.done);
+        _update((s) => s.copyWith(downloading: false));
+      }
+    } else if (problem != PhotoProblem.offline &&
         problem != PhotoProblem.signInNeeded) {
       await _cleanUp(store, listed);
     }
     await _problem(problem);
+  }
+
+  /// With photo backup off and no answer yet: offers the cloud photos of
+  /// the items this phone lacks. Lists the cloud only when some photo is
+  /// missing, so that a complete phone makes no photo call (SC-001).
+  Future<void> _checkOffer() async {
+    final missing = (await _liveItems()).where(_lacksPhoto).toList();
+    PhotoOffer? offer;
+    if (missing.isNotEmpty) {
+      final store = await _account.store();
+      if (store == null) return;
+      final List<CloudPhoto> cloud;
+      try {
+        cloud = await store.listPhotos();
+      } on CloudFailure {
+        return; // Asked at a later pass.
+      }
+      final listed = {for (final photo in cloud) photo.photoId: photo};
+      final found = [for (final item in missing) ?listed[item.photoId]];
+      if (found.isNotEmpty) {
+        offer = PhotoOffer(
+          count: found.length,
+          bytes: found.fold(0, (sum, photo) => sum + photo.size),
+        );
+      }
+    }
+    // The answer may have come while the cloud was listed.
+    if (await _settings.photoOffer() != null) offer = null;
+    _update((s) => s.copyWith(offer: () => offer));
   }
 
   /// Sends [toSend], oldest first. Returns the problem that stopped it.
@@ -335,7 +432,7 @@ class PhotoSync {
     var left = toFetch.length;
     var damaged = false;
     for (final item in toFetch) {
-      if (!await _allowed()) return null;
+      if (!await _allowed(fetching: true)) return null;
       if (await _settings.photoWifiOnly() && !await _device.isUnmetered()) {
         _update((s) => s.copyWith(waitingForWifi: true));
         return PhotoProblem.waitingForWifi;

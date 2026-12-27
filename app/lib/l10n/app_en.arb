@@ -523,5 +523,39 @@
   "photoProblemUnknown": "The last photo transfer did not complete. It will be tried again.",
   "@photoProblemUnknown": {
     "description": "Photo problem: anything else"
+  },
+  "photoOfferTitle": "Photos in Google Drive",
+  "@photoOfferTitle": {
+    "description": "Title of the home card offering to download the photos in Drive while photo backup is off"
+  },
+  "photoOfferBody": "{count, plural, =1{Google Drive holds 1 photo of your items from earlier, about {size}. Download it to this phone?} other{Google Drive holds {count} photos of your items from earlier, about {size}. Download them to this phone?}} Photo backup stays off: nothing is sent.",
+  "@photoOfferBody": {
+    "description": "Body of the download offer card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "size": {
+        "type": "String",
+        "example": "4 MB"
+      }
+    }
+  },
+  "photoOfferWifi": "Photos download on Wi-Fi only, as set in Settings.",
+  "@photoOfferWifi": {
+    "description": "Download offer card, when this phone moves photos on Wi-Fi only"
+  },
+  "photoOfferDecline": "No, thanks",
+  "@photoOfferDecline": {
+    "description": "Declines the download offer for good on this phone"
+  },
+  "photoOfferAccept": "Download",
+  "@photoOfferAccept": {
+    "description": "Accepts the download offer"
+  },
+  "photoDownloading": "Off. Downloading the photos from Google Drive; nothing is sent.",
+  "@photoDownloading": {
+    "description": "State of photo backup when it is off and the owner accepted the download offer"
   }
 }

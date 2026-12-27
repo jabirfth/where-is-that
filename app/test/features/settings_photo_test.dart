@@ -172,9 +172,9 @@ void main() {
   group('the choice reaches Drive at once, not after the quiet time', () {
     Future<String?> photoBackupInDrive(TestApp app) async {
       final (_, blob) = app.account.cloud.writes.last;
-      return Snapshot.fromJson(
-        Codec.decode(blob.bytes),
-      ).settings[SharedSettingsStore.photoBackupKey]?.value;
+      return Snapshot.fromJson(Codec.decode(blob.bytes))
+          .settings[SharedSettingsStore.photoBackupKey]
+          ?.value;
     }
 
     testWidgets('switching off', (tester) async {

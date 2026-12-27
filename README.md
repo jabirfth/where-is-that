@@ -21,6 +21,7 @@ Photos are not copied unless you switch on *Back up photos* in Settings, after c
 - **Wi-Fi only** (on by default): photos move only on Wi-Fi, not on mobile data or a phone hotspot. Your items and places still sync on any connection.
 - **Every phone**: the choice applies to every phone signed in to the same Google account. Each one downloads the photos it is missing, so a reinstalled app gets them back too.
 - **Switching it off**: phones stop sending and downloading photos. The photos already in your Drive are kept. When you delete an item, its photo is removed from your Drive about a day later, while photo backup is on.
+- **Reinstalling with photo backup off**: if your Drive still holds photos of your items, the app asks once whether to download them. Photo backup stays off and nothing is sent.
 
 The app never uses Android's own backup. On iOS, cloud backup comes in a later version.
 

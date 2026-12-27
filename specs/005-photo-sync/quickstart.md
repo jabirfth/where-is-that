@@ -45,3 +45,8 @@ A device test (`integration_test/photo_compress_test.dart`, run on a phone) comp
 7. **Delete** (US5): delete an item on A and let undo pass. A day later, after a sync, its photo is gone from Drive and the space used has dropped.
 8. **Switch off** (US4-3): the confirmation says every phone stops and the photos in Drive are kept. Then no new photo is sent from either phone, and the photos already fetched stay.
 9. **Problems** (US6): turn off Wi-Fi during an upload, then turn it back on: the backup completes and no local photo is missing.
+10. **Reinstall with photo backup off** (US3-4 to US3-6, FR-001, FR-022):
+    - Switch photo backup off and uninstall at once. Reinstall and connect: photo backup is still off.
+    - After the items come back, the home screen shows "Photos in Google Drive" with the number of photos and their size.
+    - Tap **Download**: the photos arrive, photo backup stays off, and Settings shows the download until it ends. Drive gains no new photo.
+    - Reinstall again and tap **No, thanks**: the placeholders stay and the card does not come back. Switching photo backup on brings the photos.

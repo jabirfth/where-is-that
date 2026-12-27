@@ -142,6 +142,17 @@ app/
 5. Scheduler tick, the Settings section and its confirmations, translations, accessibility.
 6. Phone checks from [quickstart.md](./quickstart.md) on two phones. Then update the docs and the delivery plan.
 
+## Amendment of 2026-12-27: download offer (FR-022)
+
+Approved by the user on 2026-12-27, after the phone checks.
+
+- **Answer per phone**: a local setting `photoOffer` holds the owner's answer: none, `accepted`, `declined` or `done`. It is never synced: each phone is asked once.
+- **When the offer appears**: in a photo pass with photo backup off and the phone connected, when no answer is stored and some live item has a photo identity but no photo file. Only then is the cloud listed, so a phone that has all its photos makes no photo call while backup is off (SC-001 still holds). If the listing holds photos for those items, `PhotoStatus.offer` gives their number and size.
+- **Accepted**: the photo pass with backup off only fetches: it never sends and never cleans up, and the Wi-Fi only, free space and damage rules of fetching still apply. When a pass with nothing left to fetch ends, the answer becomes `done` and the passes go back to making no photo call. Before each photo, fetching checks that photo backup is on or the answer is `accepted`. Sending and clean-up still check that photo backup is on.
+- **Declined**: stored, the offer disappears, nothing is listed again while backup is off.
+- **Where**: a card on the home screen, built like the backup offer of increment 3. It never blocks the screen. While the download runs, the Settings photo section shows the photos left and the Wi-Fi only switch, and photo backup stays off.
+- **Constitution**: consent holds. Nothing is downloaded without the owner's yes, nothing is uploaded, and the card says so.
+
 ## Complexity Tracking
 
 No constitution violation to justify.

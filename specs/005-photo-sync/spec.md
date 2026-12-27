@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Approved by the user, 2026-12-26. Amendment of 2026-12-27 (FR-001 sent at once, FR-003 exception, FR-022, User Story 3 scenarios 4 to 6) awaits the user's review.
+**Status**: Approved by the user, 2026-12-26. Amendment of 2026-12-27 (FR-001 sent at once, FR-003 exception, FR-022, User Story 3 scenarios 4 to 6) approved by the user, 2026-12-27.
 
 **Input**: User description: "Increment 4: optional photo sync, compressed. Builds on increment 3 (cloud sync of non-photo data to the owner's Google Drive hidden app folder). The owner can switch photo sync on or off in Settings; it is off by default and switching it on states how much space it will use in Drive. Off: no photo is ever uploaded (only the non-photo data, as in increment 3). On: each photo is compressed on the device during sync (resized and re-encoded) before upload, then uploaded to the same hidden app folder; on another phone signed in to the same account, the compressed photo is downloaded and replaces the placeholder. The phone that took a photo keeps it at captured quality; local photos and gallery originals are never changed. Uploads are resumable or retried, run in small groups, and skip photos already in the cloud; photo uploads never delay the sync of non-photo data. Deleting an item eventually removes its photo from the cloud too. Reinstalling with photo sync on brings back the compressed photos. Settings shows photo sync progress (photos left to send), the space used, and a choice to send photos only on Wi-Fi (default on). Errors (no network, Drive full, interrupted upload, damaged photo file) never lose local data or photos. Done when: with photo sync off no photo is uploaded; with it on compressed photos appear on a second phone; local photos are unchanged. The owner confirmed on 2026-12-25 that removing the app's access in the Google account keeps the Drive copy: after a reinstall and new sign-in, items came back."
 
@@ -15,11 +15,12 @@
 - Q: If photo backup is off on a phone, does it still download photos another phone uploaded? → A: Photo backup is one choice for the whole account, shared by every phone: on, every phone uploads and downloads; off, none does. "Wi-Fi only" stays a choice of each phone, since it is about that phone's data plan.
 - Q: When are photos downloaded? → A: All automatically, in the background, on Wi-Fi by default.
 - Q: Does switching photo backup off delete the photos already in Drive? → A: No, they are kept; switching it on again sends nothing twice.
+- Q (during planning): Must photos be sent while the app is closed (SC-005)? → A: No. The 15 minutes count while the app is open, possibly over several sessions; a background job is left for later.
+
 ### Session 2026-12-27 (after the owner's phone checks)
 
 - Q: Photo backup was switched off, then the app was uninstalled less than a minute later: after the reinstall, photo backup came back on. Why? → A: The choice waited 60 s of quiet before it was sent, and Android froze the app once it was left, so Drive still said "on". The choice is now sent at once, and any pending change is sent when the app leaves the screen.
 - Q: After a reinstall with photo backup off, should the photos already in Drive come back? → A: The app asks once: "Drive holds N photos from earlier. Download them?" Yes fetches them; photo backup stays off and nothing is uploaded.
-- Q (during planning): Must photos be sent while the app is closed (SC-005)? → A: No. The 15 minutes count while the app is open, possibly over several sessions; a background job is left for later.
 
 ## User Scenarios & Testing *(mandatory)*
 
