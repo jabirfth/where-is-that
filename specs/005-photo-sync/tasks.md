@@ -192,7 +192,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 - [X] T045 Write the widget tests and see them fail: home card with count, size, "nothing is sent", accept and decline; Settings shows the download progress and Wi-Fi only while backup is off. Then build `app/lib/features/home/photo_offer.dart`, the Settings lines and the English strings.
 - [X] T046 Extend `app/test/features/accessibility_test.dart` to the card: light and dark contrast, largest text, screen-reader labels.
 - [X] T047 Add phone check 10 to [quickstart.md](./quickstart.md); run the whole suite and `flutter analyze`; update `docs/README.md`; commit and push.
-- [ ] T041 **Owner**: phone checks 1 to 10 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
+- [X] T041 **Owner** (passed 2026-12-27): phone checks 1 to 10 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
 
 ## Dependencies
 
