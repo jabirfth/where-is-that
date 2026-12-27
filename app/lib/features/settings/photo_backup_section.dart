@@ -167,7 +167,8 @@ class _PhotoBackupSectionState extends ConsumerState<PhotoBackupSection> {
     );
     if (!(confirmed ?? false)) return;
     await ref.read(sharedSettingsProvider).setPhotoBackup(true);
-    unawaited(photos.run());
+    // The choice reaches Drive at once; photos move after that sync.
+    unawaited(ref.read(syncSchedulerProvider).syncNow());
   }
 
   /// States the consequence before it takes effect (FR-014).
@@ -193,6 +194,8 @@ class _PhotoBackupSectionState extends ConsumerState<PhotoBackupSection> {
     if (!(confirmed ?? false)) return;
     ref.read(photoSyncProvider).stop();
     await ref.read(sharedSettingsProvider).setPhotoBackup(false);
+    // At once, not after the quiet time: the owner may uninstall next.
+    unawaited(ref.read(syncSchedulerProvider).syncNow());
   }
 }
 

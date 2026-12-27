@@ -5,6 +5,8 @@ import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
+import 'package:whereisthat/sync/codec.dart';
+import 'package:whereisthat/sync/snapshot.dart';
 
 import '../support/pump_app.dart';
 
@@ -165,5 +167,37 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Back up photos'));
     await tester.pumpAndSettle();
     expect(app.account.cloud.photoWrites, hasLength(sent + 1));
+  });
+
+  group('the choice reaches Drive at once, not after the quiet time', () {
+    Future<String?> photoBackupInDrive(TestApp app) async {
+      final (_, blob) = app.account.cloud.writes.last;
+      return Snapshot.fromJson(
+        Codec.decode(blob.bytes),
+      ).settings[SharedSettingsStore.photoBackupKey]?.value;
+    }
+
+    testWidgets('switching off', (tester) async {
+      final app = await openSettings(tester, photoBackup: true);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(photoSwitch());
+      await tester.tap(photoSwitch());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Stop'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(await photoBackupInDrive(app), 'off');
+    });
+
+    testWidgets('switching on', (tester) async {
+      final app = await openSettings(tester);
+      await tester.ensureVisible(photoSwitch());
+      await tester.tap(photoSwitch());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Back up photos'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(await photoBackupInDrive(app), 'on');
+    });
   });
 }

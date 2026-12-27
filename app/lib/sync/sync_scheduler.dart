@@ -76,10 +76,13 @@ class SyncScheduler {
     unawaited(syncNow());
   }
 
-  /// The app left the screen: no more ticks until it comes back.
+  /// The app left the screen: no more ticks until it comes back. A pending
+  /// change syncs now, since Android may freeze the app while it is away
+  /// and the owner may uninstall it.
   void onPaused() {
     _ticker?.cancel();
     _ticker = null;
+    if (_firstChange != null) unawaited(syncNow());
   }
 
   void _startTicking() {

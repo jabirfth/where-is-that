@@ -183,6 +183,7 @@ Tests that check that originals are unchanged (SC-003) use a real `FilePhotoStor
 - [X] T038 [P] Update `README.md` (photo backup: what is sent, Wi-Fi only, space, switching it off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
 - [X] T039 Run every automatic step of [quickstart.md](./quickstart.md); `make-migrations` must leave no diff. Build the release APK and check version code 5. The only new permission must be `ACCESS_NETWORK_STATE`.
 - [X] T040 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
+- [X] T042 Fix found in the owner's checks (FR-001): switching photo backup on or off syncs at once, and a pending change syncs when the app leaves the screen. Tests in `app/test/sync/sync_scheduler_test.dart` and `app/test/features/settings_photo_test.dart`, seen to fail first.
 - [ ] T041 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, starting by installing over the increment 3 app with real data.
 
 ## Dependencies

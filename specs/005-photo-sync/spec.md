@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Approved by the user, 2026-12-26
+**Status**: Approved by the user, 2026-12-26. Amendment of 2026-12-27 (FR-001 sent at once, FR-003 exception, FR-022, User Story 3 scenarios 4 to 6) awaits the user's review.
 
 **Input**: User description: "Increment 4: optional photo sync, compressed. Builds on increment 3 (cloud sync of non-photo data to the owner's Google Drive hidden app folder). The owner can switch photo sync on or off in Settings; it is off by default and switching it on states how much space it will use in Drive. Off: no photo is ever uploaded (only the non-photo data, as in increment 3). On: each photo is compressed on the device during sync (resized and re-encoded) before upload, then uploaded to the same hidden app folder; on another phone signed in to the same account, the compressed photo is downloaded and replaces the placeholder. The phone that took a photo keeps it at captured quality; local photos and gallery originals are never changed. Uploads are resumable or retried, run in small groups, and skip photos already in the cloud; photo uploads never delay the sync of non-photo data. Deleting an item eventually removes its photo from the cloud too. Reinstalling with photo sync on brings back the compressed photos. Settings shows photo sync progress (photos left to send), the space used, and a choice to send photos only on Wi-Fi (default on). Errors (no network, Drive full, interrupted upload, damaged photo file) never lose local data or photos. Done when: with photo sync off no photo is uploaded; with it on compressed photos appear on a second phone; local photos are unchanged. The owner confirmed on 2026-12-25 that removing the app's access in the Google account keeps the Drive copy: after a reinstall and new sign-in, items came back."
 
@@ -15,6 +15,10 @@
 - Q: If photo backup is off on a phone, does it still download photos another phone uploaded? → A: Photo backup is one choice for the whole account, shared by every phone: on, every phone uploads and downloads; off, none does. "Wi-Fi only" stays a choice of each phone, since it is about that phone's data plan.
 - Q: When are photos downloaded? → A: All automatically, in the background, on Wi-Fi by default.
 - Q: Does switching photo backup off delete the photos already in Drive? → A: No, they are kept; switching it on again sends nothing twice.
+### Session 2026-12-27 (after the owner's phone checks)
+
+- Q: Photo backup was switched off, then the app was uninstalled less than a minute later: after the reinstall, photo backup came back on. Why? → A: The choice waited 60 s of quiet before it was sent, and Android froze the app once it was left, so Drive still said "on". The choice is now sent at once, and any pending change is sent when the app leaves the screen.
+- Q: After a reinstall with photo backup off, should the photos already in Drive come back? → A: The app asks once: "Drive holds N photos from earlier. Download them?" Yes fetches them; photo backup stays off and nothing is uploaded.
 - Q (during planning): Must photos be sent while the app is closed (SC-005)? → A: No. The 15 minutes count while the app is open, possibly over several sessions; a background job is left for later.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -69,6 +73,9 @@ The owner's phone is reset or the app is reinstalled. They connect the same Goog
 1. **Given** backed-up photos and a reinstalled app, **When** the owner connects the same account, **Then** the items are restored first, as in increment 3, and their photos follow without blocking the use of the app.
 2. **Given** photos are being fetched after a reinstall, **When** the owner searches, moves or renames items, **Then** those actions work immediately; items whose photo has not arrived show the placeholder.
 3. **Given** the restored photos are compressed copies, **When** photo backup is on for this phone, **Then** they are not uploaded again.
+4. **Given** photo backup is off for the account and Drive still holds photos of restored items that this phone lacks, **When** the first sync after connecting ends, **Then** the app asks once, stating how many photos and roughly how much data, whether to download them; photo backup is still shown as off.
+5. **Given** that offer, **When** the owner accepts, **Then** those photos are fetched in the background (on Wi-Fi only if this phone's Wi-Fi only choice is on), no photo is uploaded, photo backup stays off on every phone, and no photo is removed from Drive.
+6. **Given** that offer, **When** the owner declines, **Then** the items keep the placeholder, the offer is not shown again on this phone, and switching photo backup on later fetches the photos as in scenario 1.
 
 ---
 
@@ -135,15 +142,16 @@ Networks drop, uploads stop half way, Drive fills up, and a photo file in the cl
 - A very large photo (for example 50 MB from a high-resolution camera) is compressed to the same bounded size as any other photo.
 - The owner switches photo backup off and on again: photos already in the cloud are not uploaded again.
 - Two phones change the photo backup choice while offline: the later change wins on both, like any other shared setting.
+- The owner switches photo backup off and uninstalls the app at once: the choice already reached Drive, so after a reinstall photo backup is still off, and the one-time download offer appears.
 - An older app version (increment 3) on another phone ignores the photos in the cloud and keeps working.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Photo backup MUST be a separate choice from cloud backup, off by default, and available only while cloud backup is connected. It MUST be one choice for the whole account, shared by every phone: switching it on or off on one phone applies to all phones at their next sync, and when two phones change it, the later change wins.
+- **FR-001**: Photo backup MUST be a separate choice from cloud backup, off by default, and available only while cloud backup is connected. It MUST be one choice for the whole account, shared by every phone: switching it on or off on one phone applies to all phones at their next sync, and when two phones change it, the later change wins. The change MUST be sent to the cloud at once, without the quiet time of other changes, and any change still waiting MUST be sent when the app leaves the screen.
 - **FR-002**: Before photo backup is switched on, the app MUST show the estimated Drive space for the current photos, state that photos are compressed before upload, state that the choice applies to every phone on the account, and state the Wi-Fi only default; nothing MUST be sent before the owner confirms.
-- **FR-003**: While photo backup is off, no phone MUST upload or fetch any photo.
+- **FR-003**: While photo backup is off, no phone MUST upload or fetch any photo, except the one-time download the owner accepts under FR-022.
 - **FR-004**: Every photo MUST be compressed on the phone during sync before upload, to a bounded size (see Assumptions); there MUST be no path that uploads a photo uncompressed.
 - **FR-005**: The phone that took a photo MUST keep it at captured quality; photo sync MUST NOT change, move or delete any local photo or gallery original.
 - **FR-006**: A photo already in the cloud MUST NOT be uploaded again, whichever phone holds it.
@@ -162,6 +170,7 @@ Networks drop, uploads stop half way, Drive fills up, and a photo file in the cl
 - **FR-019**: Disconnecting cloud backup MUST stop photo uploads and fetches at once; photos already in the cloud MUST be kept with the rest of the cloud copy.
 - **FR-020**: Phones running the increment 3 version MUST keep syncing non-photo data correctly while photos are in the cloud.
 - **FR-021**: All new text MUST be in the translation files, and the new Settings parts MUST support light and dark themes, screen readers and the largest text size.
+- **FR-022**: When photo backup is off and the cloud holds photos of this phone's items that the phone lacks, the app MUST offer once per phone, after a sync, to download them, stating how many and the estimated size. Accepting MUST fetch them in the background under this phone's Wi-Fi only choice, without uploading or removing any photo and without changing photo backup. Declining MUST leave everything as it is, and the offer MUST NOT be shown again on this phone.
 
 ### Key Entities
 

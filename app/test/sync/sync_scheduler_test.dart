@@ -87,6 +87,32 @@ void main() {
     });
   });
 
+  test('a pending change syncs as soon as the app leaves the screen', () {
+    // Android may freeze the app once it is away, and the owner may
+    // uninstall it: the change must not wait for its quiet time.
+    fakeAsync((async) {
+      setUpScheduler(async);
+      scheduler.onChanged();
+      async.elapse(const Duration(seconds: 10));
+      scheduler.onPaused();
+      async.flushMicrotasks();
+      expect(syncs, [const Duration(seconds: 10)]);
+      async.elapse(const Duration(minutes: 10));
+      expect(syncs, hasLength(1));
+      scheduler.dispose();
+    });
+  });
+
+  test('leaving the screen with nothing pending does not sync', () {
+    fakeAsync((async) {
+      setUpScheduler(async);
+      scheduler.onPaused();
+      async.elapse(const Duration(minutes: 1));
+      expect(syncs, isEmpty);
+      scheduler.dispose();
+    });
+  });
+
   test('waits until the undo time of a deletion is over', () {
     fakeAsync((async) {
       setUpScheduler(async);
