@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../sync/cloud_store.dart';
 import '../../sync/encryption.dart';
 import '../encryption/change_secret_flow.dart' as change;
 import '../encryption/new_key_flow.dart';
@@ -105,6 +106,14 @@ class EncryptionSection extends ConsumerWidget {
   /// any step writes nothing.
   static Future<void> switchOn(BuildContext context, WidgetRef ref) async {
     final encryption = ref.read(encryptionProvider);
+    if (encryption.mode == null) {
+      try {
+        if (await encryption.refresh() is! PlainMode) return;
+      } on CloudFailure {
+        // Offline: the key waits for the next sync (data-model.md).
+      }
+      if (!context.mounted) return;
+    }
     await chooseNewKey(
       context,
       prepare: encryption.prepare,

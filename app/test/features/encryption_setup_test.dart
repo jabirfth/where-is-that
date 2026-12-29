@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whereisthat/crypto/data_key.dart';
+import 'package:whereisthat/crypto/key_envelope.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/providers.dart';
 import 'package:whereisthat/features/settings/settings_screen.dart';
+import 'package:whereisthat/sync/codec.dart';
 import 'package:whereisthat/sync/encryption.dart';
 
+import '../support/crypto.dart';
 import '../support/pump_app.dart';
 
 /// User Story 1 in Settings: switching encryption on.
@@ -209,5 +212,33 @@ void main() {
     expect(find.textContaining('Encrypting: 5 files left'), findsOneWidget);
     expect(find.textContaining('Some photos wait for Wi-Fi'), findsOneWidget);
     expect(KeyRing.empty.keys, isEmpty);
+  });
+
+  testWidgets('a phone that has not synced yet never makes a second key '
+      'for an encrypted account', (tester) async {
+    final app = await openSettings(tester);
+    final (envelope, _, _) = (await tester.runAsync(
+      () => KeyEnvelope.create(
+        Passphrase('the phrase of another phone'),
+        stamp: 1,
+        kdf: const FastKdf(),
+      ),
+    ))!;
+    await tester.runAsync(
+      () => app.account.cloud.write(
+        envelope.fileName,
+        CloudBlob.plain(Codec.encode(envelope.toJson())),
+      ),
+    );
+    await tapSwitch(tester);
+    expect(find.text('Choose a passphrase'), findsNothing);
+    expect(
+      find.textContaining('Your passphrase is needed on this phone'),
+      findsOneWidget,
+    );
+    expect(
+      app.account.cloud.files.keys.where((n) => n.startsWith('keys-')),
+      hasLength(1),
+    );
   });
 }

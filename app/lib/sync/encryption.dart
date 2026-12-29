@@ -337,6 +337,17 @@ class Encryption {
     }
   }
 
+  /// Works out the mode now, outside a sync: Settings does it before
+  /// switching on, so that a phone that has not synced yet never makes a
+  /// second key for an account already encrypted. Throws [CloudFailure].
+  Future<AccountMode> refresh() async {
+    final store = await _account.store();
+    if (store == null) {
+      throw const CloudFailure(CloudFailureKind.signInNeeded);
+    }
+    return resolve(store, await store.list());
+  }
+
   /// Checks the passphrase and makes a new key, its envelope and recovery
   /// code. Nothing is written. Throws [WeakPassphrase].
   Future<PendingKey> prepare(String passphrase) async {
