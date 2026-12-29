@@ -36,7 +36,7 @@ Versions, dates and licences were checked on pub.dev and GitHub on 2026-12-20, e
 | Data compression | gzip from `dart:io` * | BSD-3 |
 | Google Drive | `google_sign_in` 7.2, `extension_google_sign_in_as_googleapis_auth` 3.0, `googleapis` 19.0 | BSD-3 |
 | iCloud | `icloud_storage_plus` 4.5 (released Nov 2026; the original `icloud_storage` dates from Jan 2023) | MIT |
-| Encryption | `cryptography` 2.9 (AES-256-GCM, Argon2id), `flutter_secure_storage` 11.2 | Apache-2.0, BSD-3 |
+| Encryption | `cryptography` 2.9 (AES-256-GCM), `hashlib` 4.2 (Argon2id, HKDF), `flutter_secure_storage` 11.2 | Apache-2.0, BSD-3, BSD-3 |
 | Background sync | `workmanager` 0.10, `connectivity_plus` 7.3 | MIT, BSD-3 |
 | Export/import | `archive` 4.7, `share_plus` 13.3, `file_picker` 13.6 | MIT, BSD-3, MIT |
 | Tests | `flutter_test`, `integration_test` *, `mocktail` 1.0 | BSD-3, BSD-3, MIT |
@@ -152,6 +152,7 @@ Sub-agents are used only when they save work: a one-line edit or single lookup i
 7. Increment 2 spec **approved** 2026-12-22 (organise). **Done** 2026-12-23: nested places, Places screen, group move and delete; phone checks passed; merged in pull request 7. **Next: the MVP period** (use the app for a few days and adjust the backlog), then increment 3 spec (cloud sync).
 8. Increment 3 spec **approved** 2026-12-24 (cloud sync). Implemented 2026-12-24: compressed sync of items and places to the hidden app folder of Google Drive, restore after reinstall, merge per detail for several phones, Settings screen. Phone checks passed 2026-12-25, after a fix: a revoked Google access now asks to sign in again instead of retrying forever.
 9. Increment 4 spec **approved** 2026-12-26 (photo sync). Implemented 2026-12-26: one shared on/off setting for the account, compressed copies (1600 px, no EXIF) sent after each sync without holding it up, missing photos downloaded newest first and checked, Wi-Fi only by default, cloud photos no item needs removed after 24 hours. Amended 2026-12-27 after the phone checks: the on/off choice is sent at once, and a reinstall with photo backup off offers once to download the photos in Drive (FR-022). Phone checks passed 2026-12-27.
+10. Increment 5 spec **approved** 2026-12-29 (optional encryption). Implemented 2026-12-29: one data key per account, sealed with AES-256-GCM after compression and protected by a passphrase (Argon2id) and a recovery code; the key stays in Android's secure storage; switching on, off, changing the passphrase or code, and starting over when both are lost; files are rewritten in place, photos on Wi-Fi only. `hashlib` 4.2 provides Argon2id and HKDF. Waiting for the phone checks.
 
 Files and folders:
 - `.specify/memory/constitution.md`, `specs/NNN-name/{spec,plan,tasks}.md`

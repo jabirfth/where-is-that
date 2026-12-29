@@ -2,7 +2,7 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development (version 0.5.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
+**Status**: early development (version 0.6.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
 
 ## Cloud backup (Android)
 
@@ -22,6 +22,17 @@ Photos are not copied unless you switch on *Back up photos* in Settings, after c
 - **Every phone**: the choice applies to every phone signed in to the same Google account. Each one downloads the photos it is missing, so a reinstalled app gets them back too.
 - **Switching it off**: phones stop sending and downloading photos. The photos already in your Drive are kept. When you delete an item, its photo is removed from your Drive about a day later, while photo backup is on.
 - **Reinstalling with photo backup off**: if your Drive still holds photos of your items, the app asks once whether to download them. Photo backup stays off and nothing is sent.
+
+## Encryption (Android)
+
+You can encrypt the copy in your Google Drive: switch on *Encrypt the cloud copy* in Settings, after connecting Google Drive. It is off by default.
+
+- **What it protects**: your items, names, notes, places and photos in Drive, so that someone with access to your Google account, or Google itself, cannot read them. Everything is compressed on the phone, then encrypted (AES-256-GCM), before it is sent. The data on your phone is not changed.
+- **Passphrase and recovery code**: you choose a passphrase of at least 12 characters, then the app shows a recovery code once. Keep the code somewhere safe, such as a password manager; *Share* sends it to another app. Either one opens your backup on a new phone or after a reinstall. The phones you already use keep the key in Android's secure storage and do not ask again.
+- **Losing both**: without the passphrase and the recovery code, the encrypted cloud copy cannot be opened by anyone, the app included. The items and photos on your phones are not affected. On a new phone, *I have neither* deletes the old cloud copy for good and starts a new one from that phone.
+- **Other phones**: a phone that does not hold the key stops sending and asks for the passphrase or the code. Everything still works on it offline in the meantime.
+- **Changing them**: Settings has *Change passphrase* and *New recovery code*. A change replaces what is stored in your backup; someone who already copied your backup and knows the old one could still open that copy. To shut them out, switch encryption off and on again: that makes a new key.
+- **Switching it off**: asks for the passphrase or the code, then rewrites every file without encryption, on every phone, as before. Photos are rewritten on Wi-Fi only, whichever way you switch.
 
 The app never uses Android's own backup. On iOS, cloud backup comes in a later version.
 
