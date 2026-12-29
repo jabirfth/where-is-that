@@ -134,14 +134,14 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: 50 encrypted items with photos; a reinstalled phone with the recovery code gets all 50 back with places, then photos.
 
-- [ ] T030 [US3] Write failing tests in `app/test/sync/encryption_new_phone_test.dart`:
+- [X] T030 [US3] Write failing tests in `app/test/sync/encryption_new_phone_test.dart`:
   - a reinstalled phone is `locked` before restoring anything (US3-1);
   - with the recovery code, 50 items and their places come back first, then photos (US3-2, SC-002);
   - leaving the question unanswered keeps the phone offline-capable and changes nothing in the store (US3-4);
   - disconnecting clears the ring; connecting another account never uses the first account's key (edge cases).
-- [ ] T031 [US3] Clear the vault on disconnect and account change in `app/lib/sync/account.dart` (or `app/lib/sync/google_account.dart`, wherever disconnect lives); make the photo fetch wait for the state restore when the phone was just unlocked. Done when T030 passes.
-- [ ] T032 [US3] Write failing tests for start over (FR-009, US3-3) in `app/test/sync/encryption_start_over_test.dart`: `startOver` then `commit` writes the envelope of K2 and deletes every K file, including photos sealed with K; the other phone becomes `locked(K2)` and, once unlocked, sends its items again; offline, the `commit` of `startOver` throws the offline failure and deletes nothing.
-- [ ] T033 [US3] Implement `Encryption.startOver` in `app/lib/sync/encryption.dart`, and **I have neither** in `app/lib/features/encryption/unlock_screen.dart`: the warning that the old copy is lost for good, then the passphrase and recovery code screens. Add its widget test to `app/test/features/unlock_screen_test.dart`. Done when T032 passes.
+- [X] T031 [US3] Clear the vault on disconnect and account change in `app/lib/sync/sync_engine.dart` (`disconnect` calls `Encryption.forget`; the vault is keyed by account); make the photo fetch wait for the state restore when the phone was just unlocked. Done when T030 passes.
+- [X] T032 [US3] Write failing tests for start over (FR-009, US3-3) in `app/test/sync/encryption_start_over_test.dart`: `startOver` then `commit` writes the envelope of K2 and deletes every K file, including photos sealed with K; the other phone becomes `locked(K2)` and, once unlocked, sends its items again; offline, the `commit` of `startOver` throws the offline failure and deletes nothing.
+- [X] T033 [US3] Implement `Encryption.startOver` in `app/lib/sync/encryption.dart`, and **I have neither** in `app/lib/features/encryption/unlock_screen.dart`: the warning that the old copy is lost for good, then the passphrase and recovery code screens. Add its widget test to `app/test/features/unlock_screen_test.dart`. Done when T032 passes.
 
 ## Phase 6: User Story 6 - Problems never cost data (P1)
 

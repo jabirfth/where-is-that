@@ -160,4 +160,49 @@ void main() {
     expect(find.byType(UnlockScreen), findsOneWidget);
     expect(find.textContaining('Your backup is encrypted'), findsOneWidget);
   });
+
+  testWidgets('US3-3, FR-009: I have neither warns, then starts a new copy '
+      'with a new passphrase and code', (tester) async {
+    final (app, _) = await lockedApp();
+    await pumpApp(tester, app: app);
+    await openUnlock(tester);
+    final old = app.account.cloud.files.keys.single;
+
+    await tester.tap(find.text('I have neither'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new cloud copy?'), findsOneWidget);
+    expect(find.textContaining('deletes it for good'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UnlockScreen), findsOneWidget);
+
+    await tester.tap(find.text('I have neither'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start over'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a passphrase'), findsOneWidget);
+    expect(app.account.cloud.files.keys, [old], reason: 'nothing yet');
+
+    for (final label in ['Passphrase', 'Passphrase again']) {
+      await tester.enterText(
+        find.widgetWithText(TextField, label),
+        'a brand new passphrase',
+      );
+    }
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your recovery code'), findsOneWidget);
+    await tester.tap(find.text('I have saved it'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Turn on'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(UnlockScreen), findsNothing);
+    expect(app.account.cloud.files.keys, isNot(contains(old)));
+    expect(
+      app.account.cloud.files.keys.where((n) => n.startsWith('keys-')),
+      hasLength(1),
+    );
+    expect((await app.vault.read('owner@example.com')).current, isNotNull);
+  });
 }

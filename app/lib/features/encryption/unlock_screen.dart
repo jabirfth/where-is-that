@@ -5,6 +5,7 @@ import '../../crypto/key_envelope.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/cloud_store.dart';
+import 'new_key_flow.dart';
 
 /// Asks a phone without the key for the passphrase or the recovery code,
 /// in one field (User Story 2, FR-007). Pops once the backup is open.
@@ -66,6 +67,38 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     }
   }
 
+  /// States that the old copy is lost for good, then makes a new key
+  /// (FR-009, User Story 3, scenario 3).
+  Future<void> _startOver() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.startOverTitle),
+        content: Text(l10n.startOverBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.startOverConfirm),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    final encryption = ref.read(encryptionProvider);
+    final done = await chooseNewKey(
+      context,
+      prepare: encryption.startOver,
+      commit: encryption.commit,
+    );
+    if (done && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -104,6 +137,11 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           FilledButton(
             onPressed: _busy ? null : _unlock,
             child: Text(l10n.unlockButton),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _busy ? null : _startOver,
+            child: Text(l10n.unlockNeither),
           ),
         ],
       ),

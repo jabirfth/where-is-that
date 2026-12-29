@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/encryption.dart';
-import '../encryption/passphrase_screen.dart';
-import '../encryption/recovery_code_screen.dart';
+import '../encryption/new_key_flow.dart';
 import '../encryption/unlock_screen.dart';
 import 'settings_screen.dart';
 
@@ -87,33 +86,11 @@ class EncryptionSection extends ConsumerWidget {
   /// Passphrase, then recovery code, then Turn on (User Story 1). Leaving at
   /// any step writes nothing.
   static Future<void> switchOn(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
     final encryption = ref.read(encryptionProvider);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PassphraseScreen(
-          title: l10n.passphraseChooseTitle,
-          onChosen: (context, passphrase) async {
-            final pending = await encryption.prepare(passphrase);
-            if (!context.mounted) return;
-            final done = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(
-                builder: (_) => RecoveryCodeScreen(
-                  code: pending.code,
-                  confirmLabel: l10n.recoveryTurnOn,
-                  onConfirm: (_) async {
-                    await encryption.commit(pending);
-                    return true;
-                  },
-                ),
-              ),
-            );
-            if ((done ?? false) && context.mounted) {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-      ),
+    await chooseNewKey(
+      context,
+      prepare: encryption.prepare,
+      commit: encryption.commit,
     );
   }
 }

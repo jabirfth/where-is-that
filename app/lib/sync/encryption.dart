@@ -354,7 +354,7 @@ class Encryption {
     final account = await _accountOrThrow();
     CloudStore? written;
     if (pending.startOver) {
-      await _commitStartOver(pending);
+      written = await _commitStartOver(pending);
     } else {
       try {
         final store = await _account.store();
@@ -407,8 +407,51 @@ class Encryption {
     unawaited(onChanged?.call());
   }
 
-  Future<void> _commitStartOver(PendingKey pending) async {
-    throw UnimplementedError();
+  /// Makes a new key for an owner who has neither the passphrase nor the
+  /// code (FR-009). Nothing is written until [commit], which needs a
+  /// connection and deletes every file of the old keys. Throws
+  /// [WeakPassphrase].
+  Future<PendingKey> startOver(String passphrase) async {
+    final (envelope, key, code) = await KeyEnvelope.create(
+      Passphrase.strong(passphrase),
+      stamp: _stamps.next(),
+      kdf: _kdf,
+    );
+    return PendingKey._(envelope, key, code, startOver: true);
+  }
+
+  /// Writes the new envelope first, so that other phones stop writing with
+  /// the old key, then deletes the photos, state files, envelopes and
+  /// markers of every other key. Plain files stay: the next sync merges
+  /// them. Throws [CloudFailure] before any change when offline.
+  Future<CloudStore> _commitStartOver(PendingKey pending) async {
+    final store = await _account.store();
+    if (store == null) {
+      throw const CloudFailure(CloudFailureKind.signInNeeded);
+    }
+    final files = await store.list();
+    final photos = await store.listPhotos();
+    await _writeEnvelope(store, pending.envelope);
+
+    final keep = pending.key.id;
+    bool old(KeyId? id) => id != null && id != keep;
+    for (final photo in photos) {
+      if (old(photo.keyId)) await store.deletePhoto(photo.photoId);
+    }
+    final keyFiles = <String>[];
+    for (final file in files) {
+      final envelope = KeyEnvelope.parseFileName(file.name);
+      final marker = parseOffMarkerName(file.name);
+      if (envelope != null || marker != null) {
+        if (old(envelope?.$1 ?? marker)) keyFiles.add(file.name);
+      } else if (old(file.keyId)) {
+        await store.delete(file.name);
+      }
+    }
+    for (final name in keyFiles) {
+      await store.delete(name);
+    }
+    return store;
   }
 
   /// Forgets this phone's keys: the phone disconnects (FR-006).
