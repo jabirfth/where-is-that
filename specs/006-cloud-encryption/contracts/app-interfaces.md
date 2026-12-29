@@ -67,13 +67,20 @@ class Encryption {
   Future<void> changePassphrase(Secret current, String passphrase);
   Future<RecoveryCode> newRecoveryCode(String passphrase);
   Future<PendingKey> startOver(String passphrase); // FR-009; commit deletes every file of the old key
+
+  /// Called by SyncEngine before listing: writes pendingEnvelope, if any, then clears it.
+  Future<void> flushPending(CloudStore store);
 }
 ```
+
+- `commit` of a switch-on works offline: the envelope is kept in `pendingEnvelope` and written by `flushPending` at the next sync (data-model.md, "Switching on while offline").
+- `switchOff`, `changePassphrase`, `newRecoveryCode` and the `commit` of `startOver` need a connection. Offline they throw `CloudFailure(offline)` and change nothing in the store, the vault or local settings.
+- `changePassphrase` and `newRecoveryCode` keep the envelope's `createdAt` and write a new revision.
 
 ## SyncEngine (changed)
 
 Each sync:
-1. List, then `Encryption.resolve`.
+1. `Encryption.flushPending`, then list, then `Encryption.resolve`.
 2. `locked`: set `SyncProblem.passphraseNeeded`, write and delete nothing, skip the photo pass. Local data is untouched.
 3. Otherwise, read and merge the files it can open, as before, opening sealed ones with the ring. A file sealed with a key not in the ring is skipped and does not count as damaged.
 4. Write its own file in the current form when it changed, is missing, or is out of form.

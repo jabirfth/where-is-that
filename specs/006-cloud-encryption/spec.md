@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Approved by the user, 2026-12-29 (planning requested). SC-006 and the rewrite assumption adjusted during planning, see research.md.
+**Status**: Approved by the user, 2026-12-29 (planning requested). SC-006 and the rewrite assumption adjusted during planning, see research.md. FR-011 and SC-003 narrowed after analysis on 2026-12-29: the sealed off marker, which holds no user data, stays in the cloud (data-model.md, "Off marker"). SC-001 and two Key Entities (Encryption setting, Rewrite progress) reworded the same day to match the plan: the envelopes are not encrypted, and the setting and progress are worked out at each sync.
 
 **Input**: User description: "Increment 5: optional encryption of the cloud copy. Builds on increments 3 and 4 (compressed sync of items, places, shared settings and, optionally, photos to the hidden app folder of the owner's Google Drive). The owner can switch encryption on or off in Settings; it is off by default and available only while cloud backup is connected. When on, every file the app writes to the cloud (state files and photos) is compressed first, then encrypted on the phone, so that the cloud copy is unreadable without the key. The key is protected by a passphrase chosen by the owner and by a recovery code shown once; before activation the app states plainly that losing both the passphrase and the recovery code makes the cloud copy unrecoverable. Encryption is one choice for the whole account, like photo backup: switching it on or off on one phone rewrites the cloud files and the other phones ask for the passphrase (or recovery code) once before they can sync again. On a new phone or after a reinstall, the owner connects the same account, enters the passphrase or the recovery code, and gets the items and photos back. The owner can change the passphrase and get a new recovery code. Local data on the phone stays as it is (not encrypted by this increment). Errors (wrong passphrase, interrupted rewrite, a phone still on increment 4) never lose local data and never leave a mix the app cannot read. Done when: with encryption on, cloud files are unreadable without the key; the recovery code works on a new phone; switching off returns to plain compressed files."
 
@@ -145,7 +145,7 @@ Rewriting every file in Drive takes time and can be cut by a lost network, a clo
 - **FR-008**: On a new phone or after a reinstall, the app MUST ask for the passphrase or recovery code before restoring, then restore items and places first and photos next, as in increments 3 and 4.
 - **FR-009**: An owner who has neither the passphrase nor the recovery code MUST be able to start a new cloud copy from the phone, after the app states that the old copy is lost for good and they confirm.
 - **FR-010**: Changing the passphrase MUST require the current passphrase or the recovery code. Getting a new recovery code MUST require the current passphrase. After either change, the old passphrase or old code MUST no longer open the backup, and the other phones MUST keep syncing without asking.
-- **FR-011**: Switching encryption off MUST state before it takes effect that the cloud copy will no longer be protected and that every phone is concerned, and MUST require the passphrase or recovery code. Once the rewrite ends, the cloud MUST hold only plain compressed files, readable as in increment 4.
+- **FR-011**: Switching encryption off MUST state before it takes effect that the cloud copy will no longer be protected and that every phone is concerned, and MUST require the passphrase or recovery code. Once the rewrite ends, every state file and photo in the cloud MUST be a plain compressed file, readable as in increment 4; only a small marker without user data, which increment 4 ignores, may stay encrypted.
 - **FR-012**: Settings MUST show whether encryption is on, whether this phone holds the key, and while a rewrite runs, how many files are left; it MUST say when some photos wait for Wi-Fi to be rewritten.
 - **FR-013**: The passphrase and recovery code MUST never leave the phone, MUST never be written to the cloud, logs or the phone's storage in readable form, and the app MUST NOT offer to remind them.
 - **FR-014**: Local data on the phone (database and photos) MUST stay as it is; this increment encrypts only the cloud copy.
@@ -155,19 +155,19 @@ Rewriting every file in Drive takes time and can be cut by a lost network, a clo
 
 ### Key Entities
 
-- **Encryption setting**: whether encryption is on for the account, shared by every phone, with the time of its last change, and an identity for the current key so that a phone knows when its stored key is out of date.
+- **Encryption setting**: whether encryption is on for the account, shared by every phone, with the time of its last change, and an identity for the current key so that a phone knows when its stored key is out of date. It is not stored as a value: every phone works it out at each sync from the key envelopes and off markers in the cloud, which every phone can list, even without the key.
 - **Data key**: the secret that encrypts the cloud files. It is never stored in the cloud in readable form.
 - **Key envelope**: kept in the cloud, it holds the data key locked by the passphrase and, separately, by the recovery code. Changing the passphrase or the recovery code replaces the envelope, not the data key.
 - **Recovery code**: a long random code shown once, able to unlock the data key on its own.
-- **Rewrite progress**: per phone, which cloud files are still in the old form.
+- **Rewrite progress**: how many cloud files are still in the old form, counted by each phone at each sync for its Settings screen. It is not stored in the cloud: any phone holding the current key finds the files in the old form from the listing and rewrites them.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: With encryption on, 100% of the files in the cloud folder are encrypted once the rewrite ends; a search of every file for 20 known item names, place names and notes finds none.
+- **SC-001**: With encryption on, 100% of the state files and photos in the cloud folder are encrypted once the rewrite ends. Key envelopes stay readable but hold only locked keys. A search of every file, envelopes included, for 20 known item names, place names and notes finds none.
 - **SC-002**: The recovery code alone restores 100% of items, places and photos on a phone that never held them.
-- **SC-003**: After switching encryption off, 100% of the files in the cloud folder are plain compressed files that a phone on increment 4 reads.
+- **SC-003**: After switching encryption off, 100% of the state files and photos in the cloud folder are plain compressed files that a phone on increment 4 reads.
 - **SC-004**: Switching encryption on takes the owner under 2 minutes, from opening Settings to the start of the rewrite, recovery code included.
 - **SC-005**: For 1,000 items without photos, the rewrite of the state files ends within 1 minute on Wi-Fi; photos are rewritten at the pace of increment 4 uploads.
 - **SC-006**: Encrypted cloud files are at most 1% or 64 bytes larger, whichever is greater, than the same compressed files without encryption.
