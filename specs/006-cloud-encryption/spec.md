@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: Approved by the user, 2026-12-29 (planning requested). SC-006 and the rewrite assumption adjusted during planning, see research.md.
 
 **Input**: User description: "Increment 5: optional encryption of the cloud copy. Builds on increments 3 and 4 (compressed sync of items, places, shared settings and, optionally, photos to the hidden app folder of the owner's Google Drive). The owner can switch encryption on or off in Settings; it is off by default and available only while cloud backup is connected. When on, every file the app writes to the cloud (state files and photos) is compressed first, then encrypted on the phone, so that the cloud copy is unreadable without the key. The key is protected by a passphrase chosen by the owner and by a recovery code shown once; before activation the app states plainly that losing both the passphrase and the recovery code makes the cloud copy unrecoverable. Encryption is one choice for the whole account, like photo backup: switching it on or off on one phone rewrites the cloud files and the other phones ask for the passphrase (or recovery code) once before they can sync again. On a new phone or after a reinstall, the owner connects the same account, enters the passphrase or the recovery code, and gets the items and photos back. The owner can change the passphrase and get a new recovery code. Local data on the phone stays as it is (not encrypted by this increment). Errors (wrong passphrase, interrupted rewrite, a phone still on increment 4) never lose local data and never leave a mix the app cannot read. Done when: with encryption on, cloud files are unreadable without the key; the recovery code works on a new phone; switching off returns to plain compressed files."
 
@@ -170,7 +170,7 @@ Rewriting every file in Drive takes time and can be cut by a lost network, a clo
 - **SC-003**: After switching encryption off, 100% of the files in the cloud folder are plain compressed files that a phone on increment 4 reads.
 - **SC-004**: Switching encryption on takes the owner under 2 minutes, from opening Settings to the start of the rewrite, recovery code included.
 - **SC-005**: For 1,000 items without photos, the rewrite of the state files ends within 1 minute on Wi-Fi; photos are rewritten at the pace of increment 4 uploads.
-- **SC-006**: Encrypted cloud files are at most 1% larger than the same compressed files without encryption.
+- **SC-006**: Encrypted cloud files are at most 1% or 64 bytes larger, whichever is greater, than the same compressed files without encryption.
 - **SC-007**: In fault tests (network cut, app closed, Drive full, damaged file, wrong passphrase) no local item, place or photo is lost, and no phone holding the key meets a file it cannot read.
 - **SC-008**: Entering the passphrase on a second phone takes 1 step from the notice, and later syncs never ask again.
 - **SC-009**: The tap budgets of increments 1 and 2 are unchanged.
@@ -181,7 +181,7 @@ Rewriting every file in Drive takes time and can be cut by a lost network, a clo
 - A passphrase is weak when it has fewer than 12 characters; the app does not impose character classes. The recovery code is long and random, grouped for easy copying, and can be pasted.
 - Encryption protects the contents of the files, not their number, size or timing; file names stay random identifiers that reveal nothing about items.
 - There is no limit on wrong attempts; each attempt takes about a second on purpose, so that guessing is slow.
-- The rewrite is done by the phone where the owner switched encryption on or off; the other phones only read and write in the new form.
+- The rewrite can be done by any phone that holds the current key, so it finishes even if the phone where the owner switched is lost; each phone writes only its own state file.
 - Every phone runs a version with encryption before it is switched on: encryption ships in the first published version (v0), and development builds are updated first. Phones on older versions are not handled.
 - Increment 6 (export and import) and increment 7 (iCloud) will reuse the same encryption choice; they are out of scope here.
 - Encrypting the data on the phone itself is out of scope; the phone's own lock protects it.
