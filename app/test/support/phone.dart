@@ -4,6 +4,7 @@ import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/place_repository.dart';
 import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
+import 'package:whereisthat/sync/encryption.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
 import 'package:whereisthat/sync/sync_state.dart';
 
@@ -27,7 +28,19 @@ class Phone {
     account = FakeAccount(store: cloud);
     items = ItemRepository(db, photos, stamps: stamps);
     places = PlaceRepository(db, stamps: stamps);
-    engine = SyncEngine(db: db, stamps: stamps, account: account);
+    encryption = Encryption(
+      db: db,
+      vault: vault,
+      kdf: kdf,
+      stamps: stamps,
+      account: account,
+    );
+    engine = SyncEngine(
+      db: db,
+      stamps: stamps,
+      account: account,
+      encryption: encryption,
+    );
     settings = LocalSettingsStore(db);
     shared = SharedSettingsStore(db, stamps);
   }
@@ -45,6 +58,7 @@ class Phone {
   late final ItemRepository items;
   late final PlaceRepository places;
   late final SyncEngine engine;
+  late final Encryption encryption;
   late final LocalSettingsStore settings;
   late final SharedSettingsStore shared;
 
@@ -65,6 +79,26 @@ class Phone {
 
   Future<void> close() async {
     engine.dispose();
+    encryption.dispose();
     await db.close();
+  }
+}
+
+extension PhoneEncryption on Phone {
+  /// Switches encryption on from this phone, as the owner would, and
+  /// returns the recovery code shown.
+  Future<String> switchOn([String passphrase = 'the passphrase of A']) async {
+    final pending = await encryption.prepare(passphrase);
+    await encryption.commit(pending);
+    return pending.code.text;
+  }
+
+  /// Syncs [phones] in turn until nothing changes.
+  static Future<void> syncAll(List<Phone> phones, {int rounds = 3}) async {
+    for (var round = 0; round < rounds; round++) {
+      for (final phone in phones) {
+        await phone.engine.syncOnce();
+      }
+    }
   }
 }

@@ -75,7 +75,7 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: with 20 items and photo backup on, switch on; every file in `FakeStore` is sealed, a byte scan finds no known name, and local items and photos are unchanged.
 
-- [ ] T017 [US1] Write failing tests in `app/test/sync/encryption_test.dart`:
+- [X] T017 [US1] Write failing tests in `app/test/sync/encryption_test.dart`:
   - `resolve` gives each row of data-model.md `AccountMode` (`plain`, `sealed(K)`, `locked(K)`). The key is chosen by the latest data-model.md `KeyEnvelope.createdAt`, then the highest file-name revision;
   - `prepare` refuses a weak passphrase with the reason and writes nothing to the store or the vault;
   - `commit` writes the envelope, then adds the key to the ring as current, then calls `syncNow`;
@@ -83,35 +83,35 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
   - `flushPending` at the next sync writes it, then clears it; on a failed write it stays, and the next sync retries;
   - a phone that holds a key but whose envelope is not yet in Drive never resolves `plain` and never writes plain files before the flush;
   - dropping a `PendingKey` without `commit` leaves the store and the vault unchanged (US1-6).
-- [ ] T018 [US1] Implement `Encryption`, `EncryptionStatus`, `AccountMode`, `PendingKey`, `resolve`, `prepare`, `commit` and `flushPending` in `app/lib/sync/encryption.dart`. Provide it in `app/lib/data/providers.dart`, and wire it into each phone in `app/test/support/phone.dart`. Done when T017 passes.
-- [ ] T019 [US1] Write failing tests in `app/test/sync/encryption_sync_test.dart`, on two phones in `FakeStore`, per data-model.md `Rewrite.stateFiles`, `Rewrite.envelopes` and `Rewrite.keyRing`:
+- [X] T018 [US1] Implement `Encryption`, `EncryptionStatus`, `AccountMode`, `PendingKey`, `resolve`, `prepare`, `commit` and `flushPending` in `app/lib/sync/encryption.dart`. Provide it in `app/lib/data/providers.dart`, and wire it into each phone in `app/test/support/phone.dart`. Done when T017 passes.
+- [X] T019 [US1] Write failing tests in `app/test/sync/encryption_sync_test.dart`, on two phones in `FakeStore`, per data-model.md `Rewrite.stateFiles`, `Rewrite.envelopes` and `Rewrite.keyRing`:
   - the engine calls `flushPending` before listing;
   - after a sync that leaves `rewriteLeft` at 0, a non-current key that no listed file, envelope or marker uses is dropped from the ring; a key still named by one file is kept;
   - in `sealed(K)` the own state file is written sealed even when its content hash is unchanged (form prefix of `uploadedHash`);
   - the own file is written again when missing from the listing;
   - another phone's plain state file is read, merged, then deleted;
-  - a state file sealed with a key not in the ring is skipped: not merged, not deleted, not reported as `damagedFile`, and the sync goes on with the other files (contracts, "SyncEngine" step 3);
+  - a state file sealed with a key not in the ring is skipped: not merged, not reported as `damagedFile`, and the sync goes on with the other files (contracts, "SyncEngine" step 3); being out of form, it is then deleted like any stale file (data-model.md `Rewrite.stateFiles`);
   - envelopes and markers of other keys are deleted;
   - `rewriteLeft` counts the files still out of form;
   - after the rewrite, a sync with no change uploads nothing (FR-015);
   - 1,000 items: the state rewrite ends within 1 minute (SC-005), and each sealed file is at most 1% or 64 bytes larger than its plain form (SC-006).
-- [ ] T020 [US1] Change `app/lib/sync/sync_engine.dart`: `flushPending`, list, `Encryption.resolve`, open sealed files with the ring, write the own file in the current form, delete out-of-form files of other phones, update `rewriteLeft`, drop unused keys. Done when T019 passes and the increment 3 and 4 sync tests still pass.
-- [ ] T021 [US1] Write failing tests in `app/test/sync/photo_encryption_test.dart`, per data-model.md `Rewrite.photos`:
+- [X] T020 [US1] Change `app/lib/sync/sync_engine.dart`: `flushPending`, list, `Encryption.resolve`, open sealed files with the ring, write the own file in the current form, delete out-of-form files of other phones, update `rewriteLeft`, drop unused keys. Done when T019 passes and the increment 3 and 4 sync tests still pass.
+- [X] T021 [US1] Write failing tests in `app/test/sync/photo_encryption_test.dart`, per data-model.md `Rewrite.photos`:
   - in `sealed(K)` a new photo is compressed, then sealed, with no `sha256` property;
   - plain photos are rewritten in place, one at a time, after sends and fetches, keeping `createdTime`, under the Wi-Fi only choice; `PhotoStatus.toRewrite` counts them;
   - on mobile data with Wi-Fi only on, state files are rewritten and photos wait, and the status says so;
   - with photo backup off, photos already in Drive are still rewritten;
   - a photo sealed with a key not in the ring is not fetched, not rewritten, not deleted and not counted as damaged.
-- [ ] T022 [US1] Change `app/lib/sync/photo_sync.dart` to seal on send, open on fetch, and rewrite in place. Done when T021 passes and the increment 4 photo tests still pass.
-- [ ] T023 [P] [US1] Write `app/test/sync/upload_scan_test.dart` (SC-001, FR-013): 20 items with known names, notes and places, photos with a known marker; switch on and finish the rewrite. Then, with encryption on, record new items with new known names, rename one, move one, delete one, add a photo, and sync again (US1-5). Scan every byte ever written to `FakeStore`, envelopes included, and every vault entry. No name, note, place, marker, passphrase or recovery code appears, plain or gzip-inflated. Every state file and photo left is sealed (SC-001).
-- [ ] T024 [US1] Write failing widget tests in `app/test/features/encryption_setup_test.dart`:
+- [X] T022 [US1] Change `app/lib/sync/photo_sync.dart` to seal on send, open on fetch, and rewrite in place. Done when T021 passes and the increment 4 photo tests still pass.
+- [X] T023 [P] [US1] Write `app/test/sync/upload_scan_test.dart` (SC-001, FR-013): 20 items with known names, notes and places, photos with a known marker; switch on and finish the rewrite. Then, with encryption on, record new items with new known names, rename one, move one, delete one, add a photo, and sync again (US1-5). Scan every byte ever written to `FakeStore`, envelopes included, and every vault entry. No name, note, place, marker, passphrase or recovery code appears, plain or gzip-inflated. Every state file and photo left is sealed (SC-001).
+- [X] T024 [US1] Write failing widget tests in `app/test/features/encryption_setup_test.dart`:
   - without cloud backup, the switch is disabled with "connect cloud backup first" (US1-1);
   - with `UnsupportedAccount` (iOS, `app/lib/data/providers.dart`), the section is not shown at all (plan: encryption comes to iOS in increment 7);
   - passphrase twice with a show toggle; a weak or mismatched entry shows the reason (US1-2);
   - the recovery code screen shows the groups, the warning text, **Share** (calls `share_plus`), and **Turn on** enabled only after the "I have saved it" tick (US1-3, FR-016);
   - back or cancel at each step leaves encryption off and the store untouched (US1-6);
   - "Encrypting: N files left" and "Some photos wait for Wi-Fi" (FR-012).
-- [ ] T025 [US1] Build `app/lib/features/settings/encryption_section.dart`, `app/lib/features/encryption/passphrase_screen.dart` and `app/lib/features/encryption/recovery_code_screen.dart`; add the section under Photo backup in `app/lib/features/settings/settings_screen.dart`; add every string to `app/lib/l10n/app_en.arb`. Done when T024 passes.
+- [X] T025 [US1] Build `app/lib/features/settings/encryption_section.dart`, `app/lib/features/encryption/passphrase_screen.dart` and `app/lib/features/encryption/recovery_code_screen.dart`; add the section under Photo backup in `app/lib/features/settings/settings_screen.dart`; add every string to `app/lib/l10n/app_en.arb`. Done when T024 passes.
 
 ## Phase 4: User Story 2 - My other phone joins with the passphrase (P1)
 

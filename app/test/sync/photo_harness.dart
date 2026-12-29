@@ -6,11 +6,14 @@ import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/local_settings.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
+import 'package:whereisthat/data/place_repository.dart';
 import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
+import 'package:whereisthat/sync/encryption.dart';
 import 'package:whereisthat/sync/photo_sync.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
 
+import '../support/crypto.dart';
 import '../support/fake_account.dart';
 import '../support/fake_store.dart';
 import '../support/fakes.dart';
@@ -29,10 +32,19 @@ class PhotoPhone {
     account = FakeAccount(store: cloud);
     photos = FilePhotoStore(root, CopyThumbnailer());
     items = ItemRepository(db, photos, stamps: stamps, now: now);
+    places = PlaceRepository(db, stamps: stamps);
     settings = LocalSettingsStore(db);
     shared = SharedSettingsStore(db, stamps);
+    encryption = Encryption(
+      db: db,
+      vault: vault,
+      kdf: const FastKdf(),
+      stamps: stamps,
+      account: account,
+    );
     sync = PhotoSync(
       db: db,
+      encryption: encryption,
       photos: photos,
       items: items,
       account: account,
@@ -41,7 +53,13 @@ class PhotoPhone {
       device: device,
       now: () => this.cloud.now,
     );
-    engine = SyncEngine(db: db, stamps: stamps, account: account, photos: sync);
+    engine = SyncEngine(
+      db: db,
+      stamps: stamps,
+      account: account,
+      photos: sync,
+      encryption: encryption,
+    );
   }
 
   /// Syncs the state files, then waits for the photo pass it started.
@@ -58,12 +76,15 @@ class PhotoPhone {
   late final FakeAccount account;
   late final FilePhotoStore photos;
   late final ItemRepository items;
+  late final PlaceRepository places;
   late final LocalSettingsStore settings;
   late final SharedSettingsStore shared;
   final compressor = FakeCompressor();
   final device = FakeDevice();
   late final PhotoSync sync;
   late final SyncEngine engine;
+  late final Encryption encryption;
+  final vault = FakeKeyVault();
 
   FakeStore get cloud => account.cloud;
 
@@ -99,6 +120,7 @@ class PhotoPhone {
   Future<void> close() async {
     engine.dispose();
     sync.dispose();
+    encryption.dispose();
     await db.close();
     root.deleteSync(recursive: true);
     camera.deleteSync(recursive: true);

@@ -182,6 +182,5 @@ class LocalSettingsStore {
   /// the next sync. It holds only wrapped keys.
   Future<String?> pendingEnvelope() => _get(_pendingEnvelope);
 
-  Future<void> setPendingEnvelope(String? json) =>
-      _set(_pendingEnvelope, json);
+  Future<void> setPendingEnvelope(String? json) => _set(_pendingEnvelope, json);
 }

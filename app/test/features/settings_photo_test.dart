@@ -54,7 +54,10 @@ void main() {
   ) async {
     await openSettings(tester, connected: false);
     expect(find.text('Photo backup'), findsOneWidget);
-    expect(find.textContaining('Connect Google Drive first'), findsOneWidget);
+    expect(
+      find.textContaining('Connect Google Drive first to back up'),
+      findsOneWidget,
+    );
     expect(photoSwitch(), findsNothing);
   });
 

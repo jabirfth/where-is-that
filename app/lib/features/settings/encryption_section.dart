@@ -1,0 +1,106 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/providers.dart';
+import '../../l10n/app_localizations.dart';
+import '../../sync/encryption.dart';
+import '../encryption/passphrase_screen.dart';
+import '../encryption/recovery_code_screen.dart';
+import 'settings_screen.dart';
+
+/// The encryption part of Settings (specs/006-cloud-encryption). Shown
+/// under photo backup when cloud backup is offered.
+class EncryptionSection extends ConsumerWidget {
+  const EncryptionSection({required this.connected, super.key});
+
+  /// Cloud backup is connected: encryption can be switched on.
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final encryption = ref.watch(encryptionProvider);
+    return ValueListenableBuilder<EncryptionStatus>(
+      valueListenable: encryption.status,
+      builder: (context, status, _) {
+        final on = connected && status.on;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsHeading(l10n.encryption),
+            if (!connected)
+              SettingsNote(
+                l10n.encryptionConnectFirst,
+                icon: Icons.lock_outline,
+              ),
+            SwitchListTile(
+              secondary: Icon(on ? Icons.lock : Icons.lock_open),
+              title: Text(l10n.encryptionSwitch),
+              subtitle: connected
+                  ? Text(statusLines(l10n, status).join('\n'))
+                  : null,
+              value: on,
+              onChanged: !connected || status.mode == ModeKind.locked
+                  ? null
+                  : (value) => value ? switchOn(context, ref) : null,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static List<String> statusLines(
+    AppLocalizations l10n,
+    EncryptionStatus status,
+  ) {
+    if (status.pending) return [l10n.encryptionOnPending];
+    final left = status.rewriteLeft;
+    return switch (status.mode) {
+      null => [l10n.encryptionChecking],
+      ModeKind.plain => [
+        l10n.encryptionOff,
+        if (left > 0) l10n.encryptionDecrypting(left),
+      ],
+      ModeKind.sealed => [
+        l10n.encryptionOnHoldsKey,
+        if (left > 0) l10n.encryptionEncrypting(left),
+        if (status.photosWaitingForWifi) l10n.encryptionPhotosWaitForWifi,
+      ],
+      ModeKind.locked => [l10n.encryptionLocked],
+    };
+  }
+
+  /// Passphrase, then recovery code, then Turn on (User Story 1). Leaving at
+  /// any step writes nothing.
+  static Future<void> switchOn(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final encryption = ref.read(encryptionProvider);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PassphraseScreen(
+          title: l10n.passphraseChooseTitle,
+          onChosen: (context, passphrase) async {
+            final pending = await encryption.prepare(passphrase);
+            if (!context.mounted) return;
+            final done = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(
+                builder: (_) => RecoveryCodeScreen(
+                  code: pending.code,
+                  confirmLabel: l10n.recoveryTurnOn,
+                  onConfirm: (_) async {
+                    await encryption.commit(pending);
+                    return true;
+                  },
+                ),
+              ),
+            );
+            if ((done ?? false) && context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
+      ),
+    );
+  }
+}

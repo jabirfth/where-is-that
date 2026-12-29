@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../crypto/data_key.dart';
+import '../crypto/seal.dart';
 import '../data/database.dart';
 import '../data/item_repository.dart';
 import '../data/local_settings.dart';
@@ -12,6 +14,7 @@ import '../data/shared_settings.dart';
 import 'account.dart';
 import 'cloud_store.dart';
 import 'device.dart';
+import 'encryption.dart';
 import 'photo_codec.dart';
 
 /// Where photo backup stands, for Settings.
@@ -27,7 +30,12 @@ class PhotoStatus {
     this.running = false,
     this.offer,
     this.downloading = false,
+    this.toRewrite = 0,
   });
+
+  /// Photos in the cloud still in the old form after encryption was
+  /// switched on or off (specs/006-cloud-encryption).
+  final int toRewrite;
 
   /// Photo backup is switched on for the account.
   final bool on;
@@ -63,7 +71,9 @@ class PhotoStatus {
     bool? running,
     PhotoOffer? Function()? offer,
     bool? downloading,
+    int? toRewrite,
   }) => PhotoStatus(
+    toRewrite: toRewrite ?? this.toRewrite,
     offer: offer == null ? this.offer : offer(),
     downloading: downloading ?? this.downloading,
     on: on ?? this.on,
@@ -109,6 +119,7 @@ class PhotoSync {
     required this._compressor,
     required this._device,
     DateTime Function()? now,
+    this._encryption,
   }) : _db = db,
        _now = now ?? DateTime.now,
        _settings = LocalSettingsStore(db);
@@ -120,6 +131,9 @@ class PhotoSync {
   final SharedSettingsStore _shared;
   final PhotoCompressor _compressor;
   final Device _device;
+
+  /// The account's encryption; null in tests of increment 4.
+  final Encryption? _encryption;
   final DateTime Function() _now;
   final LocalSettingsStore _settings;
 
@@ -238,13 +252,52 @@ class PhotoSync {
     final answer = await _settings.photoOffer();
     final downloading = !on && answer == PhotoOfferAnswer.accepted;
     _update((s) => s.copyWith(on: on, downloading: downloading));
-    if (!connected || (!on && !downloading)) {
+
+    // With encryption, the mode must be known before any photo moves. A
+    // phone that holds no key and moves no photo needs no listing.
+    final encryption = _encryption;
+    final moving = on || downloading;
+    if (connected &&
+        encryption != null &&
+        (moving || await encryption.holdsAnyKey())) {
+      if (encryption.status.value.pending) return; // The sync sends it first.
+      if (encryption.mode == null) {
+        final store = await _account.store();
+        if (store == null) return _problem(PhotoProblem.signInNeeded);
+        try {
+          await encryption.resolve(store, await store.list());
+        } on CloudFailure catch (failure) {
+          return _problem(_problemOf(failure));
+        }
+      }
+      // Without the key, no photo moves (FR-006).
+      if (encryption.mode is LockedMode) return;
+    }
+
+    if (!connected || !moving) {
       // Nothing moves, so nothing to report.
       if (_status.value.problem != null) await _problem(null);
       if (connected && !on && answer == null) {
         await _checkOffer();
       } else {
         _update((s) => s.copyWith(offer: () => null));
+      }
+      // Photos already in the cloud are still rewritten to the account's
+      // form, so that nothing readable stays (spec, edge cases).
+      if (connected &&
+          encryption != null &&
+          encryption.mode != null &&
+          encryption.involved) {
+        final store = await _account.store();
+        if (store == null) return;
+        try {
+          final listed = {
+            for (final photo in await store.listPhotos()) photo.photoId: photo,
+          };
+          await _problem(await _rewrite(store, listed));
+        } on CloudFailure catch (failure) {
+          await _problem(_problemOf(failure));
+        }
       }
       return;
     }
@@ -278,7 +331,14 @@ class PhotoSync {
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     final toFetch =
         live
-            .where((i) => _lacksPhoto(i) && listed.containsKey(i.photoId))
+            .where(
+              (i) =>
+                  _lacksPhoto(i) &&
+                  listed.containsKey(i.photoId) &&
+                  // A photo sealed with a key this phone lacks is not
+                  // fetched, and not counted as damaged.
+                  _canOpen(listed[i.photoId]!),
+            )
             .toList()
           // The photos just taken on the other phone come first.
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -296,6 +356,12 @@ class PhotoSync {
     if (problem == null || problem == PhotoProblem.driveFull) {
       final fetchProblem = await _fetch(store, toFetch, listed);
       problem ??= fetchProblem;
+    }
+    // The rewrite comes after sends and fetches (data-model.md, Rewrite).
+    if (problem == null ||
+        problem == PhotoProblem.damagedPhoto ||
+        problem == PhotoProblem.waitingForWifi) {
+      problem = await _rewrite(store, listed) ?? problem;
     }
     if (downloading) {
       // The download ends once a pass leaves nothing to fetch.
@@ -363,17 +429,22 @@ class PhotoSync {
         _update((s) => s.copyWith(toSend: () => --left));
         continue;
       }
+      final CloudPhotoBlob blob;
       try {
-        await store.writePhoto(photoId, CloudPhotoBlob.plain(photo));
+        blob =
+            _encryption?.photoBlob(photo, photoId) ??
+            CloudPhotoBlob.plain(photo);
+        await store.writePhoto(photoId, blob);
       } on CloudFailure catch (failure) {
         return _problemOf(failure);
       }
       listed[photoId] = CloudPhoto(
         photoId: photoId,
-        size: photo.bytes.length,
-        md5: md5.convert(photo.bytes).toString(),
-        sha256: photo.sha256,
+        size: blob.bytes.length,
+        md5: md5.convert(blob.bytes).toString(),
+        sha256: blob.sha256,
         createdAt: _now().toUtc(),
+        keyId: blob.keyId,
       );
       _update(
         (s) => s.copyWith(
@@ -451,8 +522,14 @@ class PhotoSync {
         // Damaged on the way: fetched again at the next pass.
         continue;
       }
-      final hash = cloud.sha256;
-      if (hash == null || !PhotoCheck.isUsable(bytes, hash)) {
+      final Uint8List jpeg;
+      try {
+        jpeg = _usableJpeg(bytes, cloud);
+      } on MissingKey {
+        // Sealed with a key this phone lacks: not damage.
+        _update((s) => s.copyWith(toFetch: () => --left));
+        continue;
+      } on DamagedPhoto {
         // Damaged in the cloud: removed, so that the phone holding the
         // original sends it again (User Story 6, scenario 3).
         damaged = true;
@@ -467,7 +544,7 @@ class PhotoSync {
       }
       final String photoFile;
       try {
-        photoFile = await _photos.saveCopy(cloud.photoId, bytes);
+        photoFile = await _photos.saveCopy(cloud.photoId, jpeg);
       } on RecordFailure {
         return PhotoProblem.phoneFull;
       }
@@ -479,6 +556,104 @@ class PhotoSync {
         if (row?.photoFile != photoFile) await _photos.remove(photoFile);
       }
       _update((s) => s.copyWith(toFetch: () => --left));
+    }
+    return damaged ? PhotoProblem.damagedPhoto : null;
+  }
+
+  bool _canOpen(CloudPhoto photo) =>
+      _encryption?.canOpen(photo.keyId) ?? photo.keyId == null;
+
+  /// The JPEG of a downloaded copy, checked: a plain copy by its hash, a
+  /// sealed one by its tag (FR-004). Throws [DamagedPhoto], or
+  /// [MissingKey] when this phone lacks the sealing key.
+  Uint8List _usableJpeg(Uint8List bytes, CloudPhoto cloud) {
+    if (Seal.isSealed(bytes)) {
+      final ring = _encryption?.ring ?? KeyRing.empty;
+      final jpeg = CloudPhotoBlob.open(bytes, ring, cloud.photoId);
+      if (!PhotoCheck.isWholeJpeg(jpeg)) {
+        throw const DamagedPhoto('not a whole JPEG');
+      }
+      return jpeg;
+    }
+    final hash = cloud.sha256;
+    if (hash == null || !PhotoCheck.isUsable(bytes, hash)) {
+      throw const DamagedPhoto('hash does not match');
+    }
+    return bytes;
+  }
+
+  /// Rewrites, in place, the photos not in the account's form, one at a
+  /// time and under the Wi-Fi only choice (data-model.md, Rewrite.photos).
+  /// Returns the problem that stopped it.
+  Future<PhotoProblem?> _rewrite(
+    CloudStore store,
+    Map<String, CloudPhoto> listed,
+  ) async {
+    final encryption = _encryption;
+    if (encryption == null || encryption.mode is LockedMode) return null;
+    final todo = [
+      for (final photo in listed.values)
+        if (encryption.outOfForm(photo.keyId) &&
+            encryption.canOpen(photo.keyId))
+          photo,
+    ];
+    var left = todo.length;
+    Future<void> report({bool waiting = false}) async {
+      _update((s) => s.copyWith(toRewrite: left));
+      await encryption.reportPhotosLeft(left, waitingForWifi: waiting);
+    }
+
+    await report();
+    var damaged = false;
+    for (final cloud in todo) {
+      if (_stopped || _disposed || await _settings.account() == null) break;
+      if (await _settings.photoWifiOnly() && !await _device.isUnmetered()) {
+        _update((s) => s.copyWith(waitingForWifi: true));
+        await report(waiting: true);
+        return PhotoProblem.waitingForWifi;
+      }
+      final Uint8List bytes;
+      try {
+        bytes = await store.readPhoto(cloud.photoId);
+      } on CloudFailure catch (failure) {
+        return _problemOf(failure);
+      }
+      if (md5.convert(bytes).toString() != cloud.md5) continue;
+      final CompressedPhoto photo;
+      try {
+        photo = CompressedPhoto.fromJpeg(_usableJpeg(bytes, cloud));
+      } on MissingKey {
+        continue;
+      } on Object {
+        // Damaged in the cloud: removed, as when fetching, so that the
+        // phone holding the original sends it again.
+        damaged = true;
+        listed.remove(cloud.photoId);
+        try {
+          await store.deletePhoto(cloud.photoId);
+        } on CloudFailure {
+          // Tried again at the next pass.
+        }
+        left--;
+        await report();
+        continue;
+      }
+      final blob = encryption.photoBlob(photo, cloud.photoId);
+      try {
+        await store.writePhoto(cloud.photoId, blob);
+      } on CloudFailure catch (failure) {
+        return _problemOf(failure);
+      }
+      listed[cloud.photoId] = CloudPhoto(
+        photoId: cloud.photoId,
+        size: blob.bytes.length,
+        md5: md5.convert(blob.bytes).toString(),
+        sha256: blob.sha256,
+        createdAt: cloud.createdAt,
+        keyId: blob.keyId,
+      );
+      left--;
+      await report();
     }
     return damaged ? PhotoProblem.damagedPhoto : null;
   }
