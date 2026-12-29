@@ -115,3 +115,52 @@ Future<void> _either(
     await run(Passphrase(text));
   }
 }
+
+/// States the consequence for every phone, then asks for the passphrase or
+/// the code before switching encryption off (User Story 5). Returns true
+/// once it is off.
+Future<bool> switchOff(BuildContext context, Encryption encryption) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n.encryptionOffTitle),
+      content: Text(l10n.encryptionOffBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.encryptionOffConfirm),
+        ),
+      ],
+    ),
+  );
+  if (!(confirmed ?? false) || !context.mounted) return false;
+  var done = false;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => SecretScreen(
+        title: l10n.encryptionOffTitle,
+        intro: l10n.currentSecretIntro,
+        fieldLabel: l10n.unlockField,
+        buttonLabel: l10n.encryptionOffConfirm,
+        onSubmit: (context, text) async {
+          try {
+            await _either(Secret.parse(text), text, encryption.switchOff);
+          } on WrongSecret {
+            return l10n.unlockWrong;
+          } on CloudFailure {
+            return l10n.unlockOffline;
+          }
+          done = true;
+          return null;
+        },
+      ),
+    ),
+  );
+  return done;
+}

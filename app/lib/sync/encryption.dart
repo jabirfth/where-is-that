@@ -441,6 +441,31 @@ class Encryption {
     return code;
   }
 
+  /// Switches encryption off for every phone, checked with the passphrase
+  /// or the code: writes `off-K` sealed with K (data-model.md, OffMarker),
+  /// then syncs, which rewrites every file plain. Throws as
+  /// [changePassphrase].
+  Future<void> switchOff(Secret secret) async {
+    await _change(secret, (envelope, key) async {
+      final store = _changeStore!;
+      final name = offMarkerName(key.id);
+      await store.write(
+        name,
+        CloudBlob.sealed(
+          Codec.encode({'keyId': key.id.text, 'offAt': _stamps.next()}),
+          key,
+          name,
+          kind: SealKind.off,
+        ),
+      );
+      try {
+        await resolve(store, await store.list());
+      } on CloudFailure {
+        // The next sync resolves it.
+      }
+    });
+  }
+
   CloudStore? _changeStore;
 
   /// Lists and resolves afresh, checks [secret] against the current
@@ -615,14 +640,11 @@ class Encryption {
         delete =
             id != currentId ||
             (envelopeId != null && envelopeId.$2 < _envelopes[id]!.revision);
-      } else if (mode is PlainMode) {
-        if (id != latestPlainKey) {
-          delete = true;
-        } else if (envelopeId != null) {
-          // The off marker stays; the envelope goes once nothing is sealed
-          // with its key.
-          delete = photos != null && !used.contains(id);
-        }
+      } else if (mode is PlainMode && envelopeId != null) {
+        // Off markers stay, so that a late revision of the envelope never
+        // switches encryption back on; they go when a new key is made.
+        // The envelope goes once nothing is sealed with its key.
+        delete = id != latestPlainKey || (photos != null && !used.contains(id));
       }
       if (!delete) continue;
       await store.delete(file.name);

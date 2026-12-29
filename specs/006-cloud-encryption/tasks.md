@@ -179,7 +179,7 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: with two phones and photos, switch off on A; every file is plain and opens with the increment 4 codec; B shows off.
 
-- [ ] T039 [US5] Write failing tests in `app/test/sync/encryption_off_test.dart`:
+- [X] T039 [US5] Write failing tests in `app/test/sync/encryption_off_test.dart`:
   - `switchOff` requires the passphrase or code and writes `off-K` sealed with K (data-model.md `OffMarker.keyId`, `OffMarker.offAt`);
   - every phone holding K resolves `plain`, rewrites its files plain, and B follows without asking (US5-3);
   - once no sealed file is left, every envelope revision of K is deleted and `off-K` stays. Every state file and photo then opens with the increment 4 `Codec` and `PhotoCheck` (SC-003);
@@ -188,8 +188,8 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
   - offline, `switchOff` throws the offline failure and changes nothing;
   - switching off then on again makes a new key and code, and every other phone asks once; the old `off-K` is deleted;
   - two phones switching on while offline (via `pendingEnvelope`): the later `createdAt` wins on both, and the loser asks for the winner's passphrase. Its own passphrase is never used, and none of its pending-key files remain (edge case).
-- [ ] T040 [US5] Implement `switchOff` and the `plain` rewrite in `app/lib/sync/encryption.dart`, `app/lib/sync/sync_engine.dart` and `app/lib/sync/photo_sync.dart`. Done when T039 passes.
-- [ ] T041 [US5] Write failing widget tests in `app/test/features/encryption_off_test.dart`, then build the switch-off confirmation in `app/lib/features/settings/encryption_section.dart`: it states that the cloud copy will no longer be protected and that every phone is concerned, asks for the passphrase or code, then shows "Decrypting: N files left".
+- [X] T040 [US5] Implement `switchOff` and the `plain` rewrite in `app/lib/sync/encryption.dart`, `app/lib/sync/sync_engine.dart` and `app/lib/sync/photo_sync.dart`. Done when T039 passes.
+- [X] T041 [US5] Write failing widget tests in `app/test/features/encryption_off_test.dart`, then build the switch-off confirmation in `app/lib/features/settings/encryption_section.dart`: it states that the cloud copy will no longer be protected and that every phone is concerned, asks for the passphrase or code, then shows "Decrypting: N files left".
 
 ## Phase 9: Polish and cross-cutting
 

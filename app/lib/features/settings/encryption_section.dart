@@ -43,7 +43,11 @@ class EncryptionSection extends ConsumerWidget {
               value: on,
               onChanged: !connected || status.mode == ModeKind.locked
                   ? null
-                  : (value) => value ? switchOn(context, ref) : null,
+                  : (value) => value
+                        ? switchOn(context, ref)
+                        : status.mode == ModeKind.sealed
+                        ? change.switchOff(context, encryption)
+                        : null,
             ),
             if (connected && status.mode == ModeKind.sealed) ...[
               ListTile(
