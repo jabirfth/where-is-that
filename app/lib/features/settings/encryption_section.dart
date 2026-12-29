@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../sync/encryption.dart';
 import '../encryption/passphrase_screen.dart';
 import '../encryption/recovery_code_screen.dart';
+import '../encryption/unlock_screen.dart';
 import 'settings_screen.dart';
 
 /// The encryption part of Settings (specs/006-cloud-encryption). Shown
@@ -44,6 +45,18 @@ class EncryptionSection extends ConsumerWidget {
                   ? null
                   : (value) => value ? switchOn(context, ref) : null,
             ),
+            if (connected && status.mode == ModeKind.locked)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonal(
+                    onPressed: () =>
+                        Navigator.of(context).push(UnlockScreen.route()),
+                    child: Text(l10n.encryptionEnterPassphrase),
+                  ),
+                ),
+              ),
           ],
         );
       },

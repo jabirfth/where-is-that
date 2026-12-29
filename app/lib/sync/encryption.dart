@@ -386,6 +386,27 @@ class Encryption {
     unawaited(onChanged?.call());
   }
 
+  /// Opens the current envelope with [secret] on a locked phone, stores the
+  /// key, then syncs. Throws [WrongSecret] and changes nothing when the
+  /// secret does not open it; throws [CloudFailure] when the mode is not
+  /// known yet and the cloud cannot be reached.
+  Future<void> unlock(Secret secret) async {
+    var mode = _mode;
+    if (mode is! LockedMode) {
+      final store = await _account.store();
+      if (store == null) {
+        throw const CloudFailure(CloudFailureKind.signInNeeded);
+      }
+      mode = await resolve(store, await store.list());
+    }
+    if (mode is! LockedMode) return;
+    final key = await mode.envelope.unlock(secret, _kdf);
+    await _writeRing((await _readRing()).add(key));
+    _mode = SealedMode(key);
+    _update((s) => s.copyWith(mode: () => ModeKind.sealed));
+    unawaited(onChanged?.call());
+  }
+
   Future<void> _commitStartOver(PendingKey pending) async {
     throw UnimplementedError();
   }

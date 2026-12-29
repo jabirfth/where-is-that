@@ -643,6 +643,8 @@
   "@unlockTitle": {"description": "Title of the screen that asks for the passphrase or code"},
   "unlockIntro": "Your backup is encrypted. Enter your passphrase or your recovery code to sync this phone. Until then, everything works on this phone and nothing is sent.",
   "@unlockIntro": {"description": "Explains why the passphrase is asked"},
+  "unlockIntroNewPhone": "Your backup is encrypted. Enter your passphrase or your recovery code to restore your items and photos on this phone.",
+  "@unlockIntroNewPhone": {"description": "Explains the question on a phone that has restored nothing yet"},
   "unlockField": "Passphrase or recovery code",
   "@unlockField": {"description": "Label of the field that accepts a passphrase or a code"},
   "unlockButton": "Unlock",

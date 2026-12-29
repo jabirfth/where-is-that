@@ -119,14 +119,14 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: phones A and B in sync; switch on from A; B is locked and works offline; after the passphrase, each sees the other's changes.
 
-- [ ] T026 [US2] Write failing tests in `app/test/sync/encryption_two_phones_test.dart`:
+- [X] T026 [US2] Write failing tests in `app/test/sync/encryption_two_phones_test.dart`:
   - B in `locked(K)`: `SyncProblem.passphraseNeeded`, nothing written or deleted, photo pass skipped, local edits kept (US2-1);
   - B records, moves, renames and searches items while locked (US2-4);
   - `unlock` with the passphrase, and on a third phone with the code: B gets A's changes, A gets B's, and later syncs and a restart of B never ask again (US2-2, SC-008);
   - a wrong secret throws `WrongSecret` and changes neither the store, the vault nor local data (US2-3, FR-007).
-- [ ] T027 [US2] Implement the locked path in `app/lib/sync/sync_engine.dart` and `Encryption.unlock` in `app/lib/sync/encryption.dart`. Done when T026 passes.
-- [ ] T028 [US2] Write failing widget tests in `app/test/features/sync_notice_test.dart` and `app/test/features/unlock_screen_test.dart`: the notice "Enter your passphrase to keep syncing" opens the unlock screen in one tap; one field accepts a passphrase or a code, with a show toggle; a wrong entry shows "This passphrase or code does not open your backup". In Settings, a locked phone shows encryption as on (US2-1) and "Your passphrase is needed on this phone". On a phone that was just connected to an encrypted backup, the notice and the unlock screen say "Your backup is encrypted" before asking (US3-1).
-- [ ] T029 [US2] Build `app/lib/features/encryption/unlock_screen.dart`, the `passphraseNeeded` case in `app/lib/features/home/sync_notice.dart` (with the "backup is encrypted" wording when nothing has been restored yet), the on and locked lines in `app/lib/features/settings/encryption_section.dart`, and the strings. Done when T028 passes.
+- [X] T027 [US2] Implement the locked path in `app/lib/sync/sync_engine.dart` and `Encryption.unlock` in `app/lib/sync/encryption.dart`. Done when T026 passes.
+- [X] T028 [US2] Write failing widget tests in `app/test/features/unlock_screen_test.dart` (the notice cases included): the notice "Enter your passphrase to keep syncing" opens the unlock screen in one tap; one field accepts a passphrase or a code, with a show toggle; a wrong entry shows "This passphrase or code does not open your backup". In Settings, a locked phone shows encryption as on (US2-1) and "Your passphrase is needed on this phone". On a phone that was just connected to an encrypted backup, the notice and the unlock screen say "Your backup is encrypted" before asking (US3-1).
+- [X] T029 [US2] Build `app/lib/features/encryption/unlock_screen.dart`, the `passphraseNeeded` case in `app/lib/features/home/sync_notice.dart` (with the "backup is encrypted" wording when nothing has been restored yet), the on and locked lines in `app/lib/features/settings/encryption_section.dart`, and the strings. Done when T028 passes.
 
 ## Phase 5: User Story 3 - Get everything back on a new phone (P1)
 
