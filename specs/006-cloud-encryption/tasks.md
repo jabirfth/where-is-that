@@ -164,14 +164,14 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: change the passphrase on A; a reinstalled phone refuses the old one and accepts the new one; B never asks.
 
-- [ ] T036 [US4] Write failing tests in `app/test/sync/encryption_change_test.dart`:
+- [X] T036 [US4] Write failing tests in `app/test/sync/encryption_change_test.dart`:
   - `changePassphrase` accepts the current passphrase or the code and refuses a wrong one. It writes a new envelope revision with a later file-name stamp and the same data-model.md `KeyEnvelope.createdAt`, then deletes the older revision;
   - offline, `changePassphrase` and `newRecoveryCode` throw the offline failure and change nothing;
   - `newRecoveryCode` requires the passphrase (the code is refused) and returns the new code;
   - on a reinstalled phone the old secret fails and the new one works; B keeps syncing without asking (US4-3);
   - a cut between the write and the delete leaves both envelopes opening the same key.
-- [ ] T037 [US4] Implement `changePassphrase` and `newRecoveryCode` in `app/lib/sync/encryption.dart`. Done when T036 passes.
-- [ ] T038 [US4] Write failing widget tests in `app/test/features/encryption_change_test.dart`, then add **Change passphrase** and **New recovery code** to `app/lib/features/settings/encryption_section.dart`, reusing the passphrase and recovery code screens, with the help text on what revocation does not cover (research.md, "Revoking"), and the strings.
+- [X] T037 [US4] Implement `changePassphrase` and `newRecoveryCode` in `app/lib/sync/encryption.dart`. Done when T036 passes.
+- [X] T038 [US4] Write failing widget tests in `app/test/features/encryption_change_test.dart`, then add **Change passphrase** and **New recovery code** to `app/lib/features/settings/encryption_section.dart`, reusing the passphrase and recovery code screens, with the help text on what revocation does not cover (research.md, "Revoking"), and the strings.
 
 ## Phase 8: User Story 5 - Switch encryption off (P2)
 

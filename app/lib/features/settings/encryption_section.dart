@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/encryption.dart';
+import '../encryption/change_secret_flow.dart' as change;
 import '../encryption/new_key_flow.dart';
 import '../encryption/unlock_screen.dart';
 import 'settings_screen.dart';
@@ -44,6 +45,19 @@ class EncryptionSection extends ConsumerWidget {
                   ? null
                   : (value) => value ? switchOn(context, ref) : null,
             ),
+            if (connected && status.mode == ModeKind.sealed) ...[
+              ListTile(
+                leading: const Icon(Icons.password),
+                title: Text(l10n.encryptionChangePassphrase),
+                onTap: () => change.changePassphrase(context, encryption),
+              ),
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: Text(l10n.encryptionNewCode),
+                onTap: () => change.newRecoveryCode(context, encryption),
+              ),
+              SettingsNote(l10n.encryptionRevokeNote),
+            ],
             if (connected && status.mode == ModeKind.locked)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

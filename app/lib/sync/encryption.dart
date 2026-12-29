@@ -407,6 +407,88 @@ class Encryption {
     unawaited(onChanged?.call());
   }
 
+  /// Replaces the passphrase, checked with [current]: the passphrase or
+  /// the recovery code. Writes a new revision of the envelope, then
+  /// deletes the older ones. Throws [WrongSecret], [WeakPassphrase], or
+  /// [CloudFailure] when offline; each changes nothing.
+  Future<void> changePassphrase(Secret current, String passphrase) async {
+    final next = Passphrase.strong(passphrase);
+    await _change(current, (envelope, key) async {
+      await _replaceEnvelope(
+        await envelope.withPassphrase(
+          key,
+          next,
+          revision: _stamps.next(),
+          kdf: _kdf,
+        ),
+      );
+    });
+  }
+
+  /// Replaces the recovery code, checked with the passphrase only, and
+  /// returns the new code to show once. Throws as [changePassphrase].
+  Future<RecoveryCode> newRecoveryCode(String passphrase) async {
+    late RecoveryCode code;
+    await _change(Passphrase(passphrase), (envelope, key) async {
+      final (next, fresh) = await envelope.withNewRecoveryCode(
+        key,
+        revision: _stamps.next(),
+        kdf: _kdf,
+      );
+      await _replaceEnvelope(next);
+      code = fresh;
+    });
+    return code;
+  }
+
+  CloudStore? _changeStore;
+
+  /// Lists and resolves afresh, checks [secret] against the current
+  /// envelope, then runs [write].
+  Future<void> _change(
+    Secret secret,
+    Future<void> Function(KeyEnvelope envelope, DataKey key) write,
+  ) async {
+    final store = await _account.store();
+    if (store == null) {
+      throw const CloudFailure(CloudFailureKind.signInNeeded);
+    }
+    final mode = await resolve(store, await store.list());
+    if (mode is! SealedMode) throw StateError('encryption is not on');
+    final envelope = _envelopes[mode.key.id]!;
+    final key = await envelope.unlock(secret, _kdf);
+    if (key.id != mode.key.id) throw const WrongSecret();
+    _changeStore = store;
+    try {
+      await write(envelope, key);
+    } finally {
+      _changeStore = null;
+    }
+    unawaited(onChanged?.call());
+  }
+
+  /// Writes [envelope], then deletes the older revisions of its key. A cut
+  /// before the deletes leaves revisions that open the same key; the next
+  /// sync deletes them.
+  Future<void> _replaceEnvelope(KeyEnvelope envelope) async {
+    final store = _changeStore!;
+    await _writeEnvelope(store, envelope);
+    _envelopes = {..._envelopes, envelope.keyId: envelope};
+    final older = [
+      for (final file in _keyFiles)
+        if (KeyEnvelope.parseFileName(file.name) case (final id, final rev)
+            when id == envelope.keyId && rev < envelope.revision)
+          file.name,
+    ];
+    try {
+      for (final name in older) {
+        await store.delete(name);
+      }
+    } on CloudFailure catch (error) {
+      debugPrint('Older envelope kept until the next sync: ${error.kind}');
+    }
+  }
+
   /// Makes a new key for an owner who has neither the passphrase nor the
   /// code (FR-009). Nothing is written until [commit], which needs a
   /// connection and deletes every file of the old keys. Throws
