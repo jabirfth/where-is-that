@@ -364,7 +364,7 @@ class PhotoSync {
         continue;
       }
       try {
-        await store.writePhoto(photoId, photo);
+        await store.writePhoto(photoId, CloudPhotoBlob.plain(photo));
       } on CloudFailure catch (failure) {
         return _problemOf(failure);
       }

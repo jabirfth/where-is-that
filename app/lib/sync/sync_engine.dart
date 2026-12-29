@@ -293,16 +293,17 @@ class SyncEngine {
 
     final snapshot = await _state.export(deviceId);
     final hash = await _hashApart(snapshot);
-    if (hash != await _settings.uploadedHash()) {
+    final formHash = 'plain:$hash';
+    if (formHash != await _settings.uploadedHash()) {
       final blob = await _encodeApart(snapshot);
-      await store.write(own, blob);
+      await store.write(own, CloudBlob.plain(blob));
       if (kDebugMode) {
         debugPrint(
           'Sync: uploaded ${blob.bytes.length} bytes '
           '(${blob.rawSize} before compression)',
         );
       }
-      await _settings.setUploadedHash(hash);
+      await _settings.setUploadedHash(formHash);
     }
     return problem;
   }

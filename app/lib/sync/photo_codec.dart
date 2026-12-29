@@ -5,6 +5,9 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
+import '../crypto/data_key.dart';
+import '../crypto/seal.dart';
+
 /// The longest side of a photo in the cloud, in pixels.
 const maxPhotoSide = 1600;
 
@@ -58,11 +61,57 @@ final class CompressedPhoto {
 
 String _hash(List<int> bytes) => sha256.convert(bytes).toString();
 
+/// What `CloudStore.writePhoto` accepts: a [CompressedPhoto], plain or
+/// sealed (specs/006-cloud-encryption).
+final class CloudPhotoBlob {
+  CloudPhotoBlob._(this.photo, this.bytes, this.keyId);
+
+  factory CloudPhotoBlob.plain(CompressedPhoto photo) =>
+      CloudPhotoBlob._(photo, photo.bytes, null);
+
+  /// The JPEG sealed with [key]; its photo ID is the associated name.
+  factory CloudPhotoBlob.sealed(
+    CompressedPhoto photo,
+    DataKey key,
+    String photoId,
+  ) => CloudPhotoBlob._(
+    photo,
+    Seal.seal(photo.bytes, key, SealKind.photo, photoId),
+    key.id,
+  );
+
+  final CompressedPhoto photo;
+  final Uint8List bytes;
+
+  /// The sealing key; null when plain.
+  final KeyId? keyId;
+
+  /// Stored with a plain copy only: a sealed copy is checked by its tag.
+  String? get sha256 => keyId == null ? photo.sha256 : null;
+
+  /// The JPEG of a stored photo, plain or sealed. Throws [MissingKey] when
+  /// [ring] lacks the key, [DamagedPhoto] when a seal fails its check.
+  static Uint8List open(Uint8List stored, KeyRing ring, String photoId) {
+    if (!Seal.isSealed(stored)) return stored;
+    try {
+      return Seal.open(stored, ring, SealKind.photo, photoId);
+    } on DamagedSeal catch (error) {
+      throw DamagedPhoto(error.reason);
+    }
+  }
+}
+
 /// Checks of a photo fetched from the cloud (FR-011).
 abstract final class PhotoCheck {
   /// True when [bytes] hash to [expectedSha256] and form a whole JPEG.
   static bool isUsable(Uint8List bytes, String expectedSha256) {
     if (_hash(bytes) != expectedSha256) return false;
+    return isWholeJpeg(bytes);
+  }
+
+  /// True when [bytes] form a whole JPEG; used for opened sealed photos,
+  /// whose tag already proved them intact.
+  static bool isWholeJpeg(Uint8List bytes) {
     try {
       jpegSize(bytes);
       return true;

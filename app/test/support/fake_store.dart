@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:whereisthat/crypto/data_key.dart';
 import 'package:whereisthat/sync/cloud_store.dart';
 import 'package:whereisthat/sync/codec.dart';
 import 'package:whereisthat/sync/photo_codec.dart';
@@ -9,6 +10,16 @@ import 'package:whereisthat/sync/photo_codec.dart';
 /// A cloud folder in memory. Records every write and can be told to fail.
 class FakeStore implements CloudStore {
   final files = <String, Uint8List>{};
+
+  /// The key identity each stored file carries (Drive property `k`).
+  final keyIds = <String, KeyId>{};
+
+  /// Every byte ever written, files and photos, in order: the SC-001 scan
+  /// reads it.
+  final everyWrite = <(String, Uint8List)>[];
+
+  /// Every cloud blob written, in order.
+  final blobWrites = <(String, CloudBlob)>[];
 
   /// Every blob written, in order: proves that uploads went through the
   /// codec.
@@ -44,6 +55,7 @@ class FakeStore implements CloudStore {
           name: key,
           checksum: md5.convert(value).toString(),
           size: value.length,
+          keyId: keyIds[key],
         ),
       if (unfilteredListing)
         for (final MapEntry(:key, :value) in photos.entries)
@@ -68,7 +80,7 @@ class FakeStore implements CloudStore {
   }
 
   @override
-  Future<void> write(String name, CompressedBlob blob) async {
+  Future<void> write(String name, CloudBlob blob) async {
     calls.add('write:$name');
     _maybeFail('write');
     if (cutNextWrite) {
@@ -76,7 +88,15 @@ class FakeStore implements CloudStore {
       throw const CloudFailure(CloudFailureKind.offline, 'cut');
     }
     files[name] = blob.bytes;
-    writes.add((name, blob));
+    final keyId = blob.keyId;
+    if (keyId == null) {
+      keyIds.remove(name);
+    } else {
+      keyIds[name] = keyId;
+    }
+    writes.add((name, blob.compressed));
+    blobWrites.add((name, blob));
+    everyWrite.add((name, blob.bytes));
   }
 
   @override
@@ -84,6 +104,7 @@ class FakeStore implements CloudStore {
     calls.add('delete:$name');
     _maybeFail('delete');
     files.remove(name);
+    keyIds.remove(name);
   }
 
   int get storeCalls => calls.length;
@@ -94,6 +115,9 @@ class FakeStore implements CloudStore {
   /// Every photo written, in order: proves that uploads went through the
   /// compressor.
   final photoWrites = <(String, CompressedPhoto)>[];
+
+  /// Every photo blob written, in order.
+  final photoBlobWrites = <(String, CloudPhotoBlob)>[];
 
   /// The time given to new photos; tests move it to age them.
   DateTime now = DateTime.utc(2026, 12, 26, 12);
@@ -122,6 +146,7 @@ class FakeStore implements CloudStore {
       Uint8List.fromList([...photo.bytes.take(photo.bytes.length ~/ 2)]),
       photo.sha256,
       photo.createdAt,
+      keyId: photo.keyId,
     );
   }
 
@@ -137,6 +162,7 @@ class FakeStore implements CloudStore {
           md5: md5.convert(value.bytes).toString(),
           sha256: value.sha256,
           createdAt: value.createdAt,
+          keyId: value.keyId,
         ),
     ];
   }
@@ -163,7 +189,7 @@ class FakeStore implements CloudStore {
   Completer<void>? holdPhotoWrites;
 
   @override
-  Future<void> writePhoto(String photoId, CompressedPhoto photo) async {
+  Future<void> writePhoto(String photoId, CloudPhotoBlob photo) async {
     calls.add('writePhoto:$photoId');
     await holdPhotoWrites?.future;
     _maybeFail('writePhoto');
@@ -178,8 +204,17 @@ class FakeStore implements CloudStore {
       }
       photoSpaceLeft = left - photo.bytes.length;
     }
-    photos[photoId] = StoredPhoto(photo.bytes, photo.sha256, now);
-    photoWrites.add((photoId, photo));
+    // Replaced in place, keeping its creation time, as Drive does.
+    final createdAt = photos[photoId]?.createdAt ?? now;
+    photos[photoId] = StoredPhoto(
+      photo.bytes,
+      photo.sha256,
+      createdAt,
+      keyId: photo.keyId,
+    );
+    photoWrites.add((photoId, photo.photo));
+    photoBlobWrites.add((photoId, photo));
+    everyWrite.add(('photo-$photoId.jpg', photo.bytes));
   }
 
   @override
@@ -191,9 +226,10 @@ class FakeStore implements CloudStore {
 }
 
 class StoredPhoto {
-  const StoredPhoto(this.bytes, this.sha256, this.createdAt);
+  const StoredPhoto(this.bytes, this.sha256, this.createdAt, {this.keyId});
 
   final Uint8List bytes;
   final String? sha256;
   final DateTime createdAt;
+  final KeyId? keyId;
 }

@@ -5,6 +5,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 
+import '../crypto/data_key.dart';
+import '../crypto/seal.dart';
+
 /// Bytes ready to leave the phone. Only [Codec] can make one, and
 /// `CloudStore.write` accepts nothing else, so no code path can upload
 /// uncompressed data (constitution V, FR-006).
@@ -21,6 +24,49 @@ final class CompressedBlob {
   final String hash;
 }
 
+/// What `CloudStore.write` accepts: a [CompressedBlob], plain or sealed
+/// (specs/006-cloud-encryption). Compression always comes first, so no
+/// path can send uncompressed or plain-while-sealed data by accident.
+final class CloudBlob {
+  CloudBlob._(this.compressed, this.bytes, this.keyId);
+
+  /// The gzip bytes as they are, as in increment 3.
+  factory CloudBlob.plain(CompressedBlob blob) =>
+      CloudBlob._(blob, blob.bytes, null);
+
+  /// The gzip bytes sealed with [key] under [name].
+  factory CloudBlob.sealed(
+    CompressedBlob blob,
+    DataKey key,
+    String name, {
+    SealKind kind = SealKind.state,
+  }) => CloudBlob._(blob, Seal.seal(blob.bytes, key, kind, name), key.id);
+
+  final CompressedBlob compressed;
+
+  /// The bytes to store.
+  final Uint8List bytes;
+
+  /// The sealing key; null when plain.
+  final KeyId? keyId;
+
+  /// The gzip bytes of a stored file, plain or sealed. Throws [MissingKey]
+  /// when [ring] lacks the key, [DamagedFile] when a seal fails its check.
+  static Uint8List open(
+    Uint8List stored,
+    KeyRing ring,
+    String name, {
+    SealKind kind = SealKind.state,
+  }) {
+    if (!Seal.isSealed(stored)) return stored;
+    try {
+      return Seal.open(stored, ring, kind, name);
+    } on DamagedSeal catch (error) {
+      throw DamagedFile(error);
+    }
+  }
+}
+
 /// A cloud file that cannot be read: not gzip, damaged, or not a JSON
 /// object.
 class DamagedFile implements Exception {
@@ -33,7 +79,7 @@ class DamagedFile implements Exception {
 }
 
 /// Canonical JSON (keys sorted at every level) compressed with gzip.
-/// Encryption, in increment 5, goes after compression in [encode].
+/// Sealing, when on, wraps these bytes: see [CloudBlob].
 abstract final class Codec {
   static final _gzip = GZipCodec(level: 6);
 

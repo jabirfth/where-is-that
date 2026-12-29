@@ -370,6 +370,10 @@
   "@problemNewerVersion": {
     "description": "Sync problem: data from a newer app version"
   },
+  "problemPassphraseNeeded": "Your backup is encrypted. Enter your passphrase or recovery code on this phone to keep syncing.",
+  "@problemPassphraseNeeded": {
+    "description": "Sync problem: the cloud copy is encrypted and this phone lacks the key"
+  },
   "problemUnknown": "The last backup did not complete. It will be tried again.",
   "@problemUnknown": {
     "description": "Sync problem: any other error"

@@ -145,6 +145,7 @@ String problemMessage(AppLocalizations l10n, SyncProblem problem) =>
       SyncProblem.driveFull => l10n.problemDriveFull,
       SyncProblem.damagedFile => l10n.problemDamagedFile,
       SyncProblem.newerVersion => l10n.problemNewerVersion,
+      SyncProblem.passphraseNeeded => l10n.problemPassphraseNeeded,
       SyncProblem.unknown => l10n.problemUnknown,
     };
 

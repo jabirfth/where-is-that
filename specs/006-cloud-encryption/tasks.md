@@ -12,31 +12,31 @@ Field citations use the sections of data-model.md: `SealedFile.*` ("Sealed file"
 
 ## Phase 1: Setup
 
-- [ ] T001 Set `version: 0.6.0+6` in `app/pubspec.yaml` and add `hashlib: 4.2.6`, `cryptography: 2.9.0`, `flutter_secure_storage: 11.2.0` and `share_plus: 13.3.1`. Run `flutter pub get`, then `dart run tool/check_licenses.dart` (BSD-3 or Apache-2.0 only). Create the empty folders `app/lib/crypto/` and `app/test/crypto/`.
+- [X] T001 Set `version: 0.6.0+6` in `app/pubspec.yaml` and add `hashlib: 4.2.6`, `cryptography: 2.9.0`, `flutter_secure_storage: 11.2.0` and `share_plus: 13.3.1`. Run `flutter pub get`, then `dart run tool/check_licenses.dart` (BSD-3 or Apache-2.0 only). Create the empty folders `app/lib/crypto/` and `app/test/crypto/`.
 
 ## Phase 2: Foundational (blocks every story)
 
 Crypto primitives, typed blobs and the cloud store. At the end of this phase the app behaves exactly as in increment 4: the mode is always `plain`.
 
-- [ ] T002 [P] Write failing tests in `app/test/crypto/vectors_test.dart` with the published vectors: NIST AES-256-GCM (McGrew and Viega), Argon2id (RFC 9106) and HKDF-SHA256 (RFC 5869). Then implement `app/lib/crypto/kdf.dart`:
+- [X] T002 [P] Write failing tests in `app/test/crypto/vectors_test.dart` with the published vectors: NIST AES-256-GCM (McGrew and Viega), Argon2id (RFC 9106) and HKDF-SHA256 (RFC 5869). Then implement `app/lib/crypto/kdf.dart`:
   - a `Kdf` interface with `argon2id(secret, salt, params)` and `hkdf(secret, salt, info)`, backed by `hashlib`;
   - `Argon2Params` with the floor of data-model.md `KeyEnvelope.passphrase.memoryKiB` and `KeyEnvelope.passphrase.iterations` (refuses anything lower) and `KeyEnvelope.passphrase.parallelism`;
   - `KdfProfile.standard` and a fast profile for tests only, injected, never reachable from release code;
   - Argon2id runs through `runApart` in `app/lib/sync/apart.dart`, off the UI isolate.
-- [ ] T003 [P] Write failing tests in `app/test/crypto/key_ring_test.dart`, then implement `KeyId`, `DataKey` and `KeyRing` in `app/lib/crypto/data_key.dart`:
+- [X] T003 [P] Write failing tests in `app/test/crypto/key_ring_test.dart`, then implement `KeyId`, `DataKey` and `KeyRing` in `app/lib/crypto/data_key.dart`:
   - `KeyId` is 16 random bytes, base64url in text (data-model.md `SealedFile.keyId`, `KeyEnvelope.keyId`);
   - `DataKey` is 32 random bytes, never printed by `toString`;
   - `KeyRing` holds several keys, one marked current; `byId`, `add` (becomes current), `drop`, and a JSON form for data-model.md `KeyRing.keyRing`.
-- [ ] T004 Write failing tests in `app/test/crypto/seal_test.dart`:
+- [X] T004 Write failing tests in `app/test/crypto/seal_test.dart`:
   - round trip for each `SealKind` (`state`, `photo`, `off`);
   - layout and size: data-model.md `SealedFile.magic`, `SealedFile.keyId`, `SealedFile.nonce`, `SealedFile.tag`; overhead exactly 48 bytes (SC-006);
   - `isSealed` is false for gzip (`1F 8B`) and JPEG (`FF D8`) bytes; `keyIdOf` is null for them;
   - two seals of the same bytes differ (random nonce);
   - a flipped byte anywhere, a truncated file, a file opened under another kind or another name (data-model.md `SealedFile.associatedData`) throw `DamagedFile`;
   - a key missing from the ring throws `MissingKey(keyId)`, not `DamagedFile`.
-- [ ] T005 Implement `Seal` and `SealKind` in `app/lib/crypto/seal.dart` with `cryptography`'s `AesGcm.with256bits()`. Done when T004 passes.
-- [ ] T006 [P] Write failing tests in `app/test/crypto/recovery_code_test.dart`, then implement `app/lib/crypto/recovery_code.dart`: generate, format in groups of 4, parse, per data-model.md `RecoveryCode.bits`, `RecoveryCode.alphabet` and `RecoveryCode.input` (spaces, dashes and case ignored; `O`/`I`/`L` read as `0`/`1`/`1`; a wrong length or character is refused).
-- [ ] T007 Write failing tests in `app/test/crypto/key_envelope_test.dart`, with the fast KDF profile:
+- [X] T005 Implement `Seal` and `SealKind` in `app/lib/crypto/seal.dart` with `cryptography`'s `AesGcm.with256bits()`. Done when T004 passes.
+- [X] T006 [P] Write failing tests in `app/test/crypto/recovery_code_test.dart`, then implement `app/lib/crypto/secret.dart` (`Secret`, `Passphrase` and `RecoveryCode` share one file, as a sealed class needs): generate, format in groups of 4, parse, per data-model.md `RecoveryCode.bits`, `RecoveryCode.alphabet` and `RecoveryCode.input` (spaces, dashes and case ignored; `O`/`I`/`L` read as `0`/`1`/`1`; a wrong length or character is refused).
+- [X] T007 Write failing tests in `app/test/crypto/key_envelope_test.dart`, with the fast KDF profile:
   - `create` returns an envelope, a data key and a recovery code; `unlock` with the passphrase and with the code gives the same key;
   - a wrong passphrase, a wrong code, and a passphrase with another case or Unicode form throw `WrongSecret` (data-model.md `Passphrase.bytes`);
   - `Passphrase` validation per data-model.md `Passphrase.minLength` (11 characters refused with the reason, outer spaces trimmed);
@@ -44,30 +44,30 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
   - JSON round trip of every field of data-model.md `KeyEnvelope` (`format`, `keyId`, `createdAt`, `passphrase.*`, `recovery.*`); `fromJson` refuses an unknown `format`, a KDF below the floor, and wrong salt, nonce or `wrapped` lengths;
   - the wrapping associated data per data-model.md `KeyEnvelope.wrapped` (a slot moved to the other place fails);
   - the recovery key is derived exactly per data-model.md `KeyEnvelope.recovery.info`: a fixed-input test pins the derived key, and the same code with another `keyId` derives a different key.
-- [ ] T008 Implement `KeyEnvelope`, `Secret`, `Passphrase` and `WrongSecret` in `app/lib/crypto/key_envelope.dart`. Done when T007 passes.
-- [ ] T009 [P] Write failing tests in `app/test/crypto/key_vault_test.dart`, then implement `KeyVault` and `SecureKeyVault` in `app/lib/crypto/key_vault.dart` over `flutter_secure_storage` (`resetOnError: false`), under data-model.md `KeyRing.keyRing` (entry keyed by the account email hash):
+- [X] T008 Implement `KeyEnvelope`, `Secret`, `Passphrase` and `WrongSecret` in `app/lib/crypto/key_envelope.dart`. Done when T007 passes.
+- [X] T009 [P] Write failing tests in `app/test/crypto/key_vault_test.dart`, then implement `KeyVault` and `SecureKeyVault` in `app/lib/crypto/key_vault.dart` over `flutter_secure_storage` (`resetOnError: false`), under data-model.md `KeyRing.keyRing` (entry keyed by the account email hash):
   - write then read gives the same ring; `clear` removes it; two accounts never share a ring;
   - any read failure or unreadable entry returns an empty ring and deletes nothing.
 
   Add `FakeKeyVault` (with an injectable read failure) to `app/test/support/fakes.dart`.
 - [ ] T010 Write `app/integration_test/kdf_speed_test.dart`: one Argon2id unlock with `KdfProfile.standard` takes 0.5 to 2 s. Run it on the owner's phone when connected. If it takes over 2 s, switch `Kdf.argon2id` to `serverpod_argon2` (research.md, "Argon2id parameters"), re-run T002 and record the result in research.md.
-- [ ] T011 [P] Write failing tests in `app/test/sync/codec_test.dart` and `app/test/sync/photo_codec_test.dart`, then add `CloudBlob` to `app/lib/sync/codec.dart` and `CloudPhotoBlob` to `app/lib/sync/photo_codec.dart`:
+- [X] T011 [P] Write failing tests in `app/test/sync/cloud_blob_test.dart`, then add `CloudBlob` to `app/lib/sync/codec.dart` and `CloudPhotoBlob` to `app/lib/sync/photo_codec.dart`:
   - made only from a `CompressedBlob` or a `CompressedPhoto` (private constructors), `plain` or `sealed(key, name)`;
   - reading returns the compressed form: plain bytes as in increment 4, sealed bytes opened with the ring; then the existing gzip or JPEG check runs;
   - `MissingKey` and `DamagedFile` pass through unchanged.
-- [ ] T012 Change `app/lib/sync/cloud_store.dart` per the contracts: `write(String, CloudBlob)`, `writePhoto(String, CloudPhotoBlob)` creating or replacing in place, `keyId` on `CloudFile` and `CloudPhoto`, and `list()` also returning `keys-*` and `off-*` files with their name parts. Update `FakeStore` in `app/test/support/fake_store.dart`: `keyId` per file, replace in place keeping `createdTime`, every byte ever written kept for the SC-001 scan, and the existing faults. Update the callers in `app/lib/sync/sync_engine.dart` and `app/lib/sync/photo_sync.dart` to make plain blobs only. Done when the whole existing suite passes unchanged.
-- [ ] T013 Write failing `MockClient` tests in `app/test/sync/drive_store_test.dart`:
+- [X] T012 Change `app/lib/sync/cloud_store.dart` per the contracts: `write(String, CloudBlob)`, `writePhoto(String, CloudPhotoBlob)` creating or replacing in place, `keyId` on `CloudFile` and `CloudPhoto`, and `list()` also returning `keys-*` and `off-*` files with their name parts. Update `FakeStore` in `app/test/support/fake_store.dart`: `keyId` per file, replace in place keeping `createdTime`, every byte ever written kept for the SC-001 scan, and the existing faults. Update the callers in `app/lib/sync/sync_engine.dart` and `app/lib/sync/photo_sync.dart` to make plain blobs only. Done when the whole existing suite passes unchanged.
+- [X] T013 Write failing `MockClient` tests in `app/test/sync/drive_store_test.dart`:
   - a sealed write sets `appProperties.k` = `keyId` and no `sha256`; a plain write sets no `k` and keeps `sha256` for photos;
   - `writePhoto` on an existing name sends an update (`PATCH` with upload) to the same file ID;
   - the listing query also matches `keys-` and `off-`, and reads `k`;
   - envelopes and markers are read and deleted by ID; errors map to `CloudFailure` as before.
-- [ ] T014 Implement T013 in `app/lib/sync/drive_store.dart`. Done when T013 passes.
-- [ ] T015 [P] Write failing tests in `app/test/data/local_settings_test.dart`, then change `app/lib/data/local_settings.dart`:
+- [X] T014 Implement T013 in `app/lib/sync/drive_store.dart`. Done when T013 passes.
+- [X] T015 [P] Write failing tests in `app/test/data/local_settings_test.dart`, then change `app/lib/data/local_settings.dart`:
   - `SyncProblem.passphraseNeeded` (data-model.md `LocalSettings.problem`);
   - `rewriteLeft`, default 0 (data-model.md `LocalSettings.rewriteLeft`);
   - `uploadedHash` stored with its form prefix (data-model.md `LocalSettings.uploadedHash`); a value from increment 4 without prefix reads as `plain`;
   - `pendingEnvelope`, empty by default, set and cleared (data-model.md `LocalSettings.pendingEnvelope`).
-- [ ] T016 Extend `app/test/support/phone.dart` so each simulated phone gets a `FakeKeyVault` and the fast KDF profile, and can be "reinstalled" (empty database and vault, same account). The `Encryption` instance is wired in T018, once it exists.
+- [X] T016 Extend `app/test/support/phone.dart` so each simulated phone gets a `FakeKeyVault` and the fast KDF profile, and can be "reinstalled" (empty database and vault, same account). The `Encryption` instance is wired in T018, once it exists.
 
 ## Phase 3: User Story 1 - Encrypt my cloud copy (P1) 🎯 MVP
 

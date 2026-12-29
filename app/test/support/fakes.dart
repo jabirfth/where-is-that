@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:whereisthat/crypto/data_key.dart';
+import 'package:whereisthat/crypto/key_vault.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/thumbnailer.dart';
@@ -129,4 +131,27 @@ class FakeDevice implements Device {
 
   @override
   Future<int> freeBytes() async => free;
+}
+
+/// The key vault in memory. [failReads] makes every read fail, as a
+/// broken Keystore would; the stored rings are kept.
+class FakeKeyVault implements KeyVault {
+  final rings = <String, KeyRing>{};
+  bool failReads = false;
+
+  /// Every ring written, in order.
+  final writes = <(String, KeyRing)>[];
+
+  @override
+  Future<KeyRing> read(String account) async =>
+      failReads ? KeyRing.empty : rings[account] ?? KeyRing.empty;
+
+  @override
+  Future<void> write(String account, KeyRing ring) async {
+    rings[account] = ring;
+    writes.add((account, ring));
+  }
+
+  @override
+  Future<void> clear(String account) async => rings.remove(account);
 }
