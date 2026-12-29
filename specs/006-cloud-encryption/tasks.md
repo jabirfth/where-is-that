@@ -197,7 +197,7 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 - [X] T043 [P] Check that the tap-count tests of increments 1 and 2 pass unchanged (SC-009), that the whole suite passes with no network, and that no `print` or log call receives a passphrase, code or key (grep `app/lib/`).
 - [X] T044 [P] Update `README.md` (encryption: what it protects, passphrase and recovery code, what losing both means, switching off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
 - [X] T045 Run every automatic step of [quickstart.md](./quickstart.md). Done 2026-12-29 on the PC: analyze, the whole suite, and the release APK (version code 6; permissions INTERNET, ACCESS_NETWORK_STATE and the AndroidX receiver permission, none new). No phone was connected: T010 moves to the owner checks (T047). Build the release APK and check version code 6 and that no new Android permission was added.
-- [ ] T046 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
+- [X] T046 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
 - [ ] T047 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, including the 2-minute timing of SC-004.
 
 ## Dependencies
