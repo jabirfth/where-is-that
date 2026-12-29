@@ -185,6 +185,9 @@ class FakeStore implements CloudStore {
     return photo.bytes;
   }
 
+  /// When set, this many photo writes succeed, then the next one is cut.
+  int? photoWritesBeforeCut;
+
   /// While set, photo uploads wait for it: a slow connection.
   Completer<void>? holdPhotoWrites;
 
@@ -196,6 +199,14 @@ class FakeStore implements CloudStore {
     if (cutNextPhotoWrite) {
       cutNextPhotoWrite = false;
       throw const CloudFailure(CloudFailureKind.offline, 'cut');
+    }
+    final before = photoWritesBeforeCut;
+    if (before != null) {
+      if (before == 0) {
+        photoWritesBeforeCut = null;
+        throw const CloudFailure(CloudFailureKind.offline, 'cut');
+      }
+      photoWritesBeforeCut = before - 1;
     }
     final left = photoSpaceLeft;
     if (left != null) {

@@ -598,8 +598,6 @@
   "@encryptionNewCode": {"description": "Button that replaces the recovery code"},
   "encryptionRevokeNote": "A change replaces the passphrase or code stored in your backup. Someone who already copied your backup and knows the old one could still open that copy; to shut them out, switch encryption off and on again.",
   "@encryptionRevokeNote": {"description": "What changing a secret does not cover"},
-  "encryptionDamaged": "A file in your backup could not be checked and was ignored. Your data on this phone is safe.",
-  "@encryptionDamaged": {"description": "A sealed file failed its check"},
   "passphraseChooseTitle": "Choose a passphrase",
   "@passphraseChooseTitle": {"description": "Title of the screen that sets a new passphrase"},
   "passphraseNewTitle": "New passphrase",

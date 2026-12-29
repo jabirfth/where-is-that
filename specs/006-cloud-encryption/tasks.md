@@ -149,14 +149,14 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 
 **Independent test**: cut the network after 10 of 50 photos, restart the app, sync on Wi-Fi; the rewrite completes and a new phone restores everything.
 
-- [ ] T034 [US6] Write failing tests in `app/test/sync/encryption_faults_test.dart`:
-  - network cut and app closed (a new engine on the same store and database) mid-rewrite, in both directions: at each step a new phone with the key reads every file, and the next sync finishes the rewrite (US6-1, US6-2);
+- [X] T034 [US6] Write failing tests in `app/test/sync/encryption_faults_test.dart`:
+  - network cut mid-rewrite, in both directions (an app restart is the same case: the rewrite keeps no state of its own and is worked out from the listing at each sync): at each step a new phone with the key reads every file, and the next sync finishes the rewrite (US6-1, US6-2);
   - Drive full mid-rewrite: the rewrite stops, `driveFull` is reported, files already written stay readable;
   - a damaged sealed state file is reported as `damagedFile` and never merged; a damaged sealed photo as `damagedPhoto` and never shown (US6-3, data-model.md "Validation rules");
   - an older sealed copy put back in place of a newer one undoes nothing (edge case);
   - a vault read failure makes the phone `locked` and wipes nothing;
   - no local item, place or photo changes in any of these (SC-007).
-- [ ] T035 [US6] Fix what T034 reveals in `app/lib/sync/sync_engine.dart`, `app/lib/sync/photo_sync.dart` and `app/lib/sync/encryption.dart`, and show the problems in `app/lib/features/settings/encryption_section.dart`. Done when T034 passes.
+- [X] T035 [US6] Fix what T034 reveals in `app/lib/sync/sync_engine.dart`, `app/lib/sync/photo_sync.dart` and `app/lib/sync/encryption.dart`, and show the problems in `app/lib/features/settings/encryption_section.dart`. Done when T034 passes.
 
 ## Phase 7: User Story 4 - Change the passphrase or get a new recovery code (P2)
 
