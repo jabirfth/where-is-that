@@ -260,7 +260,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T039 [P] Write `app/integration_test/export_speed_test.dart`, run by `app/tool/integration_tests.sh`:
+- [X] T039 [P] Write `app/integration_test/export_speed_test.dart`, run by `app/tool/integration_tests.sh`:
   - it seeds 1,000 items and 200 camera-like photos;
   - it times export in both choices and the import, and prints `Export compressed: … ms`, `Export original: … ms` and `Import: … ms`;
   - on a phone it checks SC-004; on the emulator only that each run ends.
