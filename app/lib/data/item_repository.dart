@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'database.dart';
@@ -51,13 +55,15 @@ class ItemRepository {
     this._photos, {
     DateTime Function()? now,
     StampClock? stamps,
-  }) : _stamps = stamps ?? StampClock(now ?? DateTime.now);
+  }) : _now = now ?? DateTime.now,
+       _stamps = stamps ?? StampClock(now ?? DateTime.now);
 
   static const recentLimit = 50;
 
   final AppDatabase _db;
   final PhotoStore _photos;
   final StampClock _stamps;
+  final DateTime Function() _now;
 
   int _millis() => _stamps.next();
 
@@ -280,7 +286,8 @@ class ItemRepository {
 
   /// At start-up: finishes deletes whose undo time ended with the app, and
   /// removes photo files that belong to no item.
-  Future<void> cleanUp() async {
+  /// [cache], the app's cache folder, is tidied too when given.
+  Future<void> cleanUp({Directory? cache}) async {
     final unfinished = await (_db.select(
       _db.items,
     )..where((t) => t.deletedAt.isNotNull() & t.purged.not())).get();
@@ -292,6 +299,40 @@ class ItemRepository {
       ..where(_db.items.photoFile.isNotNull());
     final kept = await query.map((row) => row.read(_db.items.photoFile)!).get();
     await _photos.removeAllExcept(kept.toSet());
+    if (cache != null) await _cleanUpCache(cache);
+  }
+
+  /// Export and import files in the app's cache (specs/007-export-import-
+  /// release, data-model.md, Jobs.exportCleanup, Jobs.importStaging): no
+  /// export or import runs at start-up, so partial exports, staged photos
+  /// and picked copies all go; finished exports go after a day.
+  Future<void> _cleanUpCache(Directory cache) async {
+    final dayAgo = _now().subtract(const Duration(days: 1));
+    final exports = Directory(p.join(cache.path, 'exports'));
+    if (await exports.exists()) {
+      await for (final entity in exports.list()) {
+        final partial = p.basename(entity.path).startsWith('.partial-');
+        if (partial || (await entity.stat()).modified.isBefore(dayAgo)) {
+          await _deleteQuietly(entity);
+        }
+      }
+    }
+    for (final name in ['imports', 'file_picker']) {
+      final dir = Directory(p.join(cache.path, name));
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list()) {
+        await _deleteQuietly(entity);
+      }
+    }
+  }
+
+  static Future<void> _deleteQuietly(FileSystemEntity entity) async {
+    try {
+      await entity.delete(recursive: true);
+    } on FileSystemException catch (error) {
+      // In use or gone: the next start-up tries again.
+      debugPrint('Clean-up of $entity failed: $error');
+    }
   }
 
   Stream<ItemView?> watchItem(String id) =>

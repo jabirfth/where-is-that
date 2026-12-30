@@ -38,6 +38,24 @@ void main() {
     );
   });
 
+  test('accepts the MPL 2.0 despite its Secondary License definition', () {
+    const mpl = '''
+Mozilla Public License Version 2.0
+==================================
+
+1.12. "Secondary License"
+    means either the GNU General Public License, Version 2.0, the GNU
+    Lesser General Public License, Version 2.1, the GNU Affero General
+    Public License, Version 3.0, or any later versions of those
+    licenses.''';
+    expect(judgeLicense(mpl).name, 'MPL-2.0');
+    expect(judgeLicense(mpl).allowed, isTrue);
+    expect(
+      judgeLicense('$mpl\n\nGNU General Public License v2').allowed,
+      isFalse,
+    );
+  });
+
   test('recognises a licence whatever its line breaks', () {
     expect(judgeLicense(_mit.replaceAll(' ', '\r\n  ')).allowed, isTrue);
   });

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -6,6 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whereisthat/app.dart';
+import 'package:whereisthat/backup/export_format.dart';
+import 'package:whereisthat/backup/exporter.dart';
+import 'package:whereisthat/crypto/data_key.dart';
+import 'package:whereisthat/crypto/kdf.dart';
 import 'package:whereisthat/crypto/key_envelope.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/providers.dart';
@@ -18,6 +24,7 @@ import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/codec.dart';
 
 import '../support/crypto.dart';
+import '../support/fake_backup.dart';
 import '../support/fake_store.dart';
 import '../support/pump_app.dart';
 
@@ -229,7 +236,7 @@ void main() {
           connected,
           (tester) async {
             await openSettings(tester);
-            await tester.ensureVisible(find.text('Disconnect'));
+            await reach(tester, find.text('Disconnect'));
             await tester.pumpAndSettle();
             await tester.tap(find.text('Disconnect'));
             await tester.pumpAndSettle();
@@ -346,10 +353,170 @@ void main() {
         ),
       };
 
+  // Export and import, each in every state, without touching a real file.
+  late FakeExporter exporter;
+  late FakeImporter importer;
+
+  Future<void> withExporter(TestApp app) async {
+    exporter = FakeExporter();
+    app.extraOverrides.add(exporterProvider.overrideWithValue(exporter));
+  }
+
+  Future<void> withImporter(TestApp app) async {
+    importer = FakeImporter()..phoneHasData = true;
+    app.pickedFile = File('/memory/cache/file_picker/export.wit');
+    app.extraOverrides.add(importerProvider.overrideWithValue(importer));
+  }
+
+  Future<void> tapBackup(WidgetTester tester, String text) async {
+    await reach(tester, find.text(text));
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openExport(WidgetTester tester) async {
+    await openSettings(tester);
+    await tapBackup(tester, 'Export');
+  }
+
+  Future<void> openImport(WidgetTester tester) async {
+    await openSettings(tester);
+    await tapBackup(tester, 'Import');
+  }
+
+  void protectImport() => importer
+    ..passphrase = 'the right passphrase'
+    ..header = ExportHeader(
+      format: 1,
+      madeAt: importer.header.madeAt,
+      appVersion: exportAppVersion,
+      photos: PhotoChoice.original,
+      protection: ExportProtection(
+        kdf: Argon2Params.standard,
+        salt: Uint8List(16),
+        keyId: KeyId(Uint8List(16)),
+        check: Uint8List(48),
+      ),
+    );
+
+  final backupScreens =
+      <
+        String,
+        (Future<void> Function(TestApp), Future<void> Function(WidgetTester))
+      >{
+        'Settings, export and import': (
+          withExporter,
+          (tester) async {
+            await openSettings(tester);
+            await reach(tester, find.text('Import'));
+          },
+        ),
+        'export summary': (withExporter, openExport),
+        'export with missing photos': (
+          (app) async {
+            await withExporter(app);
+            exporter.missing = 2;
+          },
+          openExport,
+        ),
+        'export passphrase screen': (
+          withExporter,
+          (tester) async {
+            await openExport(tester);
+            await tapBackup(tester, 'Protect with a passphrase');
+            expect(find.text('Protect the file'), findsOneWidget);
+          },
+        ),
+        'export running': (
+          withExporter,
+          (tester) async {
+            await openExport(tester);
+            exporter.hold = Completer<void>();
+            await reach(tester, find.text('Make file'));
+            await tester.tap(find.text('Make file'));
+            await tester.pump();
+            expect(find.text('Making the file: 25%'), findsOneWidget);
+          },
+        ),
+        'export done': (
+          withExporter,
+          (tester) async {
+            await openExport(tester);
+            await tapBackup(tester, 'Make file');
+            expect(find.textContaining('The file is ready'), findsOneWidget);
+          },
+        ),
+        'export failed': (
+          withExporter,
+          (tester) async {
+            await openExport(tester);
+            exporter.failure = const NotEnoughSpace(needed: 80 << 20, free: 1);
+            await tapBackup(tester, 'Make file');
+            expect(find.textContaining('Not enough space'), findsOneWidget);
+          },
+        ),
+        'import summary': (withImporter, openImport),
+        'import of a protected file': (
+          withImporter,
+          (tester) async {
+            protectImport();
+            await openImport(tester);
+            expect(
+              find.text('This file is protected by a passphrase.'),
+              findsOneWidget,
+            );
+          },
+        ),
+        'import with a wrong passphrase': (
+          withImporter,
+          (tester) async {
+            protectImport();
+            await openImport(tester);
+            await reach(tester, find.byType(TextField));
+            await tester.enterText(find.byType(TextField), 'not this one');
+            await tapBackup(tester, 'Open');
+            expect(
+              find.textContaining('does not open this file'),
+              findsOneWidget,
+            );
+          },
+        ),
+        'import running': (
+          withImporter,
+          (tester) async {
+            importer.hold = Completer<void>();
+            await openImport(tester);
+            await reach(tester, find.widgetWithText(FilledButton, 'Import'));
+            await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+            await tester.pump();
+            expect(find.text('Importing: 33%'), findsOneWidget);
+          },
+        ),
+        'import done': (
+          withImporter,
+          (tester) async {
+            await openImport(tester);
+            await reach(tester, find.widgetWithText(FilledButton, 'Import'));
+            await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+            await tester.pumpAndSettle();
+            expect(find.textContaining('Import finished'), findsOneWidget);
+          },
+        ),
+        'import error': (
+          withImporter,
+          (tester) async {
+            importer.readFailure = const DamagedExport('cut');
+            await openImport(tester);
+            expect(find.textContaining('damaged'), findsOneWidget);
+          },
+        ),
+      };
+
   final all = {
     for (final MapEntry(key: screen, value: open) in screens.entries)
       screen: ((TestApp app) async {}, open),
     ...cloudScreens,
+    ...backupScreens,
   };
 
   for (final MapEntry(key: screen, value: (prepare, open)) in all.entries) {
@@ -387,7 +554,7 @@ void main() {
     testWidgets('$screen: usable at the largest text size on a small phone', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(320, 640);
+      tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);
@@ -432,6 +599,37 @@ void main() {
     expect(
       find.bySemanticsLabel('Photo of Christmas decorations for the tree'),
       findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the menu of a place says what it holds', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester, app: await sampleApp());
+    await tester.tap(find.byTooltip('Places'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attic, box 3'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.byTooltip('Rename, move or remove this place')),
+      isSemantics(tooltip: 'Rename, move or remove this place', isButton: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the counts of an export are read as one block, in order', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final app = await sampleApp();
+    await withExporter(app);
+    await pumpApp(tester, app: app);
+    await openExport(tester);
+
+    expect(
+      tester.getSemantics(find.text('The file will hold:')),
+      isSemantics(label: 'The file will hold:\n3 items\n2 places\n4 photos'),
     );
     semantics.dispose();
   });

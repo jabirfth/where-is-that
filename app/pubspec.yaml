@@ -1,7 +1,7 @@
 name: whereisthat
 description: "Find your belongings: photograph them and record where they are stored."
 publish_to: 'none'
-version: 0.6.0+6
+version: 0.7.0+7
 
 environment:
   sdk: ^3.14.3
@@ -11,6 +11,7 @@ dependencies:
   cryptography: ^2.9.0
   drift: ^2.36.0
   drift_flutter: ^0.3.1
+  file_picker: 13.6.3
   extension_google_sign_in_as_googleapis_auth: ^3.0.0
   flutter:
     sdk: flutter

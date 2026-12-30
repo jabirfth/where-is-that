@@ -126,4 +126,38 @@ void main() {
       expect(filesUnder(root), isEmpty);
     });
   });
+
+  group('saveImported', () {
+    test('moves the checked file into the store, with a thumbnail', () async {
+      final bytes = List<int>.generate(3000, (i) => i % 251);
+      final staged = cameraFile('ph7.tmp', bytes);
+
+      final name = await store.saveImported('ph7', staged, '.png');
+
+      expect(name, 'ph7.png');
+      expect(store.photo(name).readAsBytesSync(), bytes);
+      expect(store.thumbnail(name).existsSync(), isTrue);
+      expect(staged.existsSync(), isFalse, reason: 'moved, not copied');
+      expect(filesUnder(root), ['photos/ph7.png', 'thumbs/ph7.jpg']);
+    });
+
+    test('on error no file is left and RecordFailure is thrown', () async {
+      thumbnailer.fail = true;
+      final staged = cameraFile('ph8.tmp', [1, 2, 3]);
+      await expectLater(
+        store.saveImported('ph8', staged, '.jpg'),
+        throwsA(isA<RecordFailure>()),
+      );
+      expect(filesUnder(root), isEmpty);
+      expect(staged.existsSync(), isFalse);
+    });
+
+    test('a missing staged file is a RecordFailure', () async {
+      await expectLater(
+        store.saveImported('ph9', File(p.join(camera.path, 'gone')), '.jpg'),
+        throwsA(isA<RecordFailure>()),
+      );
+      expect(filesUnder(root), isEmpty);
+    });
+  });
 }

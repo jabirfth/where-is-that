@@ -191,6 +191,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     actions: [
       if (place != null)
         PopupMenuButton<_Action>(
+          tooltip: l10n.placeActions,
           onSelected: (action) => switch (action) {
             _Action.rename => _rename(place),
             _Action.move => _move(place),

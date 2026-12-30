@@ -9,10 +9,14 @@ class PassphraseScreen extends StatefulWidget {
   const PassphraseScreen({
     required this.title,
     required this.onChosen,
+    this.intro,
     super.key,
   });
 
   final String title;
+
+  /// Replaces the usual intro, such as for protecting an export.
+  final String? intro;
 
   /// Called with a strong passphrase typed twice. The screen shows a busy
   /// state until it completes.
@@ -68,7 +72,7 @@ class _PassphraseScreenState extends State<PassphraseScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(l10n.passphraseIntro),
+          Text(widget.intro ?? l10n.passphraseIntro),
           const SizedBox(height: 16),
           TextField(
             controller: _first,

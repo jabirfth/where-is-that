@@ -26,6 +26,11 @@ abstract interface class PhotoStore {
   /// file on error.
   Future<String> saveCopy(String photoId, List<int> bytes);
 
+  /// Moves [staged], a photo checked by an import, into the store as
+  /// `<photoId><ext>`, with its thumbnail. Returns the file name. Throws
+  /// [RecordFailure] and leaves no file on error, [staged] included.
+  Future<String> saveImported(String photoId, File staged, String ext);
+
   File photo(String photoFile);
   File thumbnail(String photoFile);
 
@@ -75,6 +80,23 @@ class FilePhotoStore implements PhotoStore {
     '$photoId.jpg',
     (temp) => temp.writeAsBytes(bytes, flush: true),
   );
+
+  @override
+  Future<String> saveImported(String photoId, File staged, String ext) async {
+    try {
+      return await _keep(photoId, '$photoId$ext', (temp) async {
+        try {
+          await staged.rename(temp.path);
+        } on FileSystemException {
+          // Another file system: copy, then remove the staged file.
+          await staged.copy(temp.path);
+          await _deleteIfPresent(staged);
+        }
+      });
+    } finally {
+      await _deleteIfPresent(staged);
+    }
+  }
 
   /// Writes the photo with [write] and its thumbnail under temporary
   /// names, and renames them only when both are complete.

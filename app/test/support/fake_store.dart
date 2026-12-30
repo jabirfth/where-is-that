@@ -45,9 +45,13 @@ class FakeStore implements CloudStore {
     if (failure != null) throw CloudFailure(failure, 'scripted');
   }
 
+  /// While set, listing waits for it: a sync held part-way.
+  Completer<void>? holdList;
+
   @override
   Future<List<CloudFile>> list() async {
     calls.add('list');
+    await holdList?.future;
     _maybeFail('list');
     return [
       for (final MapEntry(:key, :value) in files.entries)

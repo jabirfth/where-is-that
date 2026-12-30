@@ -76,7 +76,7 @@ for file in integration_test/*_test.dart; do
   {
     echo "$file: $result"
     # Metric lines start with a known word; failures show what was expected.
-    grep -E "^(Argon2id|Compress) |^\s+(Expected|Actual):" "$log" | sed 's/^/  /'
+    grep -E "^(Argon2id|Compress|Export|Import) |^\s+(Expected|Actual):" "$log" | sed 's/^/  /'
   } | tee -a "$REPORT"
   [ "$result" = FAILED ] && tail -30 "$log"
   rm -f "$log"

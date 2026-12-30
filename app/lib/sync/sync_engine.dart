@@ -198,7 +198,33 @@ class SyncEngine {
     return _running = _loop().whenComplete(() => _running = null);
   }
 
+  /// Runs [work], such as an import, while no sync runs: waits for a
+  /// running sync, holds new ones until [work] ends, then requests one
+  /// sync, also when [work] throws (specs/007-export-import-release,
+  /// data-model.md, ImportRules.sync).
+  Future<T> exclusive<T>(Future<T> Function() work) async {
+    while (_running != null || _held != null) {
+      await _running;
+      await _held;
+    }
+    final held = Completer<void>();
+    _held = held.future;
+    try {
+      return await work();
+    } finally {
+      _held = null;
+      held.complete();
+      unawaited(syncOnce());
+    }
+  }
+
+  /// Set while [exclusive] work runs.
+  Future<void>? _held;
+
   Future<SyncResult> _loop() async {
+    while (_held != null) {
+      await _held;
+    }
     SyncResult result;
     do {
       _again = false;
