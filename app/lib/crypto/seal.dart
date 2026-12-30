@@ -7,8 +7,9 @@ import 'package:cryptography/dart.dart';
 import 'data_key.dart';
 
 /// What a sealed file holds; part of the associated data, so a file
-/// cannot be read as another kind.
-enum SealKind { state, photo, off }
+/// cannot be read as another kind. `export` seals the entries of an export
+/// file (specs/007-export-import-release/data-model.md, "Protection").
+enum SealKind { state, photo, off, export }
 
 /// The file was sealed with a key this phone does not hold.
 class MissingKey implements Exception {

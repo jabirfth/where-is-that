@@ -104,6 +104,28 @@ void main() {
       );
     });
 
+    test('an export entry opens only as export, under its own name', () {
+      final entry = Seal.seal(gzip, key, SealKind.export, 'data');
+      expect(Seal.open(entry, ring, SealKind.export, 'data'), gzip);
+      for (final (kind, name) in [
+        (SealKind.state, 'data'),
+        (SealKind.photo, 'data'),
+        (SealKind.export, 'end'),
+        (SealKind.export, 'photo:data'),
+      ]) {
+        expect(
+          () => Seal.open(entry, ring, kind, name),
+          throwsA(isA<DamagedSeal>()),
+          reason: '${kind.name}:$name',
+        );
+      }
+      final state = Seal.seal(gzip, key, SealKind.state, 'data');
+      expect(
+        () => Seal.open(state, ring, SealKind.export, 'data'),
+        throwsA(isA<DamagedSeal>()),
+      );
+    });
+
     test('a key missing from the ring is MissingKey, not damage', () {
       final other = DataKey.generate();
       final foreign = Seal.seal(gzip, other, SealKind.state, 'x');

@@ -31,13 +31,13 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Set `version: 0.7.0+7` in `app/pubspec.yaml` and add `file_picker: 13.6.3`. Run `flutter pub get`, then `dart run tool/check_licenses.dart`: every package must be allowed (MIT for `file_picker` and its federated packages). Create the empty folders `app/lib/backup/`, `app/lib/features/backup/` and `app/test/backup/`.
+- [X] T001 Set `version: 0.7.0+7` in `app/pubspec.yaml` and add `file_picker: 13.6.3`. Run `flutter pub get`, then `dart run tool/check_licenses.dart`: every package must be allowed (MIT for `file_picker` and its federated packages). Create the empty folders `app/lib/backup/`, `app/lib/features/backup/` and `app/test/backup/`.
 
 ## Phase 2: Foundational (blocks every story)
 
 The file format and the hooks into existing code. At the end of this phase, the app behaves as in increment 5 for the owner.
 
-- [ ] T002 Write failing tests in `app/test/backup/export_format_test.dart` for a plain file, on a temporary directory:
+- [X] T002 Write failing tests in `app/test/backup/export_format_test.dart` for a plain file, on a temporary directory:
   - **Round trip**: a header, a Data entry with places, items (live, deleted and purged) and a photo list, three Photo entries and the End entry. Covers data-model.md `Layout.magic`, `Layout.format`, `Layout.entry`, `Header.format`, `Header.madeAt`, `Header.appVersion`, `Header.photos`, `Header.protection` (null), `DataEntry.places`, `DataEntry.items`, `DataEntry.photos`, `DataEntry.missingPhotos`, `PhotoEntry.id` and `EndEntry.entries`.
   - **Streaming**: `photos()` yields entries one at a time, and the writer never holds more than one photo; checked with a 50 MB photo and a memory-light fake.
   - **Validation.notAnExport**: a JPEG, a gzip file, an empty file and a sync state file throw `NotAnExport`.
@@ -51,11 +51,11 @@ The file format and the hooks into existing code. At the end of this phase, the 
     - a photo whose size or SHA-256 differs from `DataEntry.photos`;
     - a wrong `EndEntry.entries` or `EndEntry.sha256`;
     - a missing End entry.
-- [ ] T003 Implement `ExportWriter`, `ExportReader`, `ExportHeader`, `ExportData`, `PhotoChoice`, `PhotoInfo`, `NotAnExport`, `NewerExport` and `DamagedExport` in `app/lib/backup/export_format.dart`, per contracts/app-interfaces.md:
+- [X] T003 Implement `ExportWriter`, `ExportReader`, `ExportHeader`, `ExportData`, `PhotoChoice`, `PhotoInfo`, `NotAnExport`, `NewerExport` and `DamagedExport` in `app/lib/backup/export_format.dart`, per contracts/app-interfaces.md:
   - the snapshot records are encoded with the existing `PlaceRecord` and `ItemRecord` JSON of `app/lib/sync/snapshot.dart`, gzip from `app/lib/sync/codec.dart`, and SHA-256 from `crypto`, computed while streaming;
   - the writer writes to the target it is given; the partial-file naming is the exporter's job (T011).
   Done when T002 passes.
-- [ ] T004 [P] Add `SealKind.export` to `app/lib/crypto/seal.dart` (data-model.md `Protection.associatedData`), with tests in `app/test/crypto/seal_test.dart`: a round trip, and opening under `state` or under another name fails. The existing seal vectors still pass.
+- [X] T004 [P] Add `SealKind.export` to `app/lib/crypto/seal.dart` (data-model.md `Protection.associatedData`), with tests in `app/test/crypto/seal_test.dart`: a round trip, and opening under `state` or under another name fails. The existing seal vectors still pass.
 - [ ] T005 [P] Write failing tests in `app/test/sync/sync_state_export_test.dart`, then add `exportForFile()` and `applyImport(Snapshot merged, Map<String, String> photoFiles)` to `app/lib/sync/sync_state.dart`:
   - `exportForFile` has no shared settings, and writes a deleted item as a final delete (data-model.md `DataEntry.items`);
   - `applyImport` runs in one transaction: records and photo attachments are applied together;
