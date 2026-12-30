@@ -8,6 +8,11 @@ import 'package:whereisthat/crypto/key_envelope.dart';
 ///
 /// One passphrase check with the standard costs must take 0.5 to 2 s. Over
 /// 2 s, switch Argon2id to the native fallback (research.md).
+///
+/// An emulator runs on the PC's faster processor, so with
+/// `--dart-define=EMULATOR=true` only the 2 s limit is checked.
+const onEmulator = bool.fromEnvironment('EMULATOR');
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -19,13 +24,18 @@ void main() {
     ) as (KeyEnvelope, dynamic, dynamic);
 
     final watch = Stopwatch()..start();
-    final opened = await tester.runAsync(() => envelope.unlock(passphrase, kdf));
+    final opened = await tester.runAsync(
+      () => envelope.unlock(passphrase, kdf),
+    );
     watch.stop();
 
     expect(opened!.id, envelope.keyId);
     // ignore: avoid_print
     print('Argon2id unlock: ${watch.elapsedMilliseconds} ms');
-    expect(watch.elapsedMilliseconds, inInclusiveRange(500, 2000));
+    expect(
+      watch.elapsedMilliseconds,
+      onEmulator ? lessThanOrEqualTo(2000) : inInclusiveRange(500, 2000),
+    );
     expect(key, isNotNull);
   });
 }

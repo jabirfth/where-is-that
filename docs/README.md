@@ -15,6 +15,7 @@ Status: active, done, or replaced.
 |---|---|---|
 | [2026-12-20-windows-android-toolchain.md](analysis/2026-12-20-windows-android-toolchain.md) | Tool versions and locations, and the fix when an Android package is "not found" | active |
 | [2026-12-24-google-cloud-setup.md](analysis/2026-12-24-google-cloud-setup.md) | Google Cloud project, OAuth clients, SHA-1 fingerprints and which client ID the app uses | active |
+| [2026-12-30-emulator-integration-tests.md](analysis/2026-12-30-emulator-integration-tests.md) | Android emulator setup, the integration test script, and the Argon2id and photo compression metrics | active |
 
 ## Specifications
 
