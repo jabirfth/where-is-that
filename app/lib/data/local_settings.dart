@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
 import 'database.dart';
@@ -10,6 +11,10 @@ enum SyncProblem {
   driveFull,
   damagedFile,
   newerVersion,
+
+  /// The cloud copy is encrypted and this phone lacks the key: nothing is
+  /// sent until the owner enters the passphrase or recovery code.
+  passphraseNeeded,
   unknown,
 }
 
@@ -54,6 +59,8 @@ class LocalSettingsStore {
   static const _photoProblem = 'photoProblem';
   static const _photoCloudBytes = 'photoCloudBytes';
   static const _photoOffer = 'photoOffer';
+  static const _rewriteLeft = 'rewriteLeft';
+  static const _pendingEnvelope = 'pendingEnvelope';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.localSettings,
@@ -117,8 +124,17 @@ class LocalSettingsStore {
 
   Future<void> setOfferDismissed() => _set(_offerDismissed, 'true');
 
-  /// SHA-256 of the canonical JSON last uploaded.
-  Future<String?> uploadedHash() => _get(_uploadedHash);
+  /// `<form>:<hash>` of the state file last uploaded: the form is the
+  /// sealing key identity or `plain`, so that a change of form forces a new
+  /// upload. A hash stored by increment 4, without form, reads as plain.
+  Future<String?> uploadedHash() async {
+    final value = await _get(_uploadedHash);
+    if (value == null || value.contains(':')) return value;
+    return 'plain:$value';
+  }
+
+  @visibleForTesting
+  Future<void> setUploadedHashForTest(String raw) => _set(_uploadedHash, raw);
 
   Future<void> setUploadedHash(String? hash) => _set(_uploadedHash, hash);
 
@@ -154,4 +170,17 @@ class LocalSettingsStore {
 
   Future<void> setPhotoOffer(PhotoOfferAnswer answer) =>
       _set(_photoOffer, answer.name);
+
+  /// Cloud files out of form at the last sync, for Settings.
+  Future<int> rewriteLeft() async =>
+      int.tryParse(await _get(_rewriteLeft) ?? '') ?? 0;
+
+  Future<void> setRewriteLeft(int left) =>
+      _set(_rewriteLeft, left == 0 ? null : '$left');
+
+  /// The envelope JSON of a key committed offline, written to the cloud at
+  /// the next sync. It holds only wrapped keys.
+  Future<String?> pendingEnvelope() => _get(_pendingEnvelope);
+
+  Future<void> setPendingEnvelope(String? json) => _set(_pendingEnvelope, json);
 }

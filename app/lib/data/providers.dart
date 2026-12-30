@@ -10,8 +10,14 @@ import 'photo_store.dart';
 import 'place_repository.dart';
 import 'shared_settings.dart';
 import 'stamp_clock.dart';
+
+import 'package:share_plus/share_plus.dart';
+
+import '../crypto/kdf.dart';
+import '../crypto/key_vault.dart';
 import '../sync/account.dart';
 import '../sync/device.dart';
+import '../sync/encryption.dart';
 import '../sync/google_account.dart';
 import '../sync/photo_codec.dart';
 import '../sync/photo_sync.dart';
@@ -72,6 +78,33 @@ final photoCompressorProvider = Provider<PhotoCompressor>(
 
 final deviceProvider = Provider<Device>((ref) => const ChannelDevice());
 
+/// The phone's protected storage for the account's keys.
+final keyVaultProvider = Provider<KeyVault>((ref) => SecureKeyVault());
+
+/// Argon2id and HKDF; tests use fast costs.
+final kdfProvider = Provider<Kdf>((ref) => const StandardKdf());
+
+/// Sends text to another app, such as a password manager.
+final shareTextProvider = Provider<Future<void> Function(String)>(
+  (ref) => (text) async {
+    await SharePlus.instance.share(ShareParams(text: text));
+  },
+);
+
+/// The account's encryption (specs/006-cloud-encryption).
+final encryptionProvider = Provider<Encryption>((ref) {
+  final encryption = Encryption(
+    db: ref.watch(databaseProvider),
+    vault: ref.watch(keyVaultProvider),
+    kdf: ref.watch(kdfProvider),
+    stamps: ref.watch(stampClockProvider),
+    account: ref.watch(accountProvider),
+  );
+  ref.onDispose(encryption.dispose);
+  unawaited(encryption.start());
+  return encryption;
+});
+
 /// Photo transfers (specs/005-photo-sync), run by the sync engine.
 final photoSyncProvider = Provider<PhotoSync>((ref) {
   final photos = PhotoSync(
@@ -83,6 +116,7 @@ final photoSyncProvider = Provider<PhotoSync>((ref) {
     compressor: ref.watch(photoCompressorProvider),
     device: ref.watch(deviceProvider),
     now: ref.watch(clockProvider),
+    encryption: ref.watch(encryptionProvider),
   );
   ref.onDispose(photos.dispose);
   unawaited(photos.start());
@@ -97,6 +131,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     account: ref.watch(accountProvider),
     now: ref.watch(clockProvider),
     photos: ref.watch(photoSyncProvider),
+    encryption: ref.watch(encryptionProvider),
   );
   ref.onDispose(engine.dispose);
   unawaited(engine.start());
@@ -116,6 +151,9 @@ final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
     lastDeletionAt: engine.lastDeletionAt,
     now: ref.watch(clockProvider),
   );
+  // Switching encryption on or off, unlocking and changing a secret sync
+  // at once, as the photo backup switch does.
+  ref.watch(encryptionProvider).onChanged = scheduler.syncNow;
   ref.onDispose(scheduler.dispose);
   return scheduler;
 });

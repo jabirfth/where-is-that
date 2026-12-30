@@ -33,14 +33,14 @@ void main() {
     await settings.setLastSyncAt(1234);
     await settings.setProblem(SyncProblem.driveFull);
     await settings.setOfferDismissed();
-    await settings.setUploadedHash('abc');
+    await settings.setUploadedHash('plain:abc');
     await settings.setSeen('state-a.json.gz', 'md5-1');
 
     expect(await settings.account(), 'owner@example.com');
     expect(await settings.lastSyncAt(), 1234);
     expect(await settings.problem(), SyncProblem.driveFull);
     expect(await settings.offerDismissed(), isTrue);
-    expect(await settings.uploadedHash(), 'abc');
+    expect(await settings.uploadedHash(), 'plain:abc');
     expect(await settings.seen('state-a.json.gz'), 'md5-1');
 
     await settings.setProblem(null);
@@ -63,12 +63,12 @@ void main() {
 
   test('another account clears the upload hash and the seen files', () async {
     await settings.setAccount('a@example.com');
-    await settings.setUploadedHash('abc');
+    await settings.setUploadedHash('plain:abc');
     await settings.setSeen('state-a.json.gz', 'md5-1');
     await settings.setSeen('state-b.json.gz', 'md5-2');
 
     await settings.setAccount('a@example.com');
-    expect(await settings.uploadedHash(), 'abc');
+    expect(await settings.uploadedHash(), 'plain:abc');
 
     await settings.setAccount('b@example.com');
     expect(await settings.uploadedHash(), isNull);
@@ -105,6 +105,39 @@ void main() {
       expect(await settings.photoCloudBytes(), 123456);
       await settings.setPhotoProblem(null);
       expect(await settings.photoProblem(), isNull);
+    });
+  });
+
+  group('encryption (specs/006-cloud-encryption/data-model.md)', () {
+    test('passphraseNeeded is a sync problem', () async {
+      await settings.setProblem(SyncProblem.passphraseNeeded);
+      expect(await settings.problem(), SyncProblem.passphraseNeeded);
+    });
+
+    test('rewriteLeft is 0 by default and kept', () async {
+      expect(await settings.rewriteLeft(), 0);
+      await settings.setRewriteLeft(12);
+      expect(await settings.rewriteLeft(), 12);
+    });
+
+    test('uploadedHash carries its form', () async {
+      await settings.setUploadedHash('plain:abc');
+      expect(await settings.uploadedHash(), 'plain:abc');
+      await settings.setUploadedHash('KEYID:abc');
+      expect(await settings.uploadedHash(), 'KEYID:abc');
+    });
+
+    test('an increment 4 hash without form reads as plain', () async {
+      await settings.setUploadedHashForTest('abc');
+      expect(await settings.uploadedHash(), 'plain:abc');
+    });
+
+    test('pendingEnvelope is empty by default, set and cleared', () async {
+      expect(await settings.pendingEnvelope(), isNull);
+      await settings.setPendingEnvelope('{"keyId":"x"}');
+      expect(await settings.pendingEnvelope(), '{"keyId":"x"}');
+      await settings.setPendingEnvelope(null);
+      expect(await settings.pendingEnvelope(), isNull);
     });
   });
 }

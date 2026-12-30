@@ -1,19 +1,22 @@
 import 'dart:typed_data';
 
+import '../crypto/data_key.dart';
 import 'codec.dart';
 import 'photo_codec.dart';
 
 /// The only door to the cloud. Nothing else knows which cloud is used
 /// (constitution, technical constraints).
 abstract interface class CloudStore {
-  /// Every file of the app's folder.
+  /// The state files, key envelopes (`keys-*`) and off markers (`off-*`)
+  /// of the app's folder; photos are listed by [listPhotos].
   Future<List<CloudFile>> list();
 
-  /// The bytes of [name] as stored, still compressed.
+  /// The bytes of [name] as stored, still compressed and maybe sealed.
   Future<Uint8List> read(String name);
 
-  /// Creates or replaces [name]. Only compressed data can be written.
-  Future<void> write(String name, CompressedBlob blob);
+  /// Creates or replaces [name]. Only compressed data, plain or sealed,
+  /// can be written; a sealed file is marked with its key identity.
+  Future<void> write(String name, CloudBlob blob);
 
   Future<void> delete(String name);
 
@@ -22,8 +25,9 @@ abstract interface class CloudStore {
 
   Future<Uint8List> readPhoto(String photoId);
 
-  /// Creates the photo. Only a [CompressedPhoto] can be sent (FR-004).
-  Future<void> writePhoto(String photoId, CompressedPhoto photo);
+  /// Creates the photo, or replaces it in place keeping its creation time.
+  /// Only a compressed photo, plain or sealed, can be sent (FR-004).
+  Future<void> writePhoto(String photoId, CloudPhotoBlob photo);
 
   Future<void> deletePhoto(String photoId);
 }
@@ -36,6 +40,7 @@ class CloudPhoto {
     required this.md5,
     required this.sha256,
     required this.createdAt,
+    this.keyId,
   });
 
   final String photoId;
@@ -45,13 +50,17 @@ class CloudPhoto {
   /// failed in transit.
   final String md5;
 
-  /// Hash stored by the phone that sent it; null when missing, which makes
-  /// the copy unusable.
+  /// Hash stored by the phone that sent a plain copy; null when missing,
+  /// which makes a plain copy unusable. A sealed copy has none.
   final String? sha256;
   final DateTime createdAt;
 
+  /// The key a sealed copy names (Drive property `k`); null when plain.
+  /// A hint for progress: the bytes decide.
+  final KeyId? keyId;
+
   @override
-  String toString() => 'CloudPhoto($photoId, $size)';
+  String toString() => 'CloudPhoto($photoId, $size, ${keyId?.text})';
 }
 
 class CloudFile {
@@ -59,6 +68,7 @@ class CloudFile {
     required this.name,
     required this.checksum,
     required this.size,
+    this.keyId,
   });
 
   final String name;
@@ -67,8 +77,11 @@ class CloudFile {
   final String checksum;
   final int size;
 
+  /// The key a sealed file names (Drive property `k`); null when plain.
+  final KeyId? keyId;
+
   @override
-  String toString() => 'CloudFile($name, $checksum, $size)';
+  String toString() => 'CloudFile($name, $checksum, $size, ${keyId?.text})';
 }
 
 enum CloudFailureKind { offline, signInNeeded, driveFull, unknown }

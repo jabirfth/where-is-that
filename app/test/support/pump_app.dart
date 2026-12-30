@@ -8,6 +8,7 @@ import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/providers.dart';
 import 'package:whereisthat/sync/apart.dart';
 
+import 'crypto.dart';
 import 'fake_account.dart';
 import 'fakes.dart';
 import 'test_database.dart';
@@ -23,6 +24,10 @@ class TestApp {
   final account = FakeAccount();
   final device = FakeDevice();
   final compressor = FakeCompressor();
+  final vault = FakeKeyVault();
+
+  /// Texts sent to another app.
+  final shared = <String>[];
 
   List<Override> get overrides => [
     databaseProvider.overrideWithValue(database),
@@ -32,6 +37,9 @@ class TestApp {
     accountProvider.overrideWithValue(account),
     deviceProvider.overrideWithValue(device),
     photoCompressorProvider.overrideWithValue(compressor),
+    keyVaultProvider.overrideWithValue(vault),
+    kdfProvider.overrideWithValue(const FastKdf()),
+    shareTextProvider.overrideWithValue((text) async => shared.add(text)),
   ];
 }
 

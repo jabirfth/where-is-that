@@ -5,10 +5,13 @@ import 'package:flutter/foundation.dart';
 import '../data/database.dart';
 import '../data/local_settings.dart';
 import '../data/stamp_clock.dart';
+import '../crypto/data_key.dart';
+import '../crypto/seal.dart';
 import 'apart.dart';
 import 'account.dart';
 import 'cloud_store.dart';
 import 'codec.dart';
+import 'encryption.dart';
 import 'merge.dart';
 import 'photo_sync.dart';
 import 'snapshot.dart';
@@ -88,6 +91,7 @@ class SyncEngine {
     required Account account,
     this._now = DateTime.now,
     this._photos,
+    this._encryption,
   }) : _account = account,
        _stamps = stamps,
        _settings = LocalSettingsStore(db),
@@ -103,6 +107,10 @@ class SyncEngine {
 
   /// Photo transfers, started after each sync and never awaited by it.
   final PhotoSync? _photos;
+
+  /// The account's encryption (specs/006-cloud-encryption); null in
+  /// tests of increments 3 and 4, where every file is plain.
+  final Encryption? _encryption;
 
   Future<SyncResult>? _running;
   bool _again = false;
@@ -172,6 +180,8 @@ class SyncEngine {
   Future<void> disconnect() async {
     _photos?.stop();
     await _running;
+    // The key is forgotten on this phone: connecting again asks for it.
+    await _encryption?.forget();
     await _account.signOut();
     await _settings.setAccount(null);
     await _settings.setProblem(null);
@@ -204,8 +214,9 @@ class SyncEngine {
       final problem = await _sync();
       await _settings.setLastSyncAt(_now().toUtc().millisecondsSinceEpoch);
       await _finish(problem);
-      // Photos move after the state files, without holding them up.
-      unawaited(_photos?.run());
+      // Photos move after the state files, without holding them up. A
+      // phone without the key moves none.
+      if (problem != SyncProblem.passphraseNeeded) unawaited(_photos?.run());
       return SyncResult.done;
     } on CloudFailure catch (failure) {
       await _finish(switch (failure.kind) {
@@ -239,8 +250,13 @@ class SyncEngine {
   // Decoding, merging and encoding take a while with thousands of items:
   // they run on another isolate, so that the screen keeps drawing. Plain
   // functions, so that each closure sent holds nothing but its arguments.
-  static Future<Snapshot> _decodeApart(Uint8List bytes) =>
-      runApart(() => Snapshot.fromJson(Codec.decode(bytes)));
+  static Future<Snapshot> _decodeApart(
+    Uint8List bytes,
+    KeyRing ring,
+    String name,
+  ) => runApart(
+    () => Snapshot.fromJson(Codec.decode(CloudBlob.open(bytes, ring, name))),
+  );
 
   static Future<Snapshot> _mergeApart(List<Snapshot> all, String device) =>
       runApart(
@@ -250,8 +266,21 @@ class SyncEngine {
   static Future<String> _hashApart(Snapshot snapshot) =>
       runApart(() => Codec.hashOf(snapshot.toJson()..remove('writtenAt')));
 
-  static Future<CompressedBlob> _encodeApart(Snapshot snapshot) =>
-      runApart(() => Codec.encode(snapshot.toJson()));
+  /// Compresses, then seals when [key] is given: compression always comes
+  /// first (constitution V).
+  static Future<CloudBlob> _encodeApart(
+    Snapshot snapshot,
+    DataKey? key,
+    String name,
+  ) => runApart(() {
+    final blob = Codec.encode(snapshot.toJson());
+    return key == null
+        ? CloudBlob.plain(blob)
+        : CloudBlob.sealed(blob, key, name);
+  });
+
+  bool _isStateFile(String name) =>
+      name.startsWith(_prefix) && name.endsWith(_suffix);
 
   Future<SyncProblem?> _sync() async {
     final store = await _account.store();
@@ -260,21 +289,41 @@ class SyncEngine {
     }
     final deviceId = await _settings.deviceId();
     final own = '$_prefix$deviceId$_suffix';
+    final encryption = _encryption;
     SyncProblem? problem;
+
+    // A key switched on offline goes first, so that no file is written in
+    // another form before its envelope is in the cloud.
+    await encryption?.flushPending(store);
+    final files = await store.list();
+    final mode = await encryption?.resolve(store, files) ?? const PlainMode();
+    if (mode is LockedMode) {
+      // Without the key nothing is read, written or deleted; local data
+      // stays as it is (FR-006).
+      return SyncProblem.passphraseNeeded;
+    }
+    final ring = encryption?.ring ?? KeyRing.empty;
+    bool outOfForm(CloudFile file) =>
+        encryption?.outOfForm(file.keyId) ?? false;
 
     final remote = <Snapshot>[];
     final read = <CloudFile>[];
-    for (final file in await store.list()) {
-      if (file.name == own ||
-          !file.name.startsWith(_prefix) ||
-          !file.name.endsWith(_suffix)) {
+    final stale = <CloudFile>[];
+    for (final file in files) {
+      if (file.name == own || !_isStateFile(file.name)) continue;
+      if (await _settings.seen(file.name) == file.checksum) {
+        if (outOfForm(file)) stale.add(file);
         continue;
       }
-      if (await _settings.seen(file.name) == file.checksum) continue;
       final bytes = await store.read(file.name);
       try {
-        remote.add(await _decodeApart(bytes));
+        remote.add(await _decodeApart(bytes, ring, file.name));
         read.add(file);
+        if (outOfForm(file)) stale.add(file);
+      } on MissingKey {
+        // Sealed with a key this phone never held: not damage. Its phone
+        // writes it again in the current form.
+        if (outOfForm(file)) stale.add(file);
       } on NewerFormat {
         problem = SyncProblem.newerVersion;
       } on DamagedFile {
@@ -290,21 +339,77 @@ class SyncEngine {
     for (final file in read) {
       await _settings.setSeen(file.name, file.checksum);
     }
+    // Merged and saved first: the other phones still hold this data and
+    // write it again in the current form (data-model.md, Rewrite).
+    for (final file in stale) {
+      await store.delete(file.name);
+    }
 
     final snapshot = await _state.export(deviceId);
     final hash = await _hashApart(snapshot);
-    if (hash != await _settings.uploadedHash()) {
-      final blob = await _encodeApart(snapshot);
+    final formHash = '${encryption?.form ?? 'plain'}:$hash';
+    final ownFile = files.where((f) => f.name == own).firstOrNull;
+    if (formHash != await _settings.uploadedHash() ||
+        ownFile == null ||
+        outOfForm(ownFile)) {
+      final key = mode is SealedMode ? mode.key : null;
+      final blob = await _encodeApart(snapshot, key, own);
       await store.write(own, blob);
       if (kDebugMode) {
         debugPrint(
           'Sync: uploaded ${blob.bytes.length} bytes '
-          '(${blob.rawSize} before compression)',
+          '(${blob.compressed.rawSize} before compression)',
         );
       }
-      await _settings.setUploadedHash(hash);
+      await _settings.setUploadedHash(formHash);
+      encryption?.markRestored();
     }
+
+    if (encryption != null) await _tidy(store, encryption, files, own, stale);
     return problem;
+  }
+
+  /// Envelopes, markers and keys the mode no longer needs; progress.
+  Future<void> _tidy(
+    CloudStore store,
+    Encryption encryption,
+    List<CloudFile> files,
+    String own,
+    List<CloudFile> stale,
+  ) async {
+    final gone = {for (final f in stale) f.name};
+    final key = switch (encryption.mode) {
+      SealedMode(:final key) => key.id,
+      _ => null,
+    };
+    final stateFiles = [
+      for (final f in files)
+        if (_isStateFile(f.name) && !gone.contains(f.name))
+          f.name == own
+              ? CloudFile(
+                  name: f.name,
+                  checksum: f.checksum,
+                  size: f.size,
+                  keyId: key,
+                )
+              : f,
+    ];
+    await encryption.reportStateLeft(
+      stateFiles.where((f) => encryption.outOfForm(f.keyId)).length,
+    );
+    List<CloudPhoto>? photos;
+    if (encryption.involved) {
+      photos = await store.listPhotos();
+      await encryption.reportPhotosLeft(
+        photos
+            .where(
+              (p) =>
+                  encryption.outOfForm(p.keyId) && encryption.canOpen(p.keyId),
+            )
+            .length,
+      );
+    }
+    await encryption.tidy(store, stateFiles, photos);
   }
 
   DateTime? _time(int? millis) => millis == null

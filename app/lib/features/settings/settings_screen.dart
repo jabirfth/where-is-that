@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/sync_engine.dart';
 import '../../sync/sync_scheduler.dart';
+import 'encryption_section.dart';
 import 'photo_backup_section.dart';
 
 /// Settings: for now, only the cloud backup.
@@ -34,6 +35,8 @@ class SettingsScreen extends ConsumerWidget {
               ..._cloudSection(context, engine, scheduler, status, l10n),
             if (status.supported)
               PhotoBackupSection(connected: status.connected),
+            if (status.supported)
+              EncryptionSection(connected: status.connected),
           ],
         ),
       ),
@@ -145,6 +148,7 @@ String problemMessage(AppLocalizations l10n, SyncProblem problem) =>
       SyncProblem.driveFull => l10n.problemDriveFull,
       SyncProblem.damagedFile => l10n.problemDamagedFile,
       SyncProblem.newerVersion => l10n.problemNewerVersion,
+      SyncProblem.passphraseNeeded => l10n.problemPassphraseNeeded,
       SyncProblem.unknown => l10n.problemUnknown,
     };
 

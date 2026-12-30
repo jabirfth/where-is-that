@@ -7,6 +7,7 @@ import 'package:googleapis_auth/googleapis_auth.dart'
     show AccessDeniedException;
 import 'package:http/http.dart' as http;
 
+import '../crypto/data_key.dart';
 import 'cloud_store.dart';
 import 'codec.dart';
 import 'photo_codec.dart';
@@ -23,6 +24,11 @@ class DriveStore implements CloudStore {
 
   static const _folder = 'appDataFolder';
   static const _statePrefix = 'state-';
+  static const _keysPrefix = 'keys-';
+  static const _offPrefix = 'off-';
+
+  /// The Drive property naming the key of a sealed file.
+  static const _keyProperty = 'k';
   static const _photoPrefix = 'photo-';
   static const _photoSuffix = '.jpg';
 
@@ -31,6 +37,9 @@ class DriveStore implements CloudStore {
 
   /// Photo file ids by photo id, from the last photo listing.
   final _photoIds = <String, String>{};
+
+  /// True once the photos were listed: an id missing then is a new photo.
+  bool _photosListed = false;
 
   final drive.DriveApi _api;
 
@@ -45,10 +54,13 @@ class DriveStore implements CloudStore {
     do {
       final page = await _api.files.list(
         spaces: _folder,
-        q: "name contains '$_statePrefix'",
+        q:
+            "name contains '$_statePrefix' or name contains '$_keysPrefix' "
+            "or name contains '$_offPrefix'",
         pageSize: 100,
         pageToken: pageToken,
-        $fields: 'nextPageToken, files(id, name, md5Checksum, size)',
+        $fields:
+            'nextPageToken, files(id, name, md5Checksum, size, appProperties)',
       );
       for (final file in page.files ?? const <drive.File>[]) {
         final name = file.name;
@@ -60,6 +72,7 @@ class DriveStore implements CloudStore {
             name: name,
             checksum: file.md5Checksum ?? '',
             size: int.tryParse(file.size ?? '') ?? 0,
+            keyId: _keyIdOf(file.appProperties),
           ),
         );
       }
@@ -84,7 +97,7 @@ class DriveStore implements CloudStore {
   });
 
   @override
-  Future<void> write(String name, CompressedBlob blob) => _guard(() async {
+  Future<void> write(String name, CloudBlob blob) => _guard(() async {
     final media = drive.Media(
       Stream.value(blob.bytes),
       blob.bytes.length,
@@ -93,7 +106,13 @@ class DriveStore implements CloudStore {
     final id = await _idOf(name);
     if (id == null) {
       final created = await _api.files.create(
-        drive.File(name: name, parents: [_folder]),
+        drive.File(
+          name: name,
+          parents: [_folder],
+          appProperties: {
+            if (blob.keyId case final keyId?) _keyProperty: keyId.text,
+          },
+        ),
         uploadMedia: media,
         $fields: 'id',
       );
@@ -101,7 +120,8 @@ class DriveStore implements CloudStore {
     } else {
       // Drive keeps the previous content until the upload completes.
       await _api.files.update(
-        drive.File(),
+        // A null value removes the property: a plain file has no k.
+        drive.File(appProperties: {_keyProperty: blob.keyId?.text}),
         id,
         uploadMedia: media,
         $fields: 'id',
@@ -122,6 +142,7 @@ class DriveStore implements CloudStore {
     final photos = <CloudPhoto>[];
     String? pageToken;
     _photoIds.clear();
+    _photosListed = false;
     do {
       final page = await _api.files.list(
         spaces: _folder,
@@ -153,11 +174,13 @@ class DriveStore implements CloudStore {
             md5: file.md5Checksum ?? '',
             sha256: file.appProperties?['sha256'],
             createdAt: (file.createdTime ?? DateTime.now()).toUtc(),
+            keyId: _keyIdOf(file.appProperties),
           ),
         );
       }
       pageToken = page.nextPageToken;
     } while (pageToken != null);
+    _photosListed = true;
     return photos;
   });
 
@@ -179,25 +202,62 @@ class DriveStore implements CloudStore {
   });
 
   @override
-  Future<void> writePhoto(String photoId, CompressedPhoto photo) =>
+  Future<void> writePhoto(String photoId, CloudPhotoBlob photo) =>
       _guard(() async {
-        // One multipart upload: Drive creates the file only once all of it
-        // has arrived, so a cut upload leaves nothing (FR-008).
+        // One multipart upload: Drive stores the content only once all of
+        // it has arrived, so a cut upload leaves nothing new (FR-008) and
+        // a cut replacement leaves the previous copy.
+        final media = drive.Media(
+          Stream.value(photo.bytes),
+          photo.bytes.length,
+          contentType: 'image/jpeg',
+        );
+        if (!_photosListed && !_photoIds.containsKey(photoId)) {
+          await listPhotos();
+        }
+        final existing = _photoIds[photoId];
+        if (existing != null) {
+          // In place: the file keeps its createdTime, which the 24-hour
+          // clean-up rule reads. Null values remove a property.
+          await _api.files.update(
+            drive.File(
+              appProperties: {
+                _keyProperty: photo.keyId?.text,
+                'sha256': photo.sha256,
+                'v': _photoFormat,
+              },
+            ),
+            existing,
+            uploadMedia: media,
+            $fields: 'id',
+          );
+          return;
+        }
         final created = await _api.files.create(
           drive.File(
             name: '$_photoPrefix$photoId$_photoSuffix',
             parents: [_folder],
-            appProperties: {'sha256': photo.sha256, 'v': _photoFormat},
+            appProperties: {
+              if (photo.keyId case final keyId?) _keyProperty: keyId.text,
+              'sha256': ?photo.sha256,
+              'v': _photoFormat,
+            },
           ),
-          uploadMedia: drive.Media(
-            Stream.value(photo.bytes),
-            photo.bytes.length,
-            contentType: 'image/jpeg',
-          ),
+          uploadMedia: media,
           $fields: 'id',
         );
         if (created.id case final newId?) _photoIds[photoId] = newId;
       });
+
+  static KeyId? _keyIdOf(Map<String, String?>? properties) {
+    final text = properties?[_keyProperty];
+    if (text == null) return null;
+    try {
+      return KeyId.fromText(text);
+    } on FormatException {
+      return null;
+    }
+  }
 
   @override
   Future<void> deletePhoto(String photoId) => _guard(() async {

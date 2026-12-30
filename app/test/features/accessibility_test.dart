@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whereisthat/app.dart';
+import 'package:whereisthat/crypto/key_envelope.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/providers.dart';
 import 'package:whereisthat/data/item_repository.dart';
@@ -14,7 +15,9 @@ import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/place_repository.dart';
 import 'package:whereisthat/data/shared_settings.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
+import 'package:whereisthat/sync/codec.dart';
 
+import '../support/crypto.dart';
 import '../support/fake_store.dart';
 import '../support/pump_app.dart';
 
@@ -106,6 +109,72 @@ void main() {
     await tester.tap(photoSwitch);
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
+  }
+
+  Finder encryptionSwitch() =>
+      find.widgetWithText(SwitchListTile, 'Encrypt the cloud copy');
+
+  Future<void> showEncryption(WidgetTester tester) async {
+    await openSettings(tester);
+    // Scrolled only when needed: the contrast check also reads the rows
+    // just above the view, which a short scroll leaves half drawn.
+    if (encryptionSwitch().hitTestable().evaluate().isNotEmpty) return;
+    // On a small screen with large text the list builds it only on scroll.
+    await tester.scrollUntilVisible(
+      encryptionSwitch(),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Taps [target] on a screen whose list builds it only on scroll.
+  Future<void> reach(WidgetTester tester, Finder target) async {
+    await tester.scrollUntilVisible(
+      target,
+      100,
+      // The page, not the scrollable inside each text field.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> choosePassphrase(WidgetTester tester) async {
+    await showEncryption(tester);
+    await tester.tap(encryptionSwitch());
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a passphrase'), findsOneWidget);
+  }
+
+  /// Switches encryption on, as the owner would, without a real sync.
+  Future<void> encryptionOn(WidgetTester tester) async {
+    final encryption = ProviderScope.containerOf(
+      tester.element(find.byType(WhereIsThatApp)),
+    ).read(encryptionProvider);
+    encryption.onChanged = null;
+    final pending = await tester.runAsync(
+      () => encryption.prepare('a long enough phrase'),
+    );
+    await tester.runAsync(() => encryption.commit(pending!));
+    await tester.pumpAndSettle();
+  }
+
+  /// Connected to a backup that another phone encrypted.
+  Future<void> locked(TestApp app) async {
+    await connected(app, SyncProblem.passphraseNeeded);
+    final (envelope, _, _) = await KeyEnvelope.create(
+      Passphrase('a long enough phrase'),
+      stamp: 1,
+      kdf: const FastKdf(),
+    );
+    await app.account.cloud.write(
+      envelope.fileName,
+      CloudBlob.plain(Codec.encode(envelope.toJson())),
+    );
   }
 
   /// Connected with photo backup off, the items' photos only in Drive: a
@@ -201,6 +270,71 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(find.textContaining('Downloading the photos'), findsWidgets);
+          },
+        ),
+        'Settings, encryption off': (
+          connected,
+          (tester) => showEncryption(tester),
+        ),
+        'Settings, encryption on': (
+          connected,
+          (tester) async {
+            await encryptionOn(tester);
+            await showEncryption(tester);
+            await tester.scrollUntilVisible(
+              find.text('New recovery code'),
+              200,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+          },
+        ),
+        'passphrase screen': (connected, choosePassphrase),
+        'passphrase screen with errors': (
+          connected,
+          (tester) async {
+            await choosePassphrase(tester);
+            await reach(tester, find.widgetWithText(FilledButton, 'Next'));
+            await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+            await tester.pumpAndSettle();
+            expect(find.text('Use at least 12 characters.'), findsOneWidget);
+          },
+        ),
+        'recovery code screen': (
+          connected,
+          (tester) async {
+            await choosePassphrase(tester);
+            for (final label in ['Passphrase', 'Passphrase again']) {
+              await reach(tester, find.widgetWithText(TextField, label));
+              await tester.enterText(
+                find.widgetWithText(TextField, label),
+                'a long enough phrase',
+              );
+            }
+            await reach(tester, find.widgetWithText(FilledButton, 'Next'));
+            await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+            await tester.pumpAndSettle();
+            expect(find.text('Your recovery code'), findsOneWidget);
+          },
+        ),
+        'passphrase notice': (locked, (tester) async {}),
+        'unlock screen': (
+          locked,
+          (tester) async {
+            await tester.tap(find.textContaining('Enter your passphrase'));
+            await tester.pumpAndSettle();
+          },
+        ),
+        'switch-off confirmation': (
+          connected,
+          (tester) async {
+            await encryptionOn(tester);
+            await showEncryption(tester);
+            await tester.tap(
+              find.widgetWithText(SwitchListTile, 'Encrypt the cloud copy'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(Dialog), findsOneWidget);
           },
         ),
         'item from another phone': (

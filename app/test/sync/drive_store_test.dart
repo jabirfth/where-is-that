@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:googleapis_auth/googleapis_auth.dart' as auth;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:whereisthat/crypto/data_key.dart';
 import 'package:whereisthat/sync/cloud_store.dart';
 import 'package:whereisthat/sync/codec.dart';
 import 'package:whereisthat/sync/drive_store.dart';
@@ -59,7 +60,11 @@ void main() {
       expect(r.url.queryParameters['spaces'], 'appDataFolder');
       // Photos are listed apart, so a sync of items does not page
       // through them (specs/005-photo-sync/research.md).
-      expect(r.url.queryParameters['q'], "name contains 'state-'");
+      expect(
+        r.url.queryParameters['q'],
+        "name contains 'state-' or name contains 'keys-' "
+        "or name contains 'off-'",
+      );
     }
     expect(requests.last.url.queryParameters['pageToken'], 'two');
   });
@@ -74,7 +79,7 @@ void main() {
       }),
     );
     final blob = Codec.encode({'a': 1});
-    await store.write('state-a.json.gz', blob);
+    await store.write('state-a.json.gz', CloudBlob.plain(blob));
     final upload = requests.last;
     expect(upload.method, 'POST');
     expect(upload.url.path, '/upload/drive/v3/files');
@@ -99,7 +104,10 @@ void main() {
         return json({'id': 'id1'});
       }),
     );
-    await store.write('state-a.json.gz', Codec.encode({'a': 2}));
+    await store.write(
+      'state-a.json.gz',
+      CloudBlob.plain(Codec.encode({'a': 2})),
+    );
     final upload = requests.last;
     expect(upload.method, 'PATCH');
     expect(upload.url.path, '/upload/drive/v3/files/id1');
@@ -198,8 +206,8 @@ void main() {
         }),
       );
       final photo = CompressedPhoto.fromJpeg(fakeJpeg(1600, 1200));
-      await store.writePhoto('p1', photo);
-      final upload = requests.single;
+      await store.writePhoto('p1', CloudPhotoBlob.plain(photo));
+      final upload = requests.last;
       expect(upload.method, 'POST');
       expect(upload.url.path, '/upload/drive/v3/files');
       expect(upload.body, contains('"photo-p1.jpg"'));
@@ -249,7 +257,10 @@ void main() {
         MockClient((_) async => error(403, 'storageQuotaExceeded')),
       );
       await expectLater(
-        store.writePhoto('p1', CompressedPhoto.fromJpeg(fakeJpeg(8, 8))),
+        store.writePhoto(
+          'p1',
+          CloudPhotoBlob.plain(CompressedPhoto.fromJpeg(fakeJpeg(8, 8))),
+        ),
         throwsA(
           isA<CloudFailure>().having(
             (f) => f.kind,
@@ -259,6 +270,199 @@ void main() {
         ),
       );
     });
+  });
+
+  group('encryption (specs/006-cloud-encryption)', () {
+    final key = DataKey.generate();
+
+    Map<String, Object?> metadataOf(http.Request upload) {
+      // The first part of the multipart upload is the file's metadata.
+      final body = upload.body;
+      final start = body.indexOf('{');
+      final end = body.indexOf('\r\n', start);
+      return jsonDecode(body.substring(start, end)) as Map<String, Object?>;
+    }
+
+    test('a sealed write carries k and no sha256', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') return json({'files': <Object>[]});
+          return json({'id': 'new'});
+        }),
+      );
+      final blob = CloudBlob.sealed(
+        Codec.encode({'a': 1}),
+        key,
+        'state-a.json.gz',
+      );
+      await store.write('state-a.json.gz', blob);
+      final meta = metadataOf(requests.last);
+      expect(meta['appProperties'], {'k': key.id.text});
+      expect(requests.last.body, contains(base64.encode(blob.bytes)));
+    });
+
+    test('a plain write over a sealed file clears k', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') {
+            return json({
+              'files': [
+                {
+                  'id': 'id1',
+                  'name': 'state-a.json.gz',
+                  'md5Checksum': 'm',
+                  'appProperties': {'k': key.id.text},
+                },
+              ],
+            });
+          }
+          return json({'id': 'id1'});
+        }),
+      );
+      await store.write(
+        'state-a.json.gz',
+        CloudBlob.plain(Codec.encode({'a': 1})),
+      );
+      final upload = requests.last;
+      expect(upload.method, 'PATCH');
+      expect(metadataOf(upload)['appProperties'], {'k': null});
+    });
+
+    test('list reads k, and lists envelopes and markers', () async {
+      final store = DriveStore(
+        MockClient(
+          (_) async => json({
+            'files': [
+              {
+                'id': 'a',
+                'name': 'state-a.json.gz',
+                'md5Checksum': 'm',
+                'appProperties': {'k': key.id.text},
+              },
+              {
+                'id': 'b',
+                'name': 'keys-${key.id.text}-5.json.gz',
+                'md5Checksum': 'm',
+              },
+              {'id': 'c', 'name': 'off-${key.id.text}.bin', 'md5Checksum': 'm'},
+              {
+                'id': 'd',
+                'name': 'state-b.json.gz',
+                'md5Checksum': 'm',
+                'appProperties': {'k': 'not a key id'},
+              },
+            ],
+          }),
+        ),
+      );
+      final files = await store.list();
+      expect(files.map((f) => f.name), [
+        'state-a.json.gz',
+        'keys-${key.id.text}-5.json.gz',
+        'off-${key.id.text}.bin',
+        'state-b.json.gz',
+      ]);
+      expect(files[0].keyId, key.id);
+      expect(files[1].keyId, isNull);
+      expect(files[3].keyId, isNull, reason: 'an unreadable k is ignored');
+    });
+
+    test('listPhotos reads k', () async {
+      final store = DriveStore(
+        MockClient(
+          (_) async => json({
+            'files': [
+              {
+                'id': 'f1',
+                'name': 'photo-p1.jpg',
+                'md5Checksum': 'm',
+                'size': '1',
+                'createdTime': '2026-12-26T10:00:00.000Z',
+                'appProperties': {'k': key.id.text, 'v': '1'},
+              },
+            ],
+          }),
+        ),
+      );
+      final photo = (await store.listPhotos()).single;
+      expect(photo.keyId, key.id);
+      expect(photo.sha256, isNull);
+    });
+
+    test('a sealed photo carries k and no sha256', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') return json({'files': <Object>[]});
+          return json({'id': 'new'});
+        }),
+      );
+      final photo = CompressedPhoto.fromJpeg(fakeJpeg(16, 16));
+      await store.writePhoto('p1', CloudPhotoBlob.sealed(photo, key, 'p1'));
+      final upload = requests.last;
+      expect(upload.method, 'POST');
+      expect(metadataOf(upload)['appProperties'], {'k': key.id.text, 'v': '1'});
+    });
+
+    test('writePhoto on an existing photo replaces it in place', () async {
+      final requests = <http.Request>[];
+      final store = DriveStore(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') {
+            return json({
+              'files': [
+                {
+                  'id': 'f1',
+                  'name': 'photo-p1.jpg',
+                  'md5Checksum': 'm',
+                  'size': '1',
+                  'createdTime': '2026-12-26T10:00:00.000Z',
+                  'appProperties': {'sha256': 'h', 'v': '1'},
+                },
+              ],
+            });
+          }
+          return json({'id': 'f1'});
+        }),
+      );
+      await store.listPhotos();
+      final photo = CompressedPhoto.fromJpeg(fakeJpeg(16, 16));
+      await store.writePhoto('p1', CloudPhotoBlob.sealed(photo, key, 'p1'));
+      final upload = requests.last;
+      expect(upload.method, 'PATCH');
+      expect(upload.url.path, '/upload/drive/v3/files/f1');
+      expect(metadataOf(upload)['appProperties'], {
+        'k': key.id.text,
+        'sha256': null,
+        'v': '1',
+      });
+      expect(metadataOf(upload), isNot(contains('parents')));
+    });
+
+    test(
+      'a new photo does not list the folder again for each upload',
+      () async {
+        final requests = <http.Request>[];
+        final store = DriveStore(
+          MockClient((request) async {
+            requests.add(request);
+            if (request.method == 'GET') return json({'files': <Object>[]});
+            return json({'id': 'new-${requests.length}'});
+          }),
+        );
+        await store.listPhotos();
+        final photo = CompressedPhoto.fromJpeg(fakeJpeg(16, 16));
+        await store.writePhoto('p1', CloudPhotoBlob.plain(photo));
+        await store.writePhoto('p2', CloudPhotoBlob.plain(photo));
+        expect(requests.where((r) => r.method == 'GET'), hasLength(1));
+      },
+    );
   });
 
   group('errors become CloudFailure', () {
