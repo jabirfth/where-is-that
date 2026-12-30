@@ -182,15 +182,15 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: the signed App Bundle builds in CI with version code 7 and target API 36. The listing, privacy statement and owner steps are complete.
 
-- [ ] T026 [US5] In `.github/workflows/ci.yml`, make the Android build job also run `flutter build appbundle --release` with the permanent key, and keep `app-release.aab` as an artifact next to the APK. Check locally that `bundletool` or `aapt2 dump badging` on the bundle's APK shows version code 7, version name 0.7.0 and target SDK 36.
-- [ ] T027 [P] [US5] Write `PRIVACY.md` at the repository root (FR-023). It says:
+- [X] T026 [US5] In `.github/workflows/ci.yml`, make the Android build job also run `flutter build appbundle --release` with the permanent key, and keep `app-release.aab` as an artifact next to the APK. Check locally that `bundletool` or `aapt2 dump badging` on the bundle's APK shows version code 7, version name 0.7.0 and target SDK 36.
+- [X] T027 [P] [US5] Write `PRIVACY.md` at the repository root (FR-023). It says:
   - the app collects no data and runs no server;
   - items, places and photos stay on the phone;
   - the optional cloud backup goes only to the owner's own Google Drive app folder;
   - exports go only where the owner sends them;
   - there are no ads and no analytics;
   - how to contact the developer: the developer's contact as published on the Play listing, with no address in the repository.
-- [ ] T028 [P] [US5] Write `docs/release/play-listing.md`:
+- [X] T028 [P] [US5] Write `docs/release/play-listing.md`:
   - app name;
   - short description (80 characters at most);
   - full description;
@@ -200,7 +200,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - content rating answers;
   - target audience;
   - app access (no sign-in needed).
-- [ ] T029 [P] [US5] Write `docs/release/internal-testing.md`, the owner steps per research.md, "Google Play internal testing":
+- [X] T029 [P] [US5] Write `docs/release/internal-testing.md`, the owner steps per research.md, "Google Play internal testing":
   - create the developer account and verify a device;
   - create the app `com.ilfaitout.whereisthat`;
   - in Play App Signing, choose **Change key** and upload the permanent key with PEPK **before the first upload**;
@@ -210,7 +210,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - share the opt-in link;
   - for each later version, raise the version code.
 - [ ] T030 [US5] Ask the owner whether to turn on GitHub Pages for `PRIVACY.md` (a repository settings change, CLAUDE.md). Record the chosen privacy policy URL in `docs/release/internal-testing.md`.
-- [ ] T031 [P] [US5] Check that the release manifest asks for no new permission compared with 0.6.0 (FR-024): `aapt2 dump permissions` on the release APK. Record the list in `docs/release/play-listing.md`.
+- [X] T031 [P] [US5] Check that the release manifest asks for no new permission compared with 0.6.0 (FR-024): `aapt2 dump permissions` on the release APK. Record the list in `docs/release/play-listing.md`.
 
 ## Phase 7: User Story 6 - A bad file never costs data (Priority: P1)
 

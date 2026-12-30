@@ -98,10 +98,23 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
       - run: flutter build apk --release
+      # The App Bundle is what Google Play takes (docs/release/internal-testing.md).
+      - run: flutter build appbundle --release
+      - name: Show the version and target SDK
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          "$aapt2" dump badging build/app/outputs/flutter-apk/app-release.apk \
+            | grep -E "^(package|targetSdkVersion|uses-permission)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: where-is-that-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: where-is-that-aab
+          path: app/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
 
