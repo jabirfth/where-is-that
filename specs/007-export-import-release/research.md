@@ -53,7 +53,7 @@ Checked on 2026-12-30. Versions are from pub.dev and the Google Play Console hel
   - **`saf_stream` 4.1.0 (BSD-3)**: it writes into a folder, not through a "save as" screen.
   - **`shared_storage`**: discontinued.
   - **`file_picker.saveFile`**: it needs all the bytes in memory.
-- **Licence**: `file_picker` and its federated Android package are MIT. The licence check in CI confirms the transitive packages (task).
+- **Licence**: `file_picker` and its federated Android package are MIT. Its Linux package brings `dbus`, under MPL-2.0. The licence check read that as AGPL, because the MPL text names the GPL as a possible secondary licence. The owner chose on 2026-12-30 to allow MPL-2.0: it is free, open source and file-level copyleft, not GPL. `tool/license_policy.dart` now allows it and ignores that sentence before looking for the GPL; 160 packages pass.
 
 ## Import against the sync
 

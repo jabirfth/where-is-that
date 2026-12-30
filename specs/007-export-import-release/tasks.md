@@ -265,7 +265,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - it times export in both choices and the import, and prints `Export compressed: … ms`, `Export original: … ms` and `Import: … ms`;
   - on a phone it checks SC-004; on the emulator only that each run ends.
   Add the metric prefixes to the script's report filter.
-- [ ] T040 [P] Update:
+- [X] T040 [P] Update:
   - `README.md`: an "Export and import" section (what the file holds, the photo choice, protection, merging), and the status 0.7.0;
   - the status in `docs/README.md`, and index `docs/release/`;
   - `docs/plans/2026-12-20-where-is-that-plan.md`: `file_picker` row and status item for increment 6.

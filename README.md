@@ -2,7 +2,7 @@
 
 A minimalist mobile app to photograph your belongings, record where they are stored, and find them again. There is no server: your data stays on your phone and, if you choose, in your own cloud storage.
 
-**Status**: early development (version 0.6.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline.
+**Status**: testing (version 0.7.0). You can record an item with a photo, give it a name and a place, and find it by searching. Places can sit inside other places (Garage › Shelf 2 › Box 3), and each item shows its full path. You can rename, move and remove places, see what a place holds, and move or delete several items at once, with undo. Everything works offline, and everything can be exported to one file and imported on another phone. The whole app works with TalkBack and the largest text sizes.
 
 ## Cloud backup (Android)
 
@@ -35,6 +35,17 @@ You can encrypt the copy in your Google Drive: switch on *Encrypt the cloud copy
 - **Switching it off**: asks for the passphrase or the code, then rewrites every file without encryption, on every phone, as before. Photos are rewritten on Wi-Fi only, whichever way you switch.
 
 The app never uses Android's own backup. On iOS, cloud backup comes in a later version.
+
+## Export and import
+
+*Export* in Settings saves everything to one file (`where-is-that-YYYY-MM-DD.wit`) that you can keep somewhere safe or move to another phone. It needs no connection and no account.
+
+- **What the file holds**: your items, their names and places, your places, deletions, and the photos on this phone. Cloud connection details, encryption keys and settings are not in it. Photos that are not on this phone (still in Drive only) are left out, and the app says how many.
+- **Photos**: *Compressed, as in the cloud* (1600 pixels, a much smaller file) or *As kept on this phone* (full quality). The screen shows about how big the file will be, and checks that the phone has the space.
+- **Protection**: off by default, and the app says so before you share the file. Switch on *Protect with a passphrase* to encrypt it (AES-256-GCM, key from Argon2id) with a passphrase of at least 12 characters, for this file only. Without it, nobody can open the file, the app included.
+- **Sharing**: when the file is ready, *Share* sends it to another app and *Save to phone* puts it in a folder you choose. You can keep using the app while the file is made.
+- **Import**: *Import* in Settings opens a file and shows what it holds before anything changes. The whole file is checked first: a damaged, cut or foreign file, or a wrong passphrase, changes nothing.
+- **Merging**: on a phone that already has data, the import works like a sync between two phones. For an item or place on both, the most recent change is kept; nothing on the phone is deleted unless the file deletes it; importing the same file twice adds nothing. With cloud backup on, the result is sent at the next sync.
 
 ## Supported phones
 
@@ -101,12 +112,13 @@ flutter test
 dart run tool/check_licenses.dart
 ```
 
-GitHub runs the same checks on every pull request, plus the Android and iOS builds. To download the Android file, open the run in the Actions tab and choose `where-is-that-apk`.
+GitHub runs the same checks on every pull request, plus the Android and iOS builds. To download the Android files, open the run in the Actions tab and choose `where-is-that-apk` (to install directly) or `where-is-that-aab` (the App Bundle for Google Play, see [the owner steps](docs/release/internal-testing.md)).
 
 ## Project documents
 
 - [Rules that every change follows](.specify/memory/constitution.md)
 - [Documentation index](docs/README.md)
+- [Privacy statement](PRIVACY.md)
 - [Specifications](specs/)
 
 ## Licence
