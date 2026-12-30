@@ -78,7 +78,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: with 50 items, 3 levels of places and 30 photos, in airplane mode, export and save the file. It opens with `ExportReader`, and the phone's data is unchanged.
 
-- [ ] T009 [US1] Write failing tests in `app/test/backup/exporter_test.dart`, with a fake compressor, a fake `Device` and a temporary cache directory:
+- [X] T009 [US1] Write failing tests in `app/test/backup/exporter_test.dart`, with a fake compressor, a fake `Device` and a temporary cache directory:
   - `plan(compressed)` and `plan(original)` give counts of live items, live places and photos, and the size estimate of research.md, "Photo choice", per data-model.md `ImportSummary.contents`;
   - `run` writes a file that `ExportReader` reads back with the same records;
   - `compressed` passes each own photo through the compressor and copies a `photoIsCopy` photo as it is (data-model.md `PhotoEntry.compressed`); `original` copies the bytes (data-model.md `PhotoEntry.original`);
@@ -86,9 +86,9 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - progress reports `done/total`;
   - cancel, a compressor failure and `NotEnoughSpace` (estimate plus 50 MB margin) leave no file in `exports/` (FR-007, data-model.md `Jobs.partialFile`);
   - the finished file is named `where-is-that-YYYY-MM-DD.wit` (with `-2` and so on if it exists), and is renamed from `.partial-<uuid>` only after `finish`.
-- [ ] T010 [US1] Write a failing test in `app/test/backup/exporter_offline_test.dart`: with no account and a `FakeStore` that throws on every call, the export completes and makes no cloud call (FR-002).
-- [ ] T011 [US1] Implement `Exporter`, `ExportPlan`, `CancelToken`, `NotEnoughSpace` and `ExportCancelled` in `app/lib/backup/exporter.dart`. The records are read through `SyncState.exportForFile`, and the records work runs off the screen's isolate (`runApart`). Add the provider in `app/lib/data/providers.dart`. Done when T009 and T010 pass.
-- [ ] T012 [P] [US1] Add every US1 text to `app/lib/l10n/app_en.arb`:
+- [X] T010 [US1] Write a failing test in `app/test/backup/exporter_offline_test.dart`: with no account and a `FakeStore` that throws on every call, the export completes and makes no cloud call (FR-002).
+- [X] T011 [US1] Implement `Exporter`, `ExportPlan`, `CancelToken`, `NotEnoughSpace` and `ExportCancelled` in `app/lib/backup/exporter.dart`. The records are read through `SyncState.exportForFile`, and the records work runs off the screen's isolate (`runApart`). Add the provider in `app/lib/data/providers.dart`. Done when T009 and T010 pass.
+- [X] T012 [P] [US1] Add every US1 text to `app/lib/l10n/app_en.arb`:
   - the section title;
   - Export;
   - the nothing-to-export note;

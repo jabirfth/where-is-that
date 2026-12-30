@@ -89,11 +89,12 @@ final class ExportProtection {
 
   /// The file key for [passphrase]. Throws [WrongSecret] when it does not
   /// open [check].
-  Future<DataKey> unlock(Passphrase passphrase, Kdf kdf) async {
-    final key = DataKey(
-      keyId,
-      await kdf.argon2id(passphrase.bytes, salt, this.kdf),
-    );
+  Future<DataKey> unlock(Passphrase passphrase, Kdf kdf) async => checked(
+    DataKey(keyId, await kdf.argon2id(passphrase.bytes, salt, this.kdf)),
+  );
+
+  /// [key] when it opens [check]. Throws [WrongSecret] otherwise.
+  DataKey checked(DataKey key) {
     final Uint8List opened;
     try {
       opened = Seal.open(
@@ -499,6 +500,17 @@ final class ExportReader {
     final protection = header.protection;
     if (protection == null) return;
     _key = await protection.unlock(passphrase, kdf);
+  }
+
+  /// The file key once unlocked, so that a second reading of the same file
+  /// needs no passphrase; null for a plain file.
+  DataKey? get key => _key;
+
+  /// Unlocks with a key from an earlier reading. Throws [WrongSecret].
+  void unlockWithKey(DataKey key) {
+    final protection = header.protection;
+    if (protection == null) return;
+    _key = protection.checked(key);
   }
 
   /// The Data entry. Throws [DamagedExport].

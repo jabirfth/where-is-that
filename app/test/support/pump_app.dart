@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,17 @@ class TestApp {
   final compressor = FakeCompressor();
   final vault = FakeKeyVault();
 
+  /// The app's cache folder; widget tests never write to it.
+  final cache = Directory('${Directory.systemTemp.path}/wit_widget_cache');
+
+  /// Files sent to another app, and files saved to the phone by name.
+  final sharedFiles = <File>[];
+  final savedFiles = <String>[];
+
+  /// What the file picker returns next; null as if cancelled.
+  File? pickedFile;
+  int pickCalls = 0;
+
   /// Texts sent to another app.
   final shared = <String>[];
 
@@ -40,6 +52,16 @@ class TestApp {
     keyVaultProvider.overrideWithValue(vault),
     kdfProvider.overrideWithValue(const FastKdf()),
     shareTextProvider.overrideWithValue((text) async => shared.add(text)),
+    cacheDirectoryProvider.overrideWithValue(cache),
+    shareFileProvider.overrideWithValue((file) async => sharedFiles.add(file)),
+    saveFileProvider.overrideWithValue((name, data) async {
+      savedFiles.add(name);
+      return true;
+    }),
+    pickFileProvider.overrideWithValue(() async {
+      pickCalls++;
+      return pickedFile;
+    }),
   ];
 }
 

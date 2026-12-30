@@ -159,6 +159,8 @@ void main() {
       app.photos,
       now: app.clock.call,
     ).record(const PickedPhoto('/new.jpg'));
+    // The list may have scrolled it out of view.
+    await tester.scrollUntilVisible(find.text('Back up now'), -300);
     await tester.tap(find.text('Back up now'));
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();

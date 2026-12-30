@@ -20,6 +20,7 @@ Future<void> main() async {
     const JpegThumbnailer(),
   );
   // Change stamps must stay past every stamp already stored.
+  final cache = await getTemporaryDirectory();
   final stamps = StampClock(DateTime.now);
   await stamps.seedFrom(database);
   // Finishes deletes whose undo time ended with the app, removes orphan
@@ -30,7 +31,7 @@ Future<void> main() async {
       database,
       photoStore,
       stamps: stamps,
-    ).cleanUp(cache: await getTemporaryDirectory());
+    ).cleanUp(cache: cache);
   } on Exception catch (error) {
     debugPrint('Clean-up failed: $error');
   }
@@ -40,6 +41,7 @@ Future<void> main() async {
       databaseProvider.overrideWithValue(database),
       photoStoreProvider.overrideWithValue(photoStore),
       stampClockProvider.overrideWithValue(stamps),
+      cacheDirectoryProvider.overrideWithValue(cache),
     ],
   );
   // Reads the sync state and signs in again silently, then syncs; never

@@ -90,6 +90,31 @@ class SyncState {
     );
   }
 
+  /// The photo of every live item that has one, as stored on this phone:
+  /// its file, or null when the file is not here (never fetched).
+  Future<List<({String photoId, String? photoFile, bool isCopy})>>
+  livePhotos() async {
+    final rows = await (_db.select(
+      _db.items,
+    )..where((t) => t.deletedAt.isNull() & t.photoId.isNotNull())).get();
+    return [
+      for (final row in rows)
+        (
+          photoId: row.photoId!,
+          photoFile: row.photoFile,
+          isCopy: row.photoIsCopy,
+        ),
+    ];
+  }
+
+  /// The photo IDs whose file is on this phone, for any item.
+  Future<Set<String>> photoIdsWithFile() async {
+    final rows = await (_db.select(
+      _db.items,
+    )..where((t) => t.photoId.isNotNull() & t.photoFile.isNotNull())).get();
+    return {for (final row in rows) row.photoId!};
+  }
+
   /// Writes [merged] in one transaction: on any error nothing changes.
   ///
   /// Local photo files are kept. A remote deletion only hides the item;

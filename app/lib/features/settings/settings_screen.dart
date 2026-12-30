@@ -6,10 +6,11 @@ import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/sync_engine.dart';
 import '../../sync/sync_scheduler.dart';
+import 'backup_section.dart';
 import 'encryption_section.dart';
 import 'photo_backup_section.dart';
 
-/// Settings: for now, only the cloud backup.
+/// Settings: the cloud backup, then export and import.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -37,6 +38,8 @@ class SettingsScreen extends ConsumerWidget {
               PhotoBackupSection(connected: status.connected),
             if (status.supported)
               EncryptionSection(connected: status.connected),
+            // Needs no account: shown on every platform.
+            const BackupSection(),
           ],
         ),
       ),
