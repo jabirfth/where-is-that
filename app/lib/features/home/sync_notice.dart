@@ -58,21 +58,28 @@ class SyncNotice extends ConsumerWidget {
           return const SizedBox.shrink();
         }
         final colors = Theme.of(context).colorScheme;
-        return Card(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          color: colors.errorContainer,
-          child: ListTile(
-            leading: Icon(
-              unlock ? Icons.lock_outline : Icons.cloud_off,
-              color: colors.onErrorContainer,
+        // Read out when it appears, wherever the owner is on the screen.
+        return Semantics(
+          liveRegion: true,
+          child: Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            color: colors.errorContainer,
+            child: ListTile(
+              leading: Icon(
+                unlock ? Icons.lock_outline : Icons.cloud_off,
+                color: colors.onErrorContainer,
+              ),
+              title: Text(
+                message,
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+              trailing: Icon(
+                Icons.chevron_right,
+                color: colors.onErrorContainer,
+              ),
+              onTap: () => Navigator.of(context)
+                  .push(unlock ? UnlockScreen.route() : SettingsScreen.route()),
             ),
-            title: Text(
-              message,
-              style: TextStyle(color: colors.onErrorContainer),
-            ),
-            trailing: Icon(Icons.chevron_right, color: colors.onErrorContainer),
-            onTap: () => Navigator.of(context)
-                .push(unlock ? UnlockScreen.route() : SettingsScreen.route()),
           ),
         );
       },
