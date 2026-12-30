@@ -234,7 +234,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: a protected file reveals no name or image without the passphrase, and imports identically with it.
 
-- [ ] T035 [US3] Write failing tests in `app/test/backup/export_protection_test.dart`, with the fast KDF of increment 5:
+- [X] T035 [US3] Write failing tests in `app/test/backup/export_protection_test.dart`, with the fast KDF of increment 5:
   - a protected round trip (data-model.md `Protection.key`, `Protection.associatedData`, `Protection.check`, `Header.protection`);
   - the header shows `madeAt` and that the file is protected, and no count;
   - a scan of the whole file finds none of 20 known item and place names, and no JPEG start marker;
@@ -243,17 +243,17 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - two Photo entries swapped throw `DamagedExport`;
   - a passphrase under 12 characters is refused (data-model.md `Protection.passphraseRule`);
   - each entry adds exactly 48 bytes (`Protection.overhead`).
-- [ ] T036 [US3] Add protection to `ExportWriter` and `ExportReader` in `app/lib/backup/export_format.dart`, and the `passphrase` argument to `Exporter.run` and `Importer.read`:
+- [X] T036 [US3] Add protection to `ExportWriter` and `ExportReader` in `app/lib/backup/export_format.dart`, and the `passphrase` argument to `Exporter.run` and `Importer.read`:
   - Argon2id runs through the injected `Kdf`, off the UI isolate;
   - the passphrase is never stored, logged or kept after the call.
   Done when T035 passes.
-- [ ] T037 [P] [US3] Add the US3 texts to `app/lib/l10n/app_en.arb`:
+- [X] T037 [P] [US3] Add the US3 texts to `app/lib/l10n/app_en.arb`:
   - the protect switch;
   - the intro that the file cannot be opened without the passphrase, which cannot be recovered;
   - the import passphrase prompt;
   - the wrong-passphrase message.
   Run `flutter gen-l10n`.
-- [ ] T038 [US3] Write failing widget tests, then wire the screens:
+- [X] T038 [US3] Write failing widget tests, then wire the screens:
   - **Export** (`app/test/features/export_screen_test.dart`): turning protection on opens `PassphraseScreen` with the protect intro, and the FR-006 warning gives way to the protected note;
   - **Import** (`app/test/features/import_screen_test.dart`): a protected file asks for the passphrase before the contents; a wrong one shows the message and changes nothing.
   Implement both in `app/lib/features/backup/export_screen.dart` and `app/lib/features/backup/import_screen.dart`, and extend T022's accessibility cases to the passphrase states.
