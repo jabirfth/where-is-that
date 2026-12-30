@@ -31,11 +31,20 @@ void main() {
       await file.writeAsBytes(original!);
       expect(hasExif(original), isTrue, reason: 'the original has EXIF');
 
+      final watch = Stopwatch()..start();
       final copy = await tester.runAsync(
         () => const NativePhotoCompressor().compress(file),
       );
+      watch.stop();
+      // ignore: avoid_print
+      print(
+        'Compress $name: ${watch.elapsedMilliseconds} ms, '
+        '${original.length} -> ${copy!.bytes.length} bytes '
+        '(${(copy.bytes.length * 100 / original.length).toStringAsFixed(1)} %), '
+        '${copy.width}x${copy.height}',
+      );
 
-      expect(max(copy!.width, copy.height), lessThanOrEqualTo(maxPhotoSide));
+      expect(max(copy.width, copy.height), lessThanOrEqualTo(maxPhotoSide));
       expect(copy.width > copy.height, width > height, reason: 'same shape');
       expect(hasExif(copy.bytes), isFalse);
       expect(

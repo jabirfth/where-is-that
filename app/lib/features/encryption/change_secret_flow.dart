@@ -24,7 +24,20 @@ Future<bool> changePassphrase(
         fieldLabel: l10n.unlockField,
         buttonLabel: l10n.passphraseNext,
         onSubmit: (context, text) async {
-          final current = Secret.parse(text);
+          // Refuse a wrong secret here, before the new passphrase is typed.
+          final Secret current;
+          try {
+            current = await _either(
+              Secret.parse(text),
+              text,
+              encryption.checkSecret,
+            );
+          } on WrongSecret {
+            return l10n.unlockWrong;
+          } on CloudFailure {
+            return l10n.unlockOffline;
+          }
+          if (!context.mounted) return '';
           final outcome = await Navigator.of(context).push<String>(
             MaterialPageRoute(
               builder: (_) => PassphraseScreen(
@@ -32,12 +45,7 @@ Future<bool> changePassphrase(
                 onChosen: (context, passphrase) async {
                   String result;
                   try {
-                    await _either(
-                      current,
-                      text,
-                      (secret) =>
-                          encryption.changePassphrase(secret, passphrase),
-                    );
+                    await encryption.changePassphrase(current, passphrase);
                     result = 'done';
                   } on WrongSecret {
                     result = l10n.unlockWrong;
@@ -102,17 +110,21 @@ Future<void> newRecoveryCode(
   );
 }
 
-/// A text that reads as a code may still be a passphrase.
-Future<void> _either(
+/// A text that reads as a code may still be a passphrase. Returns the
+/// secret that [run] accepted.
+Future<Secret> _either(
   Secret secret,
   String text,
   Future<void> Function(Secret) run,
 ) async {
   try {
     await run(secret);
+    return secret;
   } on WrongSecret {
     if (secret is Passphrase) rethrow;
-    await run(Passphrase(text));
+    final passphrase = Passphrase(text);
+    await run(passphrase);
+    return passphrase;
   }
 }
 

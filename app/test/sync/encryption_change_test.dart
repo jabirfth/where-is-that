@@ -84,6 +84,17 @@ void main() {
     expect(cloud.files, before);
   });
 
+  test('checkSecret opens the current envelope and writes nothing', () async {
+    final before = Map.of(cloud.files);
+    await a.encryption.checkSecret(Passphrase(first));
+    await a.encryption.checkSecret(RecoveryCode.parse(code));
+    await expectLater(
+      a.encryption.checkSecret(Passphrase('not the passphrase')),
+      throwsA(isA<WrongSecret>()),
+    );
+    expect(cloud.files, before);
+  });
+
   test('offline, nothing changes', () async {
     final before = Map.of(cloud.files);
     final writes = a.vault.writes.length;
