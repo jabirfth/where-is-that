@@ -63,7 +63,7 @@ void main() {
   }
 
   Future<void> chooseInMenu(WidgetTester tester, String action) async {
-    await tapAndSettle(tester, find.byTooltip('Show menu'));
+    await tapAndSettle(tester, find.byTooltip('Rename, move or remove this place'));
     await tapAndSettle(tester, find.text(action));
   }
 

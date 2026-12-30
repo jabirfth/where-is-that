@@ -173,8 +173,8 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - the undo offer after a delete is announced;
   - sync notices are announced when they appear.
   Then add the missing `Semantics(liveRegion: true)` in `app/lib/features/backup/*.dart`, `app/lib/features/home/sync_notice.dart` and the delete undo snack bar.
-- [ ] T024 [US4] Review every screen in `app/lib/features/` for screen-reader labels and reading order: icon buttons with tooltips, photos with descriptions, list rows read in a useful order, and decorative images excluded. Fix the gaps, adding a test in `app/test/features/accessibility_test.dart` for each one fixed.
-- [ ] T025 [P] [US4] Check that the tap-count tests of increments 1 and 2 pass unchanged (FR-026, SC-010).
+- [X] T024 [US4] Review every screen in `app/lib/features/` for screen-reader labels and reading order: icon buttons with tooltips, photos with descriptions, list rows read in a useful order, and decorative images excluded. Fix the gaps, adding a test in `app/test/features/accessibility_test.dart` for each one fixed.
+- [X] T025 [P] [US4] Check that the tap-count tests of increments 1 and 2 pass unchanged (FR-026, SC-010).
 
 ## Phase 6: User Story 5 - Testers install the app (Priority: P1)
 

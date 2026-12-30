@@ -603,6 +603,37 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the menu of a place says what it holds', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester, app: await sampleApp());
+    await tester.tap(find.byTooltip('Places'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attic, box 3'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.byTooltip('Rename, move or remove this place')),
+      isSemantics(tooltip: 'Rename, move or remove this place', isButton: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the counts of an export are read as one block, in order', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final app = await sampleApp();
+    await withExporter(app);
+    await pumpApp(tester, app: app);
+    await openExport(tester);
+
+    expect(
+      tester.getSemantics(find.text('The file will hold:')),
+      isSemantics(label: 'The file will hold:\n3 items\n2 places\n4 photos'),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('an item row reads its name and its path in order', (
     tester,
   ) async {
