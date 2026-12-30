@@ -12,6 +12,7 @@ import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/place_repository.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
 import 'package:whereisthat/sync/sync_engine.dart';
+import 'package:whereisthat/sync/snapshot.dart';
 import 'package:whereisthat/sync/sync_state.dart';
 
 import '../support/crypto.dart';
@@ -123,6 +124,86 @@ class BackupPhone {
     await (db.update(db.items)..where((t) => t.id.equals(id))).write(
       const ItemsCompanion(photoFile: Value(null), photoId: Value(null)),
     );
+  }
+
+  /// [count] items under [placeCount] places three levels deep (a tenth at
+  /// the top, three tenths below, the rest at the third level), the first
+  /// [withPhotos] with an own photo file. Written in one go: much faster
+  /// than recording each item. Returns the item IDs.
+  Future<List<String>> seedFast(
+    int count, {
+    int placeCount = 100,
+    int withPhotos = 0,
+    String prefix = 'a',
+  }) async {
+    final top = placeCount ~/ 10;
+    final second = placeCount * 3 ~/ 10;
+    String? parentOf(int i) => i < top
+        ? null
+        : i < top + second
+        ? '$prefix-p${(i - top) % top}'
+        : '$prefix-p${top + (i - top - second) % second}';
+    var stamp = stamps.next();
+    int next() => stamp += 1;
+    final places = {
+      for (var i = 0; i < placeCount; i++)
+        '$prefix-p$i': PlaceRecord(
+          id: '$prefix-p$i',
+          name: 'Place $prefix $i',
+          nameAt: next(),
+          parent: parentOf(i),
+          parentAt: next(),
+          deleted: false,
+          deletedAt: next(),
+          lastUsedAt: next(),
+        ),
+    };
+    final ids = [for (var i = 0; i < count; i++) '$prefix-i$i'];
+    final items = {
+      for (var i = 0; i < count; i++)
+        ids[i]: ItemRecord(
+          id: ids[i],
+          createdAt: next(),
+          photo: i < withPhotos ? '$prefix-photo$i' : null,
+          name: 'Item $prefix $i',
+          nameAt: next(),
+          place: placeCount == 0 ? null : '$prefix-p${i % placeCount}',
+          placeAt: next(),
+          deleted: false,
+          deletedAt: next(),
+        ),
+    };
+    await state.apply(
+      Snapshot(device: 'seed', writtenAt: 0, places: places, items: items),
+    );
+    for (var i = 0; i < withPhotos; i++) {
+      final name = await photos.saveCopy(
+        '$prefix-photo$i',
+        fakeJpeg(4000, 3000, seed: i, bodyBytes: 1500 + i),
+      );
+      await (db.update(db.items)..where((t) => t.id.equals(ids[i]))).write(
+        ItemsCompanion(photoFile: Value(name), photoIsCopy: const Value(false)),
+      );
+    }
+    return ids;
+  }
+
+  /// Everything the owner can see: records without device and writtenAt.
+  Future<({Map<String, PlaceRecord> places, Map<String, ItemRecord> items})>
+  records() async {
+    final s = await state.exportForFile();
+    return (places: s.places, items: s.items);
+  }
+
+  /// The photo files of every item, by item ID.
+  Future<Map<String, List<int>>> photoBytesByItem() async {
+    final rows = await (db.select(
+      db.items,
+    )..where((t) => t.photoFile.isNotNull())).get();
+    return {
+      for (final row in rows)
+        row.id: await photos.photo(row.photoFile!).readAsBytes(),
+    };
   }
 
   /// Every file under the photo store, relative and sorted.

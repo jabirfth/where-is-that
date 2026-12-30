@@ -119,12 +119,12 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: export from phone A and import on an empty phone B. The records are equal field by field, and searching for 10 known names finds them.
 
-- [ ] T015 [US2] Write failing tests in `app/test/backup/import_roundtrip_test.dart`, with two simulated phones (two databases and photo stores):
+- [X] T015 [US2] Write failing tests in `app/test/backup/import_roundtrip_test.dart`, with two simulated phones (two databases and photo stores):
   - export 1,000 items, 100 places (3 levels) and 200 photos on A, then import on an empty B: `SyncState.export` of B equals that of A record for record, apart from device and `writtenAt` (SC-001, FR-009);
   - every photo is present, with the same bytes for `original` and the compressed bytes for `compressed`;
   - search finds 10 known names;
   - a second import changes no row and adds no file (SC-002, FR-010).
-- [ ] T016 [US2] Write failing tests in `app/test/backup/import_merge_test.dart`, per data-model.md `ImportRules.merge`:
+- [X] T016 [US2] Write failing tests in `app/test/backup/import_merge_test.dart`, per data-model.md `ImportRules.merge`:
   - on a phone with data, a record renamed after the export keeps its newer name;
   - a record only on the phone stays;
   - a record only in the file is added;
@@ -132,11 +132,11 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - an item under a place removed on the phone keeps a place (rule 4);
   - an item with a local photo keeps it;
   - `ImportPlan` counts the records on both sides (data-model.md `ImportSummary.onBoth`).
-- [ ] T017 [US2] Write failing tests in `app/test/backup/import_sync_test.dart`, with `FakeStore`:
+- [X] T017 [US2] Write failing tests in `app/test/backup/import_sync_test.dart`, with `FakeStore`:
   - an import started during a sync waits for it;
   - afterwards one sync uploads the imported records, compressed, and sealed when encryption is on;
   - with photo backup on, an imported photo the cloud lacks is uploaded, and one the cloud holds is not (data-model.md `ImportRules.photos`, FR-014).
-- [ ] T018 [US2] Implement `Importer`, `ImportPlan` and `ImportResult` in `app/lib/backup/importer.dart` (data-model.md `Jobs.importPasses`):
+- [X] T018 [US2] Implement `Importer`, `ImportPlan` and `ImportResult` in `app/lib/backup/importer.dart` (data-model.md `Jobs.importPasses`):
   - **pass 1**: `read` gives the summary;
   - **pass 2**: `apply` checks the whole file while staging photos in `imports/`, checks the space (twice the file size plus 50 MB), then stores the photos with `saveImported`;
   - then, inside `SyncEngine.exclusive`, `merge([local, file])` and `SyncState.applyImport`;
