@@ -167,7 +167,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: the accessibility suite passes for every screen, and the TalkBack owner check passes.
 
-- [ ] T022 [P] [US4] Extend `app/test/features/accessibility_test.dart` to the backup section and to the export and import screens in each state (summary, running, done, error): contrast in both themes, labelled tap targets of Android size, and the largest text (2.0) on a 320 × 568 dp screen with every action reachable (FR-017 to FR-020).
+- [X] T022 [P] [US4] Extend `app/test/features/accessibility_test.dart` to the backup section and to the export and import screens in each state (summary, running, done, error): contrast in both themes, labelled tap targets of Android size, and the largest text (2.0) on a 320 × 568 dp screen with every action reachable (FR-017 to FR-020).
 - [ ] T023 [US4] Write failing tests in `app/test/features/announcements_test.dart`:
   - export and import progress, results and errors are live regions read once;
   - the undo offer after a delete is announced;

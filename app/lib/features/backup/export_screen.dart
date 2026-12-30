@@ -89,6 +89,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       body: ValueListenableBuilder<ExportJobState>(
         valueListenable: job,
         builder: (context, state, _) => ListView(
+          // Each stage opens at its top, where its message is.
+          key: ValueKey(state.stage),
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: switch (state.stage) {
             ExportStage.idle => _summary(context, l10n),

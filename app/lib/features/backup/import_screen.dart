@@ -152,6 +152,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.importTitle)),
       body: ListView(
+        // Each stage opens at its top, where its message is.
+        key: ValueKey(_stage),
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
           if (plan != null && _stage != _Stage.failed)
