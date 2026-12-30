@@ -477,14 +477,18 @@ class Encryption {
     });
   }
 
+  /// Checks [secret] against the current envelope and writes nothing, so a
+  /// screen can refuse a wrong secret before asking for anything else.
+  /// Throws [WrongSecret], or [CloudFailure] when offline.
+  Future<void> checkSecret(Secret secret) async {
+    await _open(secret);
+  }
+
   CloudStore? _changeStore;
 
-  /// Lists and resolves afresh, checks [secret] against the current
-  /// envelope, then runs [write].
-  Future<void> _change(
-    Secret secret,
-    Future<void> Function(KeyEnvelope envelope, DataKey key) write,
-  ) async {
+  /// Lists and resolves afresh, then opens the current envelope with
+  /// [secret].
+  Future<(CloudStore, KeyEnvelope, DataKey)> _open(Secret secret) async {
     final store = await _account.store();
     if (store == null) {
       throw const CloudFailure(CloudFailureKind.signInNeeded);
@@ -494,6 +498,16 @@ class Encryption {
     final envelope = _envelopes[mode.key.id]!;
     final key = await envelope.unlock(secret, _kdf);
     if (key.id != mode.key.id) throw const WrongSecret();
+    return (store, envelope, key);
+  }
+
+  /// Checks [secret] against the current envelope, read afresh, then runs
+  /// [write].
+  Future<void> _change(
+    Secret secret,
+    Future<void> Function(KeyEnvelope envelope, DataKey key) write,
+  ) async {
+    final (store, envelope, key) = await _open(secret);
     _changeStore = store;
     try {
       await write(envelope, key);

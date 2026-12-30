@@ -74,15 +74,10 @@ void main() {
     await open(tester, 'Change passphrase');
     expect(find.text('Current passphrase'), findsOneWidget);
 
+    // A wrong secret is refused before the new passphrase is asked.
     await submit(tester, 'Passphrase or recovery code', 'not the passphrase');
-    for (final label in ['Passphrase', 'Passphrase again']) {
-      await tester.enterText(
-        find.widgetWithText(TextField, label),
-        'a second passphrase',
-      );
-    }
-    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
-    await tester.pumpAndSettle();
+    expect(find.text('Current passphrase'), findsOneWidget);
+    expect(find.text('New passphrase'), findsNothing);
     expect(
       find.text('This passphrase or code does not open your backup.'),
       findsOneWidget,
