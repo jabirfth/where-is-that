@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../backup/export_format.dart';
@@ -35,13 +36,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   var _stage = _Stage.reading;
   ImportPlan? _plan;
   ImportResult? _result;
-  String? _error;
-  String? _passphraseError;
+
+  /// What stopped the import, shown in plain words.
+  Object? _failure;
+  var _wrongPassphrase = false;
   var _done = 0;
   var _total = 1;
   var _applied = false;
   final _passphrase = TextEditingController();
   var _hidden = true;
+
+  /// Kept, so that [dispose] can still discard the picked copy.
+  late final Importer _importer = ref.read(importerProvider);
 
   @override
   void initState() {
@@ -53,20 +59,19 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   void dispose() {
     _passphrase.dispose();
     // Left without importing: the picked copy goes now.
-    if (!_applied) ref.read(importerProvider).discard(widget.file);
+    if (!_applied) _importer.discard(widget.file);
     super.dispose();
   }
 
   Future<void> _read({Passphrase? passphrase}) async {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _stage = _Stage.reading;
-      _passphraseError = null;
-    });
+    if (_stage != _Stage.reading) {
+      setState(() {
+        _stage = _Stage.reading;
+        _wrongPassphrase = false;
+      });
+    }
     try {
-      final plan = await ref
-          .read(importerProvider)
-          .read(widget.file, passphrase: passphrase);
+      final plan = await _importer.read(widget.file, passphrase: passphrase);
       if (!mounted) return;
       setState(() {
         _plan = plan;
@@ -76,14 +81,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (!mounted) return;
       setState(() {
         _stage = _Stage.locked;
-        _passphraseError = l10n.importWrongPassphrase;
+        _wrongPassphrase = true;
       });
     } on Object catch (error) {
-      if (mounted) _fail(l10n, error);
+      if (mounted) _fail(error);
     }
   }
 
-  void _fail(AppLocalizations l10n, Object error) {
+  void _fail(Object error) {
     if (error is! NotAnExport &&
         error is! NewerExport &&
         error is! DamagedExport &&
@@ -92,7 +97,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
     setState(() {
       _stage = _Stage.failed;
-      _error = switch (error) {
+      _failure = error;
+    });
+  }
+
+  static String _message(AppLocalizations l10n, Object? error) =>
+      switch (error) {
         NotAnExport() => l10n.importNotAnExport,
         NewerExport() => l10n.importNewer,
         DamagedExport() => l10n.importDamaged,
@@ -101,36 +111,31 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ),
         _ => l10n.importFailed,
       };
-    });
-  }
 
   Future<void> _apply(ImportPlan plan) async {
-    final l10n = AppLocalizations.of(context);
     setState(() {
       _stage = _Stage.running;
       _applied = true;
     });
     try {
-      final result = await ref
-          .read(importerProvider)
-          .apply(
-            plan,
-            progress: (done, total) {
-              if (mounted) {
-                setState(() {
-                  _done = done;
-                  _total = total;
-                });
-              }
-            },
-          );
+      final result = await _importer.apply(
+        plan,
+        progress: (done, total) {
+          if (mounted) {
+            setState(() {
+              _done = done;
+              _total = total;
+            });
+          }
+        },
+      );
       if (!mounted) return;
       setState(() {
         _result = result;
         _stage = _Stage.done;
       });
     } on Object catch (error) {
-      if (mounted) _fail(l10n, error);
+      if (mounted) _fail(error);
     }
   }
 
@@ -184,7 +189,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               ),
             ],
             _Stage.failed => [
-              _Live(_error!),
+              _Live(_message(l10n, _failure)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: FilledButton(
@@ -221,7 +226,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         onSubmitted: (_) => _unlock(),
       ),
     ),
-    if (_passphraseError != null) _Live(_passphraseError!),
+    if (_wrongPassphrase) _Live(l10n.importWrongPassphrase),
     Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: FilledButton(onPressed: _unlock, child: Text(l10n.importUnlock)),
@@ -269,7 +274,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   static String _formatTime(BuildContext context, DateTime time) {
     final local = time.toLocal();
     final m = MaterialLocalizations.of(context);
-    return '${m.formatMediumDate(local)}, '
+    final day = DateFormat.yMMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).format(local);
+    return '$day, '
         '${m.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
   }
 }

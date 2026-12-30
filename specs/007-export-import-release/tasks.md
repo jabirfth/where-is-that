@@ -99,14 +99,14 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - Make file, Cancel, progress, Share, Save to phone;
   - the failures (no space, cancelled).
   Run `flutter gen-l10n`.
-- [ ] T013 [US1] Write failing widget tests in `app/test/features/export_screen_test.dart`:
+- [X] T013 [US1] Write failing widget tests in `app/test/features/export_screen_test.dart`:
   - Settings → Export → Make file → Share takes 3 taps (SC-005);
   - the counts, the photo choice (compressed by default) and the size update with the choice;
   - the FR-006 warning shows while protection is off;
   - progress and Cancel;
   - Share calls the `shareFileProvider` fake with the file, and Save calls the `saveFileProvider` fake with a stream;
   - with no items, Export is disabled and the note shows (US1-5).
-- [ ] T014 [US1] Implement `app/lib/features/backup/export_screen.dart` and `app/lib/features/settings/backup_section.dart`, and add the section after Encryption in `app/lib/features/settings/settings_screen.dart`. It is shown with or without an account.
+- [X] T014 [US1] Implement `app/lib/features/backup/export_screen.dart` and `app/lib/features/settings/backup_section.dart`, and add the section after Encryption in `app/lib/features/settings/settings_screen.dart`. It is shown with or without an account.
   - Wrap `share_plus` and `file_picker.saveFileFromStream` behind `shareFileProvider` and `saveFileProvider` in `app/lib/data/providers.dart` (research.md, "Saving and picking files").
   - The export keeps running while the owner leaves the screen. Settings shows its progress.
   Done when T013 passes.
@@ -142,7 +142,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - then, inside `SyncEngine.exclusive`, `merge([local, file])` and `SyncState.applyImport`;
   - finally it empties `imports/` and deletes the picked cache copy.
   Add the provider. Done when T015 to T017 pass.
-- [ ] T019 [P] [US2] Add every US2 text to `app/lib/l10n/app_en.arb`:
+- [X] T019 [P] [US2] Add every US2 text to `app/lib/l10n/app_en.arb`:
   - Import;
   - Made on;
   - the contents;
@@ -151,13 +151,13 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - the result (added, changed);
   - the errors of data-model.md `Validation`.
   Run `flutter gen-l10n`.
-- [ ] T020 [US2] Write failing widget tests in `app/test/features/import_screen_test.dart`:
+- [X] T020 [US2] Write failing widget tests in `app/test/features/import_screen_test.dart`:
   - Settings → Import → [picker fake returns a file] → Import takes 2 taps besides picking (SC-005);
   - the summary shows the date and contents before anything changes;
   - the merge note shows only on a phone with data;
   - after the result, search shows the new items;
   - each `Validation` case shows its message, and the data is unchanged.
-- [ ] T021 [US2] Implement `app/lib/features/backup/import_screen.dart` and the Import entry in `app/lib/features/settings/backup_section.dart`. Wrap `file_picker.pickFiles(type: FileType.any)` behind `pickFileProvider`. Done when T020 passes.
+- [X] T021 [US2] Implement `app/lib/features/backup/import_screen.dart` and the Import entry in `app/lib/features/settings/backup_section.dart`. Wrap `file_picker.pickFiles(type: FileType.any)` behind `pickFileProvider`. Done when T020 passes.
 
 **Checkpoint**: export then import gives identical data, which is the first half of the "done when".
 

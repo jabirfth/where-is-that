@@ -4,15 +4,19 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Value;
 import 'package:path/path.dart' as p;
 import 'package:whereisthat/backup/exporter.dart';
+import 'package:whereisthat/backup/importer.dart';
 import 'package:whereisthat/data/database.dart';
 import 'package:whereisthat/data/item_repository.dart';
 import 'package:whereisthat/data/photo_source.dart';
 import 'package:whereisthat/data/photo_store.dart';
 import 'package:whereisthat/data/place_repository.dart';
 import 'package:whereisthat/data/stamp_clock.dart';
+import 'package:whereisthat/sync/sync_engine.dart';
 import 'package:whereisthat/sync/sync_state.dart';
 
 import '../support/crypto.dart';
+import '../support/fake_account.dart';
+import '../support/fake_store.dart';
 import '../support/fakes.dart';
 import '../support/jpeg.dart';
 import '../support/test_database.dart';
@@ -20,7 +24,7 @@ import '../support/test_database.dart';
 /// One simulated phone with real photo files on a temporary folder: its
 /// database, photo store, cache folder and exporter. Call [close].
 class BackupPhone {
-  BackupPhone({DateTime? start, AppDatabase? db})
+  BackupPhone({DateTime? start, AppDatabase? db, FakeStore? cloud})
     : db = db ?? testDatabase(),
       root = Directory.systemTemp.createTempSync('backup_root_'),
       camera = Directory.systemTemp.createTempSync('backup_camera_'),
@@ -33,6 +37,16 @@ class BackupPhone {
     items = ItemRepository(this.db, photos, stamps: stamps, now: now);
     places = PlaceRepository(this.db, stamps: stamps);
     state = SyncState(this.db, stamps);
+    account = FakeAccount(store: cloud);
+    engine = SyncEngine(db: this.db, stamps: stamps, account: account);
+    importer = Importer(
+      state,
+      photos,
+      engine,
+      device,
+      cache,
+      kdf: const FastKdf(),
+    );
     exporter = Exporter(
       state,
       photos,
@@ -58,6 +72,9 @@ class BackupPhone {
   final compressor = FakeCompressor();
   final device = FakeDevice();
   late final Exporter exporter;
+  late final FakeAccount account;
+  late final SyncEngine engine;
+  late final Importer importer;
   var _shots = 0;
 
   /// Records an item with a camera-like photo of [bytes] bytes, named
@@ -133,6 +150,9 @@ class BackupPhone {
   }
 
   Future<void> close() async {
+    // Lets the sync an import requests end first.
+    await engine.syncOnce();
+    engine.dispose();
     await db.close();
     for (final dir in [root, camera, cache]) {
       if (dir.existsSync()) dir.deleteSync(recursive: true);

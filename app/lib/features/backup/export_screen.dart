@@ -66,6 +66,14 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     if (chosen != null && mounted) setState(() => _passphrase = chosen);
   }
 
+  /// Back to the summary, with fresh counts.
+  void _again() {
+    final job = ref.read(exportJobProvider)..reset();
+    setState(() {
+      _plan = job.plan(_choice);
+    });
+  }
+
   Future<void> _start(ExportPlan plan) async {
     final passphrase = _passphrase;
     setState(() => _passphrase = null);
@@ -231,7 +239,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               icon: const Icon(Icons.save),
               label: Text(l10n.exportSave),
             ),
-            TextButton(onPressed: job.reset, child: Text(l10n.exportAgain)),
+            TextButton(onPressed: _again, child: Text(l10n.exportAgain)),
           ],
         ),
       ),
@@ -282,13 +290,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     ),
     Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: FilledButton(
-        onPressed: () {
-          job.reset();
-          setState(() => _plan = job.plan(_choice));
-        },
-        child: Text(l10n.exportAgain),
-      ),
+      child: FilledButton(onPressed: _again, child: Text(l10n.exportAgain)),
     ),
   ];
 }

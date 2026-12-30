@@ -62,7 +62,11 @@ class TestApp {
       pickCalls++;
       return pickedFile;
     }),
+    ...extraOverrides,
   ];
+
+  /// Added after the others, such as a fake exporter.
+  final extraOverrides = <Override>[];
 }
 
 /// Pumps the whole app with an in-memory database and fakes.
