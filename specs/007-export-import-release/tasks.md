@@ -270,7 +270,7 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - the status in `docs/README.md`, and index `docs/release/`;
   - `docs/plans/2026-12-20-where-is-that-plan.md`: `file_picker` row and status item for increment 6.
 - [X] T041 Run every automatic step of [quickstart.md](./quickstart.md): analyze, the whole suite, the licence check, `tool/integration_tests.sh` on the emulator, and both release builds (version code 7, target API 36, no new permission).
-- [ ] T042 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build and the App Bundle artifact.
+- [X] T042 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build and the App Bundle artifact.
 - [ ] T043 **Owner**: phone checks 1 to 8 of [quickstart.md](./quickstart.md) on two phones, including the TalkBack pass and the SC-004 timings.
 - [ ] T044 **Owner**: publish on internal testing following `docs/release/internal-testing.md` (quickstart check 9): a tester installs from the invitation, then updates to a second build and keeps their data (SC-009).
 
