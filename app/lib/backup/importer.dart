@@ -93,6 +93,9 @@ class Importer {
       await discard(file);
       rethrow;
     }
+    // A damaged file is of no further use; a wrong passphrase may be
+    // corrected, so the file stays for that.
+    var damaged = false;
     try {
       if (reader.header.isProtected && passphrase == null) {
         return ImportPlan(
@@ -108,8 +111,7 @@ class Importer {
       try {
         data = await reader.readData();
       } on Object {
-        await reader.close();
-        await discard(file);
+        damaged = true;
         rethrow;
       }
       final local = await _state.exportForFile();
@@ -123,6 +125,7 @@ class Importer {
       );
     } finally {
       await reader.close();
+      if (damaged) await discard(file);
     }
   }
 

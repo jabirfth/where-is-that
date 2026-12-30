@@ -218,15 +218,15 @@ The file format and the hooks into existing code. At the end of this phase, the 
 
 **Independent test**: each fault of the spec leaves a database and photo folder that are byte-identical in content to before.
 
-- [ ] T032 [US6] Write fault tests in `app/test/backup/import_faults_test.dart`. Each one compares `SyncState.export` and the list of photo files before and after (SC-003, FR-011):
+- [X] T032 [US6] Write fault tests in `app/test/backup/import_faults_test.dart`. Each one compares `SyncState.export` and the list of photo files before and after (SC-003, FR-011):
   - every `Validation` case through `Importer.read` and `Importer.apply`;
   - a photo store failure on the third photo;
   - `NotEnoughSpace` before staging;
   - a database error inside `applyImport`;
   - an "app killed" after the photos were stored and before the transaction: then the start-up clean-up (T008) removes them, and the data equals the data before;
   - the picked cache copy and `imports/` are empty after each case.
-- [ ] T033 [US6] Fix what T032 finds in `app/lib/backup/importer.dart` and `app/lib/sync/sync_state.dart`. Done when T032 passes.
-- [ ] T034 [P] [US6] Write tests in `app/test/backup/export_faults_test.dart`: an export cancelled, failing on a photo, or running out of space at each stage leaves no file in `exports/`, and a stale `.partial-*` is removed at start-up.
+- [X] T033 [US6] Fix what T032 finds in `app/lib/backup/importer.dart` and `app/lib/sync/sync_state.dart`. Done when T032 passes.
+- [X] T034 [P] [US6] Write tests in `app/test/backup/export_faults_test.dart`: an export cancelled, failing on a photo, or running out of space at each stage leaves no file in `exports/`, and a stale `.partial-*` is removed at start-up.
 
 ## Phase 8: User Story 3 - Protect the file (Priority: P2)
 
