@@ -56,21 +56,21 @@ The file format and the hooks into existing code. At the end of this phase, the 
   - the writer writes to the target it is given; the partial-file naming is the exporter's job (T011).
   Done when T002 passes.
 - [X] T004 [P] Add `SealKind.export` to `app/lib/crypto/seal.dart` (data-model.md `Protection.associatedData`), with tests in `app/test/crypto/seal_test.dart`: a round trip, and opening under `state` or under another name fails. The existing seal vectors still pass.
-- [ ] T005 [P] Write failing tests in `app/test/sync/sync_state_export_test.dart`, then add `exportForFile()` and `applyImport(Snapshot merged, Map<String, String> photoFiles)` to `app/lib/sync/sync_state.dart`:
+- [X] T005 [P] Write failing tests in `app/test/sync/sync_state_export_test.dart`, then add `exportForFile()` and `applyImport(Snapshot merged, Map<String, String> photoFiles)` to `app/lib/sync/sync_state.dart`:
   - `exportForFile` has no shared settings, and writes a deleted item as a final delete (data-model.md `DataEntry.items`);
   - `applyImport` runs in one transaction: records and photo attachments are applied together;
   - a photo is attached only to an item without a local photo file, with `photoIsCopy = false` (data-model.md `ImportRules.photos`);
   - an error inside it changes nothing;
   - the stamp clock observes the largest imported stamp (`ImportRules.stamps`).
-- [ ] T006 [P] Write failing tests in `app/test/sync/sync_exclusive_test.dart`, then add `exclusive<T>(Future<T> Function() work)` to `SyncEngine` in `app/lib/sync/sync_engine.dart` (data-model.md `ImportRules.sync`):
+- [X] T006 [P] Write failing tests in `app/test/sync/sync_exclusive_test.dart`, then add `exclusive<T>(Future<T> Function() work)` to `SyncEngine` in `app/lib/sync/sync_engine.dart` (data-model.md `ImportRules.sync`):
   - it waits for a running sync;
   - a `syncOnce` called meanwhile waits for `work` to end;
   - one sync is requested after `work`, also when it throws;
   - with no account it simply runs `work`.
-- [ ] T007 [P] Write failing tests in `app/test/data/photo_store_test.dart`, then add `saveImported(photoId, File staged, String ext)` to `PhotoStore` and `FilePhotoStore` in `app/lib/data/photo_store.dart`:
+- [X] T007 [P] Write failing tests in `app/test/data/photo_store_test.dart`, then add `saveImported(photoId, File staged, String ext)` to `PhotoStore` and `FilePhotoStore` in `app/lib/data/photo_store.dart`:
   - it moves the file into `photos/<photoId><ext>` and makes the thumbnail;
   - on error no file is left, and `RecordFailure` is thrown.
-- [ ] T008 [P] In `app/lib/data/item_repository.dart`, extend the start-up clean-up (data-model.md `Jobs.exportCleanup`, `Jobs.importStaging`): delete `exports/` files older than one day and everything in `imports/` and `file_picker` cache copies. Test this in `app/test/data/item_repository_cleanup_test.dart`, with an injected clock and cache directory.
+- [X] T008 [P] In `app/lib/data/item_repository.dart`, extend the start-up clean-up (data-model.md `Jobs.exportCleanup`, `Jobs.importStaging`): delete `exports/` files older than one day and everything in `imports/` and `file_picker` cache copies. Test this in `app/test/data/item_repository_cleanup_test.dart`, with an injected clock and cache directory.
 
 ## Phase 3: User Story 1 - Save everything to one file (Priority: P1) 🎯 MVP
 

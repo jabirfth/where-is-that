@@ -72,14 +72,69 @@ class SyncState {
           deletedAt: i.deletedChangedAt,
         );
 
+  /// The records of an export file (specs/007-export-import-release,
+  /// data-model.md, "Data entry"): no shared settings, and a deleted item
+  /// only as a final delete, without its name or photo.
+  Future<Snapshot> exportForFile() async {
+    final all = await export('export');
+    return Snapshot(
+      device: all.device,
+      writtenAt: all.writtenAt,
+      places: all.places,
+      items: {
+        for (final MapEntry(key: id, value: item) in all.items.entries)
+          id: item.deleted && !item.isPurged
+              ? ItemRecord.purged(id: id, deletedAt: item.deletedAt)
+              : item,
+      },
+    );
+  }
+
   /// Writes [merged] in one transaction: on any error nothing changes.
   ///
   /// Local photo files are kept. A remote deletion only hides the item;
   /// the photo is removed by the next clean-up at start-up. References to
   /// places that do not exist become empty, so the tables stay valid.
   Future<void> apply(Snapshot merged) async {
+    final top = await _db.transaction(() => _write(merged));
+    _stamps.observe(top);
+  }
+
+  /// [apply] for an import, in the same transaction as attaching the
+  /// imported photos: [photoFiles] maps a photo ID to its file in the photo
+  /// store. A photo goes only to a kept item without a local photo file,
+  /// as the phone's own (`photoIsCopy = false`).
+  Future<void> applyImport(
+    Snapshot merged,
+    Map<String, String> photoFiles,
+  ) async {
+    final top = await _db.transaction(() async {
+      final top = await _write(merged);
+      for (final MapEntry(key: photoId, value: photoFile)
+          in photoFiles.entries) {
+        await (_db.update(_db.items)..where(
+              (t) =>
+                  t.photoId.equals(photoId) &
+                  t.photoFile.isNull() &
+                  t.purged.not(),
+            ))
+            .write(
+              ItemsCompanion(
+                photoFile: Value(photoFile),
+                photoIsCopy: const Value(false),
+              ),
+            );
+      }
+      return top;
+    });
+    _stamps.observe(top);
+  }
+
+  /// The writes of [apply], inside the caller's transaction. Returns the
+  /// largest stamp seen.
+  Future<int> _write(Snapshot merged) async {
     var top = 0;
-    await _db.transaction(() async {
+    {
       final places = await _db.select(_db.places).get();
       final items = await _db.select(_db.items).get();
       // Working out the rows to write takes a while with thousands of
@@ -123,8 +178,8 @@ class SyncState {
           );
         });
       }
-    });
-    _stamps.observe(top);
+    }
+    return top;
   }
 
   static const _batchSize = 250;

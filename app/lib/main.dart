@@ -23,9 +23,14 @@ Future<void> main() async {
   final stamps = StampClock(DateTime.now);
   await stamps.seedFrom(database);
   // Finishes deletes whose undo time ended with the app, removes orphan
-  // photos. A failure here must not stop the app from opening.
+  // photos, and tidies export and import files in the cache. A failure
+  // here must not stop the app from opening.
   try {
-    await ItemRepository(database, photoStore, stamps: stamps).cleanUp();
+    await ItemRepository(
+      database,
+      photoStore,
+      stamps: stamps,
+    ).cleanUp(cache: await getTemporaryDirectory());
   } on Exception catch (error) {
     debugPrint('Clean-up failed: $error');
   }
