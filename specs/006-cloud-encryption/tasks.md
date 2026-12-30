@@ -50,7 +50,7 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
   - any read failure or unreadable entry returns an empty ring and deletes nothing.
 
   Add `FakeKeyVault` (with an injectable read failure) to `app/test/support/fakes.dart`.
-- [ ] T010 Write `app/integration_test/kdf_speed_test.dart`: one Argon2id unlock with `KdfProfile.standard` takes 0.5 to 2 s. Run it on the owner's phone when connected. If it takes over 2 s, switch `Kdf.argon2id` to `serverpod_argon2` (research.md, "Argon2id parameters"), re-run T002 and record the result in research.md.
+- [X] T010 Write `app/integration_test/kdf_speed_test.dart`: one Argon2id unlock with `KdfProfile.standard` takes 0.5 to 2 s. Run it on the owner's phone when connected. If it takes over 2 s, switch `Kdf.argon2id` to `serverpod_argon2` (research.md, "Argon2id parameters"), re-run T002 and record the result in research.md.
 - [X] T011 [P] Write failing tests in `app/test/sync/cloud_blob_test.dart`, then add `CloudBlob` to `app/lib/sync/codec.dart` and `CloudPhotoBlob` to `app/lib/sync/photo_codec.dart`:
   - made only from a `CompressedBlob` or a `CompressedPhoto` (private constructors), `plain` or `sealed(key, name)`;
   - reading returns the compressed form: plain bytes as in increment 4, sealed bytes opened with the ring; then the existing gzip or JPEG check runs;
@@ -198,7 +198,7 @@ Crypto primitives, typed blobs and the cloud store. At the end of this phase the
 - [X] T044 [P] Update `README.md` (encryption: what it protects, passphrase and recovery code, what losing both means, switching off), the status in `docs/README.md`, and `docs/plans/2026-12-20-where-is-that-plan.md`.
 - [X] T045 Run every automatic step of [quickstart.md](./quickstart.md). Done 2026-12-29 on the PC: analyze, the whole suite, and the release APK (version code 6; permissions INTERNET, ACCESS_NETWORK_STATE and the AndroidX receiver permission, none new). No phone was connected: T010 moves to the owner checks (T047). Build the release APK and check version code 6 and that no new Android permission was added.
 - [X] T046 Commit, push and open a pull request; confirm that every CI check passes, including the iOS build.
-- [ ] T047 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, including the 2-minute timing of SC-004.
+- [X] T047 **Owner**: phone checks 1 to 9 of [quickstart.md](./quickstart.md) on two phones, including the 2-minute timing of SC-004.
 
 ## Dependencies
 
